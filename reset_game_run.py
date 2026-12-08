@@ -1,0 +1,25 @@
+"""Reset sent state and remove previous-run artifacts so a new game can start clean."""
+import json
+from datetime import datetime
+from pathlib import Path
+
+DEFAULT_RUN_ARTIFACTS = ["archivist_master_file.txt", "master_schedule.json", "day5_solution_key.json",
+                         "day5_reveal_message.txt", "public_evidence.json", "private_intel.json",
+                         "due_now.json", "due_now_formatted.txt", "my_dossier_only.txt", "office_hours.json",
+                         "ability_log.json", "soft_pressure.json", "final_sheet.json", "final_scores.txt"]
+
+
+def reset_game_run(state_path="sent_drops.json", artifact_paths=None):
+    Path(state_path).write_text(json.dumps({"updated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                                            "sent_ids": []}, indent=2), encoding="utf-8")
+    removed = []
+    for raw in (list(artifact_paths) if artifact_paths is not None else DEFAULT_RUN_ARTIFACTS):
+        t = Path(raw)
+        if t.is_file():
+            t.unlink()
+            removed.append(str(t))
+    return removed
+
+
+if __name__ == "__main__":
+    print(f"Reset sent_drops.json and removed {len(reset_game_run())} previous run file(s).")
