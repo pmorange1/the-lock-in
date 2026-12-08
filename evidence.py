@@ -1,6 +1,8 @@
 """Door logs and public evidence, generated only from roles that are in play."""
 import re
 
+from roles import ROLE
+
 WIFI_WINDOWS = {"killer": ("23:01", "23:21"), "lock_specialist": ("23:07", "23:14"), "skimmer": ("23:06", "23:15"),
                 "kitty_thief": ("23:05", "23:21"), "router": ("23:03", "23:19")}
 
@@ -143,18 +145,19 @@ def build_evidence(s):
     cr = v["coaster_owner"]
     add("coaster", 3, "09:30", "Silicone coaster",
         "*EVIDENCE — DOOR 1 TRACE*\n\nA folded *black silicone coaster* with door-frame compression marks was found near Door 1.",
-        "A folded silicone coaster was found by Door 1.", "reliable" if cr == "killer" else "red herring", f"The coaster belongs to {I[cr]} ({cr}).")
+        "A folded silicone coaster was found by Door 1.", "reliable" if cr == "killer" else "red herring", f"The coaster belongs to {I[cr]} ({ROLE[cr]['name']}).")
     if "kitty_thief" in pr:
         g = v["glove_by"]
         add("glove", 3, "09:31", "Torn glove finger", "*EVIDENCE — SCENE ITEM*\n\nA *torn black nitrile glove finger* was recovered under the <<sofa>>.",
-            "A torn glove finger was under the <<sofa>>.", "reliable" if g == "kitty_thief" else "planted", f"Gloves are {I['kitty_thief']}'s; left by {I[g]} ({g}).")
+            "A torn glove finger was under the <<sofa>>.", "reliable" if g == "kitty_thief" else "planted", f"Gloves are {I['kitty_thief']}'s; left by {I[g]} ({ROLE[g]['name']}).")
         add("envelope", 3, "09:32", "Cash envelope", "*EVIDENCE — THE <<cash_label|upper>>*\n\nThe envelope was stuffed with strips of *<<newspaper_full>>*.",
             "The cash was swapped for newspaper.", "reliable", "The envelope was swapped at 22:55.")
     add("pins", 3, "13:00", "The 23:14 question",
         ("*EVIDENCE — THE 23:14 PIN PARADOX*\n\nDoor 2 unlocked at `23:14` (needing both PINs). Compare movements, PINs and timelines to see how both came together."
          if v["door2_method"] == "pin" else
          "*EVIDENCE — THE 23:14 DOOR-AJAR*\n\nDoor 2 logged no keypad entry at `23:14`, only a door-ajar warning. Compare movements and timelines to see who could have left it unlatched."),
-        "Someone got through Door 2 at 23:14, and the question is how.", "reliable", "")
+        "Someone got through Door 2 at 23:14, and the question is how.", "reliable",
+        "Both PINs came together at 23:14." if v["door2_method"] == "pin" else "The latch was left ajar by the 23:10 opening.")
     tw = twist_text(s)
     add("twist", 3, "20:00", "Twist clue", tw, re.sub(r"\*", "", tw.split("\n\n", 1)[1]), "reliable", "A true extra clue.")
     chime = "Door 2's chime" if v["door2_method"] == "pin" else "a soft latch click"

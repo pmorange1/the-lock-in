@@ -66,8 +66,10 @@
     "cold_open": "A team offsite in a converted warehouse. The storm closed the only bridge. By midnight, one of you is dead and the money has gone missing."
   },
   "bonus": {
-    "key": "door2_method",
-    "requires": [],
-    "text": "+1 if the group correctly explains how the Killer got through Door 2."
+    "key": "fraud_partner_identified",
+    "requires": [
+      "fraud_partner"
+    ],
+    "text": "+1 if the group correctly identifies the Fraud Partner (whether or not they are the Killer)."
   }
 }

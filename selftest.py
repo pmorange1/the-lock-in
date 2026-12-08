@@ -13,7 +13,7 @@ from collections import Counter, defaultdict
 from datetime import datetime
 
 import game_config as g
-from abilities import ABILITIES, PLANT_ITEMS, use_ability
+from abilities import ABILITIES, use_ability
 from archivist import render_archivist_file
 from build_day5_reveal import render_reveal
 from build_master_schedule import get_public_drops
@@ -153,6 +153,8 @@ def check_scoring(s, rng):
     res, meta = compute_scores(s, sheet)
     assert not meta["named"] and res[killer]["total"] >= 6, res[killer]
     assert {k for k, p in res[killer]["points"] if p} >= {"not named by the majority", "secret stayed hidden"}
+    res, meta = compute_scores(s, {"submissions": {}})   # a sheet with nobody filled in must still score
+    assert not meta["named"] and len(res) == len(s["ids"])
 
 
 with tempfile.TemporaryDirectory() as tmp:

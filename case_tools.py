@@ -9,7 +9,6 @@ import random
 import re
 import sys
 from datetime import datetime
-from pathlib import Path
 
 import game_config as g
 from build_master_schedule import get_public_drops
@@ -50,7 +49,8 @@ def check(cid):
 def preview(cid):
     s = build_scenario(g.PLAYERS, g.ARCHIVIST_NAME, random.Random(7), case_id=cid)
     print(get_public_drops(datetime(2026, 12, 7), s)[0]["message"])
-    print("\n----- sample dossier -----\n" + render_dossier("checker", s))
+    role = next(r for r in s["ids"] if r != s["archivist"]["role"])
+    print("\n----- sample dossier -----\n" + render_dossier(role, s))
 
 
 if __name__ == "__main__":
