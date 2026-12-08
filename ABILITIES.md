@@ -1,16 +1,21 @@
-# Role Abilities
+# Abilities
 
-Resolve with: `python ability.py use "Player Name" <command>`
+Players DM you `ABILITY <key> [argument]`. You run `python ability.py use "Name" <key> [argument]` and paste the reply.
+Daily = once per calendar day. Game = once. Available from Day 2 until the 20:30 lock on Day 5.
+Results are system-true except Misdirect, Rumour and Plant, which are deliberately unreliable.
 
-See each role's dossier for the exact wording of their ability. This file is the mechanical reference.
+| Role | Daily | Once per game |
+| :-- | :-- | :-- |
+| Killer | `cover`: which tells point at you | `misdirect <ID>`: anonymous tip to two players |
+| Kitty Thief | `eavesdrop`: one ID near Door 2 at 23:10 | `lucky`: who owns the coaster |
+| Keyholder | `keyholder <ID>`: holds a PIN? | `papertrail`: the other Host PIN holder |
+| Lock Specialist | `ping <HH:MM>`: head count below Door 1 | `forensics`: tool or bare hands |
+| Router | `trace <ID>`: is that the Wi-Fi gap? | `logs`: publish exact drop and rejoin times |
+| Lookout | `watch <HH:MM>`: door openings, beeps and people in 5 minutes | none |
+| Witness | `overhear <ID>`: one true lead | none |
+| Rumourmonger | none | `rumour <text>`: anonymous public hearsay on a day they choose |
+| Frame Artist | none | `plant <ID> <glove|coaster|bottle|keycard>`: false evidence addendum |
+| Others | none (they work through private knowledge) | none |
 
-## Commands by role family
-
-### Trace (Archivist only)
-- `trace "#N"` — reveal the provenance of evidence item N (who generated it, from which role, what it means).
-
-### Interview / Soft pressure
-- Most roles use soft-pressure tools via `soft_pressure.py` rather than a free-form ability command.
-
-### Role-specific
-Full list and resolution rules live in the generation pipeline and dossiers. Prefer the dossier text over this summary when in doubt.
+The Archivist has no ability; their power is free-form talk shaped by their agenda.
+A Frame Artist plant is added to the Day 4 Evidence Challenge list automatically and flagged PLANTED in the reveal.
