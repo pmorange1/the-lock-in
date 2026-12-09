@@ -33,5 +33,29 @@ The scripts generate everything; you send it by hand. Design spec: `docs/DESIGN_
 
 Soft-pressure drops fill themselves in at send time from what you recorded. DMs include a tap-to-send link when a phone is set.
 
+## UI layer (Archivist Companion)
+
+| Path | What |
+|------|------|
+| `api/` | FastAPI — engine API + serves Companion UI at `/` |
+| `web/` | Archivist Companion (Lovable-style GM dashboard) |
+| `gm_dashboard/` | Streamlit alternative |
+| `DEPLOY.md` | One-click Render / Railway / Docker |
+| `README_UI.md` | UI details |
+
+```bash
+pip install -r requirements.txt
+python start_fresh_game.py --seed 42 --case cotswolds   # optional sample game
+uvicorn api.main:app --reload --port 8000
+# open http://localhost:8000
+```
+
+### One-click deploy
+- **Render** — connect this repo (uses `render.yaml`)
+- **Railway** — deploy from GitHub (uses `Dockerfile`)
+- **Docker** — `docker build -t the-lock-in . && docker run -p 8000:8000 the-lock-in`
+
+See **[DEPLOY.md](DEPLOY.md)** for step-by-step.
+
 ## Docs
-`docs/` holds the six design documents plus `GENERATION_RULES.md` (draw, filters, plan, implementation decisions), `SOFT_PRESSURE.md` and `SCENARIO_CONDITIONS.md`.
+`docs/` holds the design documents plus `GENERATION_RULES.md`, `SOFT_PRESSURE.md` and `SCENARIO_CONDITIONS.md`.
