@@ -1,0 +1,20 @@
+{
+  "case_name": "No game loaded",
+  "case_id": "",
+  "total": 0,
+  "voters": 0,
+  "majority": 0,
+  "archivist_name": "",
+  "archivist_role": "",
+  "archivist_variant": "",
+  "motive_short": "",
+  "motive_reveal": "",
+  "bonus": "",
+  "dates": [],
+  "day_map": {},
+  "current_day": 1,
+  "items": [],
+  "players": [],
+  "master_file": "Generate a game with:\n  python start_fresh_game.py\n\nThen rebuild web/data.json or serve via the API.",
+  "evidence": []
+}
