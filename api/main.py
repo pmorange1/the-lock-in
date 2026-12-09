@@ -27,7 +27,7 @@ WEB = ROOT / "web"
 app = FastAPI(
     title="The Lock-In API",
     description="API + Archivist Companion for The Lock-In",
-    version="0.2.1",
+    version="0.2.2",
 )
 
 app.add_middleware(
@@ -51,6 +51,14 @@ def require_scenario() -> dict:
     if not s:
         raise HTTPException(404, "No active game. POST /api/games first.")
     return s
+
+
+def try_build_web_data():
+    try:
+        from scripts.build_web_data import build
+        return build()
+    except Exception:
+        return None
 
 
 class StartGameRequest(BaseModel):
@@ -105,6 +113,7 @@ def start_game(body: StartGameRequest):
             archivist_variant=body.archivist_variant,
             case_id=body.case_id,
         )
+        try_build_web_data()
         s = require_scenario()
         return {
             "ok": True,
@@ -278,7 +287,15 @@ def index():
 
 @app.get("/data.json")
 def data_json():
+    # Live build when a scenario exists on the server
+    if (ROOT / "scenario.json").exists():
+        payload = try_build_web_data()
+        if payload:
+            return payload
     path = WEB / "data.json"
-    if not path.exists():
-        raise HTTPException(404, "data.json not built — run start_fresh_game or ship web/data.json")
-    return FileResponse(path, media_type="application/json")
+    if path.exists():
+        return FileResponse(path, media_type="application/json")
+    raise HTTPException(
+        404,
+        "No game data. Open New case and POST /api/games, or ship web/data.json",
+    )
