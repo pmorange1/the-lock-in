@@ -27,7 +27,7 @@ WEB = ROOT / "web"
 app = FastAPI(
     title="The Lock-In API",
     description="API + Archivist Companion for The Lock-In",
-    version="0.2.0",
+    version="0.2.1",
 )
 
 app.add_middleware(
@@ -49,7 +49,7 @@ def load_json(name: str):
 def require_scenario() -> dict:
     s = load_json("scenario.json")
     if not s:
-        raise HTTPException(404, "No active game. POST /games first.")
+        raise HTTPException(404, "No active game. POST /api/games first.")
     return s
 
 
@@ -81,7 +81,12 @@ class AbilityUseRequest(BaseModel):
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "engine_root": str(ROOT), "has_scenario": (ROOT / "scenario.json").exists()}
+    return {
+        "status": "ok",
+        "engine_root": str(ROOT),
+        "has_scenario": (ROOT / "scenario.json").exists(),
+        "has_ui": (WEB / "index.html").exists(),
+    }
 
 
 @app.get("/api/cases")
@@ -258,14 +263,22 @@ def artifacts():
     return {n: (ROOT / n).exists() for n in names}
 
 
-if WEB.exists():
-    @app.get("/")
-    def index():
-        return FileResponse(WEB / "index.html")
+@app.get("/")
+def index():
+    index_path = WEB / "index.html"
+    if index_path.exists():
+        return FileResponse(index_path)
+    return {
+        "message": "The Lock-In API is running",
+        "docs": "/docs",
+        "health": "/health",
+        "hint": "web/index.html not found in this deploy",
+    }
 
-    @app.get("/data.json")
-    def data_json():
-        p = WEB / "data.json"
-        if not p.exists():
-            raise HTTPException(404, "data.json not built")
-        return FileResponse(p, media_type="application/json")
+
+@app.get("/data.json")
+def data_json():
+    path = WEB / "data.json"
+    if not path.exists():
+        raise HTTPException(404, "data.json not built — run start_fresh_game or ship web/data.json")
+    return FileResponse(path, media_type="application/json")
