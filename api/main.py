@@ -27,7 +27,7 @@ WEB = ROOT / "web"
 app = FastAPI(
     title="The Lock-In API",
     description="API + Archivist Companion for The Lock-In",
-    version="0.2.3",
+    version="0.3.0",
 )
 
 app.add_middleware(
@@ -291,6 +291,14 @@ def app_js():
     if not path.exists():
         raise HTTPException(404, "app.js missing")
     return FileResponse(path, media_type="application/javascript")
+
+
+@app.get("/styles.css")
+def styles_css():
+    path = WEB / "styles.css"
+    if not path.exists():
+        raise HTTPException(404, "styles.css missing")
+    return FileResponse(path, media_type="text/css")
 
 
 @app.get("/data.json")
