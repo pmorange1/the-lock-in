@@ -4,144 +4,173 @@
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
 <title>THE LOCK-IN — Archivist Companion</title>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<style>
-  body{background:#f6f3ef;color:#141414;margin:0;font-family:Inter,system-ui,sans-serif}
-  .serif{font-family:"Cormorant Garamond",Georgia,serif}
-  .msg-body{white-space:pre-wrap;word-break:break-word}
-  .line-clamp-3{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-  #backdrop{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:50}
-  #backdrop.show{display:block}
-  #drawer{position:fixed;top:0;left:0;bottom:0;width:min(16rem,85vw);z-index:60;background:#f6f3ef;border-right:1px solid #e6e1da;
-    transform:translateX(-105%);transition:transform .2s ease;overflow-y:auto;-webkit-overflow-scrolling:touch}
-  #drawer.show{transform:translateX(0)}
-  #menuBtn{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;border:0;background:transparent;cursor:pointer}
-  @media (min-width:768px){
-    #menuBtn,#backdrop{display:none!important}
-    #drawer{position:sticky;transform:none!important;width:14rem}
-    .app{display:flex;min-height:100vh}
-    .main-wrap{flex:1;min-width:0}
-  }
-  @media (max-width:767px){
-    .app{display:block;min-height:100vh}
-    #drawer{position:fixed}
-  }
-  .nav-item{display:flex;width:100%;align-items:center;gap:.5rem;padding:.65rem .75rem;border:0;background:transparent;text-align:left;font-size:.875rem;color:#6b6b6b;border-radius:.5rem;cursor:pointer}
-  .nav-item.active{background:#fff;color:#141414;font-weight:600;border:1px solid #e6e1da}
-</style>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css"/>
 </head>
 <body>
 <div id="backdrop"></div>
 <div class="app">
-  <aside id="drawer">
-    <div style="padding:1rem;border-bottom:1px solid #e6e1da;display:flex;align-items:center;gap:.5rem">
-      <div style="width:2rem;height:2rem;border-radius:.5rem;background:#141414;color:#fff;display:flex;align-items:center;justify-content:center">🔒</div>
-      <div style="flex:1">
-        <div style="font-size:10px;letter-spacing:.15em;font-weight:600">THE LOCK-IN</div>
-        <div style="font-size:9px;color:#6b6b6b;text-transform:uppercase">Archivist Companion</div>
+  <aside id="drawer" class="drawer">
+    <div class="drawer-brand">
+      <div class="brand-mark">🔒</div>
+      <div>
+        <div class="brand-title">THE LOCK-IN</div>
+        <div class="brand-sub">Archivist Companion</div>
       </div>
-      <button type="button" id="closeDrawer" style="font-size:1.5rem;border:0;background:transparent;min-width:44px;min-height:44px;cursor:pointer">×</button>
+      <button type="button" id="closeDrawer" class="icon-btn drawer-close" aria-label="Close">×</button>
     </div>
-    <nav style="padding:.5rem">
-      <div style="font-size:10px;color:#6b6b6b;text-transform:uppercase;padding:.5rem">Case workspace</div>
-      <button type="button" class="nav-item active" data-view="today">📅 Today</button>
-      <button type="button" class="nav-item" data-view="cast">👥 Cast</button>
-      <button type="button" class="nav-item" data-view="evidence">🔎 Evidence</button>
-      <button type="button" class="nav-item" data-view="soft">⚡ Soft pressure</button>
-      <button type="button" class="nav-item" data-view="master">📄 Master file</button>
-      <div style="border-top:1px solid #e6e1da;margin:.5rem 0"></div>
-      <button type="button" class="nav-item" data-view="settings">⚙️ Settings</button>
-      <button type="button" class="nav-item" data-view="newcase">＋ New case</button>
+    <div class="drawer-section">Case workspace</div>
+    <nav class="drawer-nav">
+      <button type="button" class="nav-item active" data-view="today"><span class="nav-ico">📅</span> Today</button>
+      <button type="button" class="nav-item" data-view="cast"><span class="nav-ico">👥</span> Cast</button>
+      <button type="button" class="nav-item" data-view="evidence"><span class="nav-ico">🔎</span> Evidence</button>
+      <button type="button" class="nav-item" data-view="soft"><span class="nav-ico">⚡</span> Soft pressure</button>
+      <button type="button" class="nav-item" data-view="master"><span class="nav-ico">📄</span> Master file</button>
+      <div class="nav-divider"></div>
+      <button type="button" class="nav-item" data-view="settings"><span class="nav-ico">⚙️</span> Case settings</button>
+      <button type="button" class="nav-item nav-new" data-view="newcase"><span class="nav-ico">＋</span> New case</button>
     </nav>
-    <div id="sideMeta" style="padding:.75rem;font-size:10px;color:#6b6b6b;border-top:1px solid #e6e1da">Five days. Everyone has a secret.</div>
+    <div class="drawer-foot" id="sideMeta">Five days. Everyone has a secret.</div>
   </aside>
+
   <div class="main-wrap">
-    <header style="height:3rem;border-bottom:1px solid #e6e1da;display:flex;align-items:center;justify-content:space-between;padding:0 .75rem;background:#fffc;position:sticky;top:0;z-index:10">
-      <div style="display:flex;align-items:center;gap:.25rem">
-        <button type="button" id="menuBtn" aria-label="Open menu">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#141414" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    <header class="topbar">
+      <div class="topbar-left">
+        <button type="button" id="menuBtn" class="icon-btn menu-btn" aria-label="Open menu">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
         </button>
-        <span style="font-size:.875rem;font-weight:500">THE LOCK-IN</span>
+        <div class="topbar-brand">
+          <span class="topbar-lock">🔒</span>
+          <div>
+            <div class="topbar-title">THE LOCK-IN</div>
+            <div class="topbar-sub">Archivist Companion</div>
+          </div>
+        </div>
       </div>
-      <span style="font-size:10px;background:#141414;color:#fff;padding:.2rem .5rem;border-radius:.25rem">GM ONLY</span>
+      <div class="topbar-right">
+        <span class="badge-gm">GM ONLY</span>
+      </div>
     </header>
-    <div style="padding:1rem 1rem 2rem;max-width:56rem;margin:0 auto">
+
+    <div class="content">
       <section id="view-today">
-        <div style="font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#b91c1c;font-weight:500">● The case is open</div>
-        <h1 class="serif" id="dayTitle" style="font-size:1.875rem;font-weight:600;margin:.25rem 0">Day —</h1>
-        <p id="caseSub" style="color:#6b6b6b;font-size:.875rem;margin:0 0 .75rem"></p>
-        <div id="dayPills" style="display:flex;border-bottom:1px solid #e6e1da;margin-bottom:1rem;overflow-x:auto"></div>
-        <div style="border-radius:.75rem;min-height:5rem;background:linear-gradient(90deg,#1c1917,#57534e);color:#fff;padding:1rem;position:relative;margin-bottom:1.25rem">
-          <div style="font-size:10px;letter-spacing:.2em;text-transform:uppercase;opacity:.7">Case file</div>
-          <div class="serif" id="bannerTitle" style="font-size:1.25rem;font-weight:600">—</div>
-          <div id="bannerMeta" style="font-size:.75rem;opacity:.8"></div>
+        <div class="case-status"><span class="status-line"></span> The case is open</div>
+        <div class="day-header">
+          <div>
+            <h1 class="serif day-title" id="dayTitle">Day —</h1>
+            <p class="day-sub" id="caseSub"></p>
+          </div>
+          <div class="day-date" id="dateLabel"></div>
         </div>
-        <div style="display:flex;justify-content:space-between;margin-bottom:.75rem">
-          <h2 style="font-size:.875rem;font-weight:600;margin:0">Due now <span id="dueCount" style="color:#b91c1c">0</span></h2>
-          <span style="font-size:11px;color:#b91c1c">● Ready to send</span>
+        <div class="day-tabs" id="dayPills"></div>
+
+        <div class="case-banner">
+          <div class="case-banner-bg"></div>
+          <div class="case-banner-body">
+            <div class="case-banner-label">Case file</div>
+            <div class="serif case-banner-title" id="bannerTitle">—</div>
+            <div class="case-banner-meta" id="bannerMeta"></div>
+          </div>
+          <div class="case-banner-stamp">Classified · GM eyes only</div>
         </div>
-        <div id="dueList"></div>
-        <h2 style="font-size:.875rem;font-weight:600;margin:1.5rem 0 .75rem">⏱ Up next</h2>
-        <div id="upNextList" style="font-size:.875rem"></div>
-        <div style="margin-top:1.25rem;padding:.75rem;border:1px solid #e6e1da;border-radius:.75rem;background:#fff">
-          <div style="font-size:10px;text-transform:uppercase;color:#6b6b6b">Archivist’s note</div>
-          <p class="serif" style="font-style:italic;margin:.25rem 0 0">The truth is in the details.</p>
-          <p id="motiveLine" style="font-size:.75rem;color:#6b6b6b;margin:.35rem 0 0"></p>
+
+        <div class="today-grid">
+          <div class="due-col">
+            <div class="section-head">
+              <h2>Due now <span class="count-pill" id="dueCount">0</span></h2>
+              <span class="ready-dot">● Ready to send</span>
+            </div>
+            <div id="dueList"></div>
+            <details class="sent-panel" id="sentPanel">
+              <summary id="sentSummary">✓ Sent today (0)</summary>
+              <div id="sentList"></div>
+            </details>
+          </div>
+          <aside class="next-col">
+            <div class="section-head">
+              <h2>Up next</h2>
+              <span class="clock-ico">⏱</span>
+            </div>
+            <div id="upNextList" class="up-next"></div>
+            <div class="archivist-note">
+              <div class="note-label">The Archivist’s note</div>
+              <p class="serif note-quote">The truth is in the details.</p>
+              <p class="note-motive" id="motiveLine"></p>
+            </div>
+          </aside>
         </div>
       </section>
+
       <section id="view-cast" hidden>
-        <h1 class="serif" style="font-size:1.5rem;font-weight:600">Cast</h1>
-        <div style="overflow-x:auto;border:1px solid #e6e1da;border-radius:.75rem;background:#fff;margin-top:1rem">
-          <table style="width:100%;font-size:.875rem;border-collapse:collapse">
-            <thead style="background:#f6f3ef;font-size:11px;text-transform:uppercase;color:#6b6b6b;text-align:left">
-              <tr><th style="padding:.5rem .75rem">ID</th><th style="padding:.5rem .75rem">Player</th><th style="padding:.5rem .75rem">Role</th></tr>
-            </thead>
+        <h1 class="serif page-title">Cast</h1>
+        <p class="page-lead">Players and roles for this run.</p>
+        <div class="table-card">
+          <table>
+            <thead><tr><th>ID</th><th>Player</th><th>Role</th></tr></thead>
             <tbody id="castBody"></tbody>
           </table>
         </div>
       </section>
+
       <section id="view-evidence" hidden>
-        <h1 class="serif" style="font-size:1.5rem;font-weight:600">Evidence</h1>
-        <div id="evidenceList" style="margin-top:1rem"></div>
+        <h1 class="serif page-title">Evidence</h1>
+        <p class="page-lead">Public text plus GM truth.</p>
+        <div id="evidenceList"></div>
       </section>
+
       <section id="view-soft" hidden>
-        <h1 class="serif" style="font-size:1.5rem;font-weight:600">Soft pressure</h1>
-        <p style="color:#6b6b6b;font-size:.875rem">Start a game first, then use the API or CLI.</p>
+        <h1 class="serif page-title">Soft pressure</h1>
+        <p class="page-lead">Day 3 suspects and Day 4 challenge — use API or CLI after a game is running.</p>
+        <div class="code-block">python soft_pressure.py suspects "Name" "A" "B"</div>
+        <div class="code-block">python soft_pressure.py challenge "Name" 4</div>
       </section>
+
       <section id="view-settings" hidden>
-        <h1 class="serif" style="font-size:1.5rem;font-weight:600">Settings</h1>
-        <dl id="settingsGrid" style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem;margin-top:1rem;background:#fff;border:1px solid #e6e1da;border-radius:.75rem;padding:1rem;font-size:.875rem"></dl>
+        <h1 class="serif page-title">Case settings</h1>
+        <dl class="settings-grid" id="settingsGrid"></dl>
       </section>
+
       <section id="view-newcase" hidden>
-        <h1 class="serif" style="font-size:1.5rem;font-weight:600">New case</h1>
-        <p style="color:#6b6b6b;font-size:.875rem">Generate a Cotswolds game on this server.</p>
-        <button type="button" id="btnNewGame" style="width:100%;margin-top:1rem;padding:.75rem;background:#b91c1c;color:#fff;border:0;border-radius:.5rem;font-size:.875rem;cursor:pointer">Start game</button>
-        <p id="ncStatus" style="font-size:12px;color:#6b6b6b;margin-top:.5rem"></p>
+        <h1 class="serif page-title">New case</h1>
+        <p class="page-lead">Generate a fresh Cotswolds run on this server.</p>
+        <div class="newcase-card">
+          <button type="button" id="btnNewGame" class="btn-accent">Start game</button>
+          <p id="ncStatus" class="muted small"></p>
+        </div>
       </section>
     </div>
   </div>
 </div>
 
-<div id="masterModal" style="display:none;position:fixed;inset:0;z-index:70">
-  <div id="masterScrim" style="position:absolute;inset:0;background:rgba(0,0,0,.4)"></div>
-  <div style="position:absolute;right:0;top:0;bottom:0;width:min(100%,24rem);background:#fff;overflow:auto">
-    <div style="position:sticky;top:0;background:#fff;border-bottom:1px solid #e6e1da;padding:.75rem 1rem;display:flex;justify-content:space-between;align-items:center">
-      <div><div style="font-weight:600;font-size:.875rem">Master file</div><div style="font-size:12px;color:#6b6b6b">Archivist only</div></div>
-      <button type="button" id="closeMaster" style="font-size:1.5rem;border:0;background:transparent;min-width:44px;min-height:44px;cursor:pointer">×</button>
+<div id="masterModal" class="modal" hidden>
+  <div id="masterScrim" class="modal-scrim"></div>
+  <div class="modal-panel master-panel">
+    <div class="modal-head">
+      <div>
+        <div class="modal-title">The master file</div>
+        <div class="modal-sub">Archivist eyes only · never forward</div>
+      </div>
+      <button type="button" id="closeMaster" class="icon-btn">×</button>
     </div>
-    <div style="padding:1rem"><pre id="masterBody" class="msg-body" style="font-size:12px;margin:0"></pre></div>
+    <div class="modal-body">
+      <div class="warn-box">🔒 Solution + every secret</div>
+      <pre id="masterBody" class="msg-body master-pre"></pre>
+    </div>
   </div>
 </div>
 
-<div id="msgModal" style="display:none;position:fixed;inset:0;z-index:70">
-  <div id="msgScrim" style="position:absolute;inset:0;background:rgba(0,0,0,.4)"></div>
-  <div style="position:absolute;left:50%;top:10%;transform:translateX(-50%);width:calc(100% - 1.5rem);max-width:28rem;background:#fff;border-radius:.75rem;max-height:80vh;overflow:auto">
-    <div style="position:sticky;top:0;background:#fff;border-bottom:1px solid #e6e1da;padding:.5rem 1rem;display:flex;justify-content:space-between;align-items:center">
-      <span id="msgModalTitle" style="font-weight:500;font-size:.875rem"></span>
-      <button type="button" id="closeMsg" style="font-size:1.25rem;border:0;background:transparent;min-width:44px;min-height:44px;cursor:pointer">×</button>
+<div id="msgModal" class="modal" hidden>
+  <div id="msgScrim" class="modal-scrim"></div>
+  <div class="modal-panel msg-panel">
+    <div class="modal-head">
+      <span id="msgModalTitle" class="modal-title"></span>
+      <button type="button" id="closeMsg" class="icon-btn">×</button>
     </div>
-    <pre id="msgModalBody" class="msg-body" style="font-size:.875rem;padding:1rem;margin:0"></pre>
-    <div style="padding:0 1rem 1rem"><button type="button" id="copyMsg" style="font-size:12px;border:1px solid #e6e1da;background:#fff;padding:.35rem .75rem;border-radius:.35rem;cursor:pointer">Copy</button></div>
+    <pre id="msgModalBody" class="msg-body modal-body"></pre>
+    <div class="modal-actions">
+      <button type="button" id="copyMsg" class="btn-ghost">Copy</button>
+      <button type="button" id="waMsg" class="btn-ghost">Open WhatsApp</button>
+    </div>
   </div>
 </div>
 
