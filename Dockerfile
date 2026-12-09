@@ -11,5 +11,5 @@ ENV PORT=8000
 ENV PYTHONUNBUFFERED=1
 EXPOSE 8000
 
-# Shell form so Railway/Render $PORT expands
-CMD sh -c "uvicorn api.main:app --host 0.0.0.0 --port ${PORT:-8000}"
+# Python reads PORT from env — no shell variable expansion required
+CMD ["python", "run.py"]
