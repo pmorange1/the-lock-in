@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>THE LOCK-IN — Archivist Companion</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script>tailwind.config={theme:{extend:{fontFamily:{serif:['\"Cormorant Garamond\"',"Georgia","serif"],sans:["Inter","system-ui","sans-serif"]},colors:{ink:"#141414",muted:"#6b6b6b",soft:"#f6f3ef",accent:"#b91c1c",line:"#e6e1da"}}}}</script>
+<style>
+body{background:#f6f3ef;color:#141414}
+.serif{font-family:"Cormorant Garamond",Georgia,serif}
+.msg-body{white-space:pre-wrap;word-break:break-word}
+.line-clamp-3{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.tab-active{border-bottom:2px solid #b91c1c;color:#141414;font-weight:600}
+</style>
+</head>
+<body class="font-sans antialiased min-h-screen">
+<div class="flex min-h-screen">
+<aside class="w-52 shrink-0 border-r border-line bg-soft/90 flex flex-col sticky top-0 h-screen">
+  <div class="p-4 border-b border-line flex items-center gap-2">
+    <div class="w-8 h-8 rounded-lg bg-ink text-white flex items-center justify-center text-sm">🔒</div>
+    <div><div class="text-[10px] tracking-[0.15em] font-semibold">THE LOCK-IN</div>
+    <div class="text-[9px] tracking-wider text-muted uppercase">Archivist Companion</div></div>
+  </div>
+  <nav class="p-2 space-y-0.5 flex-1 text-sm">
+    <div class="text-[10px] tracking-wider text-muted uppercase px-2 py-2">Case workspace</div>
+    <button data-view="today" class="nav-btn w-full flex items-center gap-2 px-2 py-2 rounded-lg bg-white shadow-sm font-medium border border-line text-left">📅 Today</button>
+    <button data-view="cast" class="nav-btn w-full flex items-center gap-2 px-2 py-2 rounded-lg text-muted hover:bg-white/70 text-left">👥 Cast</button>
+    <button data-view="evidence" class="nav-btn w-full flex items-center gap-2 px-2 py-2 rounded-lg text-muted hover:bg-white/70 text-left">🔎 Evidence</button>
+    <button data-view="soft" class="nav-btn w-full flex items-center gap-2 px-2 py-2 rounded-lg text-muted hover:bg-white/70 text-left">⚡ Soft pressure</button>
+    <button onclick="openMaster()" class="w-full flex items-center gap-2 px-2 py-2 rounded-lg text-muted hover:bg-white/70 text-left">📄 Master file</button>
+    <div class="border-t border-line my-2"></div>
+    <button data-view="settings" class="nav-btn w-full flex items-center gap-2 px-2 py-2 rounded-lg text-muted hover:bg-white/70 text-left">⚙️ Settings</button>
+    <button data-view="newcase" class="nav-btn w-full flex items-center gap-2 px-2 py-2 rounded-lg text-muted hover:bg-white/70 text-left">＋ New case</button>
+  </nav>
+  <div class="p-3 text-[10px] text-muted border-t border-line" id="sideMeta">Five days. Everyone has a secret.</div>
+</aside>
+
+<main class="flex-1 flex flex-col min-w-0">
+<header class="h-11 border-b border-line flex items-center justify-between px-5 bg-white/60 sticky top-0 z-10">
+  <div class="text-sm text-muted"><span class="font-medium text-ink">THE LOCK-IN</span> <span class="text-line">|</span> ARCHIVIST COMPANION</div>
+  <span class="px-2 py-0.5 rounded bg-ink text-white text-[10px] tracking-wider">GM ONLY</span>
+</header>
+<div class="flex-1 overflow-auto">
+
+<div id="view-today" class="view max-w-5xl mx-auto px-6 py-6">
+  <div class="text-[11px] tracking-[0.2em] uppercase text-accent font-medium mb-1">● The case is open</div>
+  <div class="flex items-end justify-between mb-4">
+    <div><h1 class="serif text-3xl font-semibold" id="dayTitle">Day —</h1>
+    <p class="text-muted text-sm" id="caseSub"></p></div>
+    <div class="text-sm text-muted" id="dateLabel"></div>
+  </div>
+  <div class="flex gap-0 mb-6 border-b border-line" id="dayPills"></div>
+  <div class="rounded-xl mb-6 h-28 bg-gradient-to-r from-stone-900 to-stone-600 relative text-white p-4 flex flex-col justify-end">
+    <div class="text-[10px] tracking-[0.2em] uppercase opacity-70">Case file</div>
+    <div class="serif text-xl font-semibold" id="bannerTitle">—</div>
+    <div class="text-xs opacity-80" id="bannerMeta"></div>
+    <div class="absolute top-2 right-2 text-[9px] uppercase bg-black/40 px-2 py-0.5 rounded">Classified</div>
+  </div>
+  <div class="grid grid-cols-1 lg:grid-cols-5 gap-6">
+    <div class="lg:col-span-3 space-y-3">
+      <div class="flex justify-between items-center">
+        <h2 class="text-sm font-semibold">Due now <span class="text-accent text-xs font-normal" id="dueCount">0</span></h2>
+        <span class="text-[11px] text-accent">● Ready to send</span>
+      </div>
+      <div id="dueList" class="space-y-3"></div>
+    </div>
+    <div class="lg:col-span-2">
+      <h2 class="text-sm font-semibold mb-3">⏱ Up next</h2>
+      <div id="upNextList" class="text-sm space-y-0"></div>
+      <div class="mt-6 p-3 rounded-xl border border-line bg-white/70">
+        <div class="text-[10px] tracking-wider uppercase text-muted mb-1">Archivist’s note</div>
+        <p class="serif text-base italic" id="archNote">The truth is in the details.</p>
+        <p class="text-xs text-muted mt-1" id="motiveLine"></p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="view-cast" class="view hidden max-w-3xl mx-auto px-6 py-6">
+  <h1 class="serif text-2xl font-semibold mb-4">Cast</h1>
+  <div class="rounded-xl border border-line bg-white overflow-hidden">
+    <table class="w-full text-sm"><thead class="bg-soft text-xs uppercase text-muted tracking-wider">
+      <tr><th class="px-3 py-2 text-left">ID</th><th class="px-3 py-2 text-left">Player</th><th class="px-3 py-2 text-left">Role</th></tr>
+    </thead><tbody id="castBody"></tbody></table>
+  </div>
+  <pre id="dossierBody" class="mt-4 text-xs msg-body bg-white border border-line rounded-xl p-4 max-h-80 overflow-auto hidden"></pre>
+</div>
+
+<div id="view-evidence" class="view hidden max-w-3xl mx-auto px-6 py-6">
+  <h1 class="serif text-2xl font-semibold mb-4">Evidence</h1>
+  <div id="evidenceList" class="space-y-2"></div>
+</div>
+
+<div id="view-soft" class="view hidden max-w-xl mx-auto px-6 py-6">
+  <h1 class="serif text-2xl font-semibold mb-2">Soft pressure</h1>
+  <p class="text-sm text-muted mb-4">Record via API when connected, or use CLI.</p>
+  <div class="space-y-3 text-sm">
+    <code class="block bg-white border border-line rounded-lg p-3 text-xs">python soft_pressure.py suspects "Name" "A" "B"</code>
+    <code class="block bg-white border border-line rounded-lg p-3 text-xs">python soft_pressure.py challenge "Name" 4</code>
+    <code class="block bg-white border border-line rounded-lg p-3 text-xs">python soft_pressure.py recap suspects</code>
+  </div>
+</div>
+
+<div id="view-settings" class="view hidden max-w-lg mx-auto px-6 py-6">
+  <h1 class="serif text-2xl font-semibold mb-4">Case settings</h1>
+  <dl class="grid grid-cols-2 gap-3 text-sm bg-white border border-line rounded-xl p-4" id="settingsGrid"></dl>
+</div>
+
+<div id="view-newcase" class="view hidden max-w-md mx-auto px-6 py-6">
+  <h1 class="serif text-2xl font-semibold mb-2">New case</h1>
+  <p class="text-sm text-muted mb-4">Generate via API or CLI.</p>
+  <code class="block text-xs bg-white border border-line rounded-lg p-3 mb-3">python start_fresh_game.py --case cotswolds --seed 42</code>
+  <button onclick="apiNewGame()" class="w-full py-2 bg-accent text-white text-sm rounded-lg">POST /api/games (if API up)</button>
+  <p id="ncStatus" class="text-xs text-muted mt-2"></p>
+</div>
+
+</div>
+</main>
+</div>
+
+<div id="masterModal" class="fixed inset-0 z-50 hidden">
+  <div class="absolute inset-0 bg-black/40" onclick="closeMaster()"></div>
+  <div class="absolute right-0 top-0 bottom-0 w-full max-w-md bg-white shadow-2xl overflow-auto">
+    <div class="sticky top-0 bg-white border-b border-line px-4 py-3 flex justify-between">
+      <div><div class="font-semibold text-sm">Master file</div><div class="text-xs text-muted">Archivist only</div></div>
+      <button onclick="closeMaster()" class="text-xl text-muted">&times;</button>
+    </div>
+    <div class="p-4"><div class="mb-3 p-2 rounded bg-red-50 text-red-800 text-xs">🔒 Solution + every secret</div>
+    <pre id="masterBody" class="text-xs msg-body"></pre></div>
+  </div>
+</div>
+
+<div id="msgModal" class="fixed inset-0 z-50 hidden">
+  <div class="absolute inset-0 bg-black/40" onclick="closeMsg()"></div>
+  <div class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-lg bg-white rounded-xl shadow-2xl max-h-[80vh] overflow-auto">
+    <div class="sticky top-0 bg-white border-b px-4 py-2 flex justify-between"><span id="msgModalTitle" class="font-medium text-sm"></span>
+    <button onclick="closeMsg()">&times;</button></div>
+    <pre id="msgModalBody" class="msg-body text-sm p-4"></pre>
+    <div class="px-4 pb-4"><button onclick="navigator.clipboard.writeText(window._msgCopy||'');toast('Copied')" class="text-xs border border-line px-3 py-1 rounded">Copy</button></div>
+  </div>
+</div>
+
+<script>
+let DATA=null, currentDay=3, sentSet=new Set(JSON.parse(localStorage.getItem("lockin_sent")||"[]"));
+const esc=s=>String(s??"").replace(/&/g,"&").replace(/</g,"<").replace(/>/g,">").replace(/"/g,""");
+function toast(m){const t=document.createElement("div");t.className="fixed bottom-4 left-1/2 -translate-x-1/2 bg-ink text-white text-sm px-3 py-1.5 rounded z-50";t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),1500)}
+function openMaster(){document.getElementById("masterBody").textContent=DATA?.master_file||"No master file.";document.getElementById("masterModal").classList.remove("hidden")}
+function closeMaster(){document.getElementById("masterModal").classList.add("hidden")}
+function openMsg(id){const i=DATA.items.find(x=>x.id===id);if(!i)return;document.getElementById("msgModalTitle").textContent=i.title;document.getElementById("msgModalBody").textContent=i.body||"";window._msgCopy=i.body||"";document.getElementById("msgModal").classList.remove("hidden")}
+function closeMsg(){document.getElementById("msgModal").classList.add("hidden")}
+function markSent(id){sentSet.add(id);localStorage.setItem("lockin_sent",JSON.stringify([...sentSet]));renderToday();toast("Marked sent")}
+function setDay(n){currentDay=n;renderToday()}
+
+document.querySelectorAll(".nav-btn").forEach(btn=>{
+  btn.onclick=()=>{
+    document.querySelectorAll(".nav-btn").forEach(b=>{b.className="nav-btn w-full flex items-center gap-2 px-2 py-2 rounded-lg text-muted hover:bg-white/70 text-left"});
+    btn.className="nav-btn w-full flex items-center gap-2 px-2 py-2 rounded-lg bg-white shadow-sm font-medium border border-line text-left";
+    document.querySelectorAll(".view").forEach(v=>v.classList.add("hidden"));
+    document.getElementById("view-"+btn.dataset.view).classList.remove("hidden");
+    if(btn.dataset.view==="cast")renderCast();
+    if(btn.dataset.view==="evidence")renderEvidence();
+    if(btn.dataset.view==="settings")renderSettings();
+  };
+});
+
+function itemsForDay(day){const date=DATA.dates[day-1];return DATA.items.filter(i=>i.date===date)}
+function cardHTML(item){
+  const label=item.target_type==="group"?"GROUP":"DM · "+item.recipient;
+  const preview=(item.body||"").replace(/\*/g,"").slice(0,160);
+  return `<article class="bg-white border border-line rounded-xl p-3 shadow-sm">
+    <div class="flex justify-between text-[10px] text-muted uppercase mb-1"><span>${esc(label)}</span><span>${item.time||""}</span></div>
+    <h3 class="serif text-lg font-semibold cursor-pointer hover:text-accent" onclick="openMsg('${item.id}')">${esc(item.title)}</h3>
+    <p class="text-sm text-muted line-clamp-3 msg-body mb-2">${esc(preview)}</p>
+    <div class="flex gap-2 flex-wrap">
+      <button onclick="navigator.clipboard.writeText(DATA.items.find(i=>i.id==='${item.id}')?.body||'');toast('Copied')" class="text-xs border border-line px-2 py-1 rounded">Copy</button>
+      <button onclick="openMsg('${item.id}')" class="text-xs border border-line px-2 py-1 rounded">Expand</button>
+      <button onclick="markSent('${item.id}')" class="ml-auto text-xs bg-ink text-white px-3 py-1 rounded">✓ Mark sent</button>
+    </div></article>`;
+}
+function renderToday(){
+  if(!DATA)return;
+  currentDay=Math.min(currentDay,DATA.dates?.length||1);
+  document.getElementById("dayTitle").textContent=`Day ${currentDay} of 5`;
+  document.getElementById("caseSub").textContent=DATA.case_name||"";
+  document.getElementById("bannerTitle").textContent=DATA.case_name||"—";
+  document.getElementById("bannerMeta").textContent=`${DATA.total||"?"} investigators · ${DATA.archivist_variant||"—"}`;
+  document.getElementById("dateLabel").textContent=DATA.dates?.[currentDay-1]||"";
+  document.getElementById("sideMeta").textContent=`${DATA.case_id||""} · ${DATA.archivist_name||""}`;
+  document.getElementById("motiveLine").textContent=DATA.motive_short?`Motive: ${DATA.motive_short}`:"";
+  document.getElementById("dayPills").innerHTML=[1,2,3,4,5].map(n=>{
+    const on=n===currentDay,has=n<=(DATA.dates?.length||0);
+    return `<button onclick="setDay(${n})" class="px-4 py-1.5 text-sm ${on?"tab-active bg-white/80":"text-muted"} ${!has?"opacity-40":""}" ${!has?"disabled":""}>D${n}</button>`;
+  }).join("");
+  const dayItems=itemsForDay(currentDay);
+  const due=dayItems.filter(i=>!sentSet.has(i.id)&&!i.sent);
+  document.getElementById("dueCount").textContent=due.length;
+  document.getElementById("dueList").innerHTML=due.map(cardHTML).join("")||`<p class="text-sm text-muted text-center py-6 border border-dashed border-line rounded-xl">Nothing due — generate a game or switch day.</p>`;
+  let up=[];
+  for(let d=currentDay+1;d<=Math.min(5,DATA.dates?.length||0);d++)up.push(...itemsForDay(d).slice(0,2));
+  document.getElementById("upNextList").innerHTML=up.slice(0,6).map(i=>`<div class="flex gap-2 py-2 border-b border-line/60 cursor-pointer" onclick="openMsg('${i.id}')">
+    <span class="w-9 text-xs text-muted">${i.time||"—"}</span>
+    <div class="min-w-0 flex-1"><div class="text-sm font-medium truncate">${esc(i.title)}</div>
+    <div class="text-[10px] text-muted">${i.target_type==="dm"?i.recipient:"Group"}</div></div></div>`).join("")||`<p class="text-sm text-muted">End of schedule</p>`;
+}
+function renderCast(){
+  document.getElementById("castBody").innerHTML=(DATA.players||[]).map(p=>`<tr class="border-t border-line">
+    <td class="px-3 py-2 font-mono text-xs">${esc(p.id)}</td>
+    <td class="px-3 py-2">${esc(p.name)}${p.is_archivist?' <span class="text-[10px] text-accent">ARCH</span>':""}</td>
+    <td class="px-3 py-2 text-muted">${esc(p.role_name)}</td></tr>`).join("");
+}
+function renderEvidence(){
+  document.getElementById("evidenceList").innerHTML=(DATA.evidence||[]).map(e=>`<details class="bg-white border border-line rounded-lg">
+    <summary class="px-3 py-2 text-sm cursor-pointer flex gap-2"><span class="font-mono text-xs text-muted">E${e.no}</span>
+    <span class="font-medium flex-1">${esc(e.title)}</span><span class="text-[10px] uppercase text-muted">${e.reliability}</span></summary>
+    <div class="px-3 pb-3 text-sm border-t border-line pt-2 msg-body">${esc(e.text)}</div>
+    <div class="px-3 pb-2 text-xs text-muted">Truth: ${esc(e.truth)}</div></details>`).join("");
+}
+function renderSettings(){
+  const d=DATA,rows=[["Case",d.case_name],["Players",d.total],["Majority",d.majority],["Archivist",d.archivist_name],["Agenda",d.archivist_variant],["Motive",d.motive_short],["Items",(d.items||[]).length]];
+  document.getElementById("settingsGrid").innerHTML=rows.map(([k,v])=>`<div><dt class="text-[10px] uppercase text-muted">${esc(k)}</dt><dd class="font-medium">${esc(String(v??"—"))}</dd></div>`).join("");
+}
+async function apiNewGame(){
+  const el=document.getElementById("ncStatus");
+  el.textContent="Calling API…";
+  try{
+    const r=await fetch("/api/games",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({case_id:"cotswolds"})});
+    const j=await r.json();
+    el.textContent=r.ok?JSON.stringify(j):("Error: "+(j.detail||r.status));
+    if(r.ok)location.reload();
+  }catch(e){el.textContent="API offline — use CLI: python start_fresh_game.py";}
+}
+async function load(){
+  try{
+    let r=await fetch("data.json");
+    if(!r.ok)r=await fetch("/data.json");
+    if(!r.ok)throw new Error("no data");
+    DATA=await r.json();
+    DATA.items?.forEach(i=>{if(i.sent)sentSet.add(i.id)});
+    currentDay=DATA.current_day||3;
+    renderToday();
+  }catch(e){
+    document.getElementById("dueList").innerHTML=`<div class="text-sm text-muted p-4 border border-dashed border-line rounded-xl">
+      <p class="font-medium text-ink mb-2">No game data loaded</p>
+      <p class="mb-2">Generate a game, then open this UI with <code class="bg-soft px-1 rounded">web/data.json</code> present, or run the API:</p>
+      <code class="block text-xs bg-white border border-line rounded p-2 mb-1">python start_fresh_game.py --seed 42</code>
+      <code class="block text-xs bg-white border border-line rounded p-2">uvicorn api.main:app --port 8000</code>
+    </div>`;
+    document.getElementById("dayTitle").textContent="No active case";
+  }
+}
+load();
+</script>
+</body>
+</html>
