@@ -4,271 +4,264 @@
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
 <title>THE LOCK-IN — Archivist Companion</title>
-<script src="https://cdn.tailwindcss.com"></script>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<script>tailwind.config={theme:{extend:{fontFamily:{serif:['\"Cormorant Garamond\"',"Georgia","serif"],sans:["Inter","system-ui","sans-serif"]},colors:{ink:"#141414",muted:"#6b6b6b",soft:"#f6f3ef",accent:"#b91c1c",line:"#e6e1da"}}}}</script>
 <style>
-body{background:#f6f3ef;color:#141414}
-.serif{font-family:"Cormorant Garamond",Georgia,serif}
-.msg-body{white-space:pre-wrap;word-break:break-word}
-.line-clamp-3{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.tab-active{border-bottom:2px solid #b91c1c;color:#141414;font-weight:600}
-@media (max-width:767px){
-  #sidebar{position:fixed;inset:0 auto 0 0;z-index:40;transform:translateX(-100%);transition:transform .2s ease;width:16rem;max-width:85vw}
-  #sidebar.open{transform:translateX(0)}
-  #sidebarBackdrop{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:30}
-  #sidebarBackdrop.open{display:block}
-}
-@media (min-width:768px){
-  #menuBtn,#sidebarBackdrop{display:none!important}
-  #sidebar{transform:none!important}
-}
+  body{background:#f6f3ef;color:#141414;margin:0;font-family:Inter,system-ui,sans-serif}
+  .serif{font-family:"Cormorant Garamond",Georgia,serif}
+  .msg-body{white-space:pre-wrap;word-break:break-word}
+  .line-clamp-3{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  #backdrop{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:50}
+  #backdrop.show{display:block}
+  #drawer{position:fixed;top:0;left:0;bottom:0;width:min(16rem,85vw);z-index:60;background:#f6f3ef;border-right:1px solid #e6e1da;
+    transform:translateX(-105%);transition:transform .2s ease;overflow-y:auto;-webkit-overflow-scrolling:touch}
+  #drawer.show{transform:translateX(0)}
+  #menuBtn{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;border:0;background:transparent;cursor:pointer}
+  @media (min-width:768px){
+    #menuBtn,#backdrop{display:none!important}
+    #drawer{position:sticky;transform:none!important;width:14rem}
+    .app{display:flex;min-height:100vh}
+    .main-wrap{flex:1;min-width:0}
+  }
+  @media (max-width:767px){
+    .app{display:block;min-height:100vh}
+    #drawer{position:fixed}
+  }
+  .nav-item{display:flex;width:100%;align-items:center;gap:.5rem;padding:.65rem .75rem;border:0;background:transparent;text-align:left;font-size:.875rem;color:#6b6b6b;border-radius:.5rem;cursor:pointer}
+  .nav-item.active{background:#fff;color:#141414;font-weight:600;border:1px solid #e6e1da}
 </style>
 </head>
-<body class="font-sans antialiased min-h-screen">
-<div id="sidebarBackdrop" onclick="closeNav()"></div>
-<div class="flex min-h-screen">
-<aside id="sidebar" class="w-56 shrink-0 border-r border-line bg-soft flex flex-col h-screen md:sticky md:top-0 overflow-y-auto">
-  <div class="p-4 border-b border-line flex items-center gap-2">
-    <div class="w-8 h-8 rounded-lg bg-ink text-white flex items-center justify-center text-sm shrink-0">🔒</div>
-    <div class="min-w-0">
-      <div class="text-[10px] tracking-[0.15em] font-semibold">THE LOCK-IN</div>
-      <div class="text-[9px] tracking-wider text-muted uppercase">Archivist Companion</div>
-    </div>
-    <button class="md:hidden ml-auto text-muted text-xl leading-none p-1" onclick="closeNav()" aria-label="Close">&times;</button>
-  </div>
-  <nav class="p-2 space-y-0.5 flex-1 text-sm">
-    <div class="text-[10px] tracking-wider text-muted uppercase px-2 py-2">Case workspace</div>
-    <button data-view="today" class="nav-btn w-full flex items-center gap-2 px-2 py-2.5 rounded-lg bg-white shadow-sm font-medium border border-line text-left">📅 Today</button>
-    <button data-view="cast" class="nav-btn w-full flex items-center gap-2 px-2 py-2.5 rounded-lg text-muted hover:bg-white/70 text-left">👥 Cast</button>
-    <button data-view="evidence" class="nav-btn w-full flex items-center gap-2 px-2 py-2.5 rounded-lg text-muted hover:bg-white/70 text-left">🔎 Evidence</button>
-    <button data-view="soft" class="nav-btn w-full flex items-center gap-2 px-2 py-2.5 rounded-lg text-muted hover:bg-white/70 text-left">⚡ Soft pressure</button>
-    <button onclick="openMaster();closeNav()" class="w-full flex items-center gap-2 px-2 py-2.5 rounded-lg text-muted hover:bg-white/70 text-left">📄 Master file</button>
-    <div class="border-t border-line my-2"></div>
-    <button data-view="settings" class="nav-btn w-full flex items-center gap-2 px-2 py-2.5 rounded-lg text-muted hover:bg-white/70 text-left">⚙️ Settings</button>
-    <button data-view="newcase" class="nav-btn w-full flex items-center gap-2 px-2 py-2.5 rounded-lg text-muted hover:bg-white/70 text-left">＋ New case</button>
-  </nav>
-  <div class="p-3 text-[10px] text-muted border-t border-line" id="sideMeta">Five days. Everyone has a secret.</div>
-</aside>
-
-<main class="flex-1 flex flex-col min-w-0 w-full">
-<header class="h-12 border-b border-line flex items-center justify-between px-3 md:px-5 bg-white/80 sticky top-0 z-10 backdrop-blur">
-  <div class="flex items-center gap-2 min-w-0">
-    <button id="menuBtn" class="md:hidden p-2 -ml-1 rounded-lg hover:bg-soft text-ink" onclick="openNav()" aria-label="Menu">
-      <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h14M3 10h14M3 14h14"/></svg>
-    </button>
-    <div class="text-sm text-muted truncate"><span class="font-medium text-ink">THE LOCK-IN</span><span class="hidden sm:inline"> · Companion</span></div>
-  </div>
-  <span class="px-2 py-0.5 rounded bg-ink text-white text-[10px] tracking-wider shrink-0">GM ONLY</span>
-</header>
-
-<div class="flex-1 overflow-auto">
-<div id="view-today" class="view max-w-5xl mx-auto px-4 sm:px-6 py-5">
-  <div class="text-[11px] tracking-[0.2em] uppercase text-accent font-medium mb-1">● The case is open</div>
-  <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-1 mb-4">
-    <div class="min-w-0">
-      <h1 class="serif text-3xl sm:text-4xl font-semibold leading-tight" id="dayTitle">Day —</h1>
-      <p class="text-muted text-sm break-words" id="caseSub"></p>
-    </div>
-    <div class="text-sm text-muted shrink-0" id="dateLabel"></div>
-  </div>
-  <div class="flex gap-0 mb-5 border-b border-line overflow-x-auto" id="dayPills"></div>
-  <div class="rounded-xl mb-5 min-h-[5.5rem] bg-gradient-to-r from-stone-900 to-stone-600 relative text-white p-4 flex flex-col justify-end">
-    <div class="text-[10px] tracking-[0.2em] uppercase opacity-70">Case file</div>
-    <div class="serif text-xl sm:text-2xl font-semibold break-words leading-snug" id="bannerTitle">—</div>
-    <div class="text-xs opacity-80 mt-0.5" id="bannerMeta"></div>
-    <div class="absolute top-2 right-2 text-[9px] uppercase bg-black/40 px-2 py-0.5 rounded">Classified</div>
-  </div>
-  <div class="grid grid-cols-1 lg:grid-cols-5 gap-6">
-    <div class="lg:col-span-3 space-y-3 order-2 lg:order-1">
-      <div class="flex justify-between items-center">
-        <h2 class="text-sm font-semibold">Due now <span class="text-accent text-xs font-normal" id="dueCount">0</span></h2>
-        <span class="text-[11px] text-accent">● Ready to send</span>
+<body>
+<div id="backdrop"></div>
+<div class="app">
+  <aside id="drawer">
+    <div style="padding:1rem;border-bottom:1px solid #e6e1da;display:flex;align-items:center;gap:.5rem">
+      <div style="width:2rem;height:2rem;border-radius:.5rem;background:#141414;color:#fff;display:flex;align-items:center;justify-content:center">🔒</div>
+      <div style="flex:1">
+        <div style="font-size:10px;letter-spacing:.15em;font-weight:600">THE LOCK-IN</div>
+        <div style="font-size:9px;color:#6b6b6b;text-transform:uppercase">Archivist Companion</div>
       </div>
-      <div id="dueList" class="space-y-3"></div>
+      <button type="button" id="closeDrawer" style="font-size:1.5rem;border:0;background:transparent;min-width:44px;min-height:44px;cursor:pointer">×</button>
     </div>
-    <div class="lg:col-span-2 order-1 lg:order-2">
-      <h2 class="text-sm font-semibold mb-3">⏱ Up next</h2>
-      <div id="upNextList" class="text-sm space-y-0"></div>
-      <div class="mt-5 p-3 rounded-xl border border-line bg-white/70">
-        <div class="text-[10px] tracking-wider uppercase text-muted mb-1">Archivist’s note</div>
-        <p class="serif text-base italic" id="archNote">The truth is in the details.</p>
-        <p class="text-xs text-muted mt-1 break-words" id="motiveLine"></p>
+    <nav style="padding:.5rem">
+      <div style="font-size:10px;color:#6b6b6b;text-transform:uppercase;padding:.5rem">Case workspace</div>
+      <button type="button" class="nav-item active" data-view="today">📅 Today</button>
+      <button type="button" class="nav-item" data-view="cast">👥 Cast</button>
+      <button type="button" class="nav-item" data-view="evidence">🔎 Evidence</button>
+      <button type="button" class="nav-item" data-view="soft">⚡ Soft pressure</button>
+      <button type="button" class="nav-item" data-view="master">📄 Master file</button>
+      <div style="border-top:1px solid #e6e1da;margin:.5rem 0"></div>
+      <button type="button" class="nav-item" data-view="settings">⚙️ Settings</button>
+      <button type="button" class="nav-item" data-view="newcase">＋ New case</button>
+    </nav>
+    <div id="sideMeta" style="padding:.75rem;font-size:10px;color:#6b6b6b;border-top:1px solid #e6e1da">Five days. Everyone has a secret.</div>
+  </aside>
+  <div class="main-wrap">
+    <header style="height:3rem;border-bottom:1px solid #e6e1da;display:flex;align-items:center;justify-content:space-between;padding:0 .75rem;background:#fffc;position:sticky;top:0;z-index:10">
+      <div style="display:flex;align-items:center;gap:.25rem">
+        <button type="button" id="menuBtn" aria-label="Open menu">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#141414" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+        <span style="font-size:.875rem;font-weight:500">THE LOCK-IN</span>
       </div>
+      <span style="font-size:10px;background:#141414;color:#fff;padding:.2rem .5rem;border-radius:.25rem">GM ONLY</span>
+    </header>
+    <div style="padding:1rem 1rem 2rem;max-width:56rem;margin:0 auto">
+      <section id="view-today">
+        <div style="font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#b91c1c;font-weight:500">● The case is open</div>
+        <h1 class="serif" id="dayTitle" style="font-size:1.875rem;font-weight:600;margin:.25rem 0">Day —</h1>
+        <p id="caseSub" style="color:#6b6b6b;font-size:.875rem;margin:0 0 .75rem"></p>
+        <div id="dayPills" style="display:flex;border-bottom:1px solid #e6e1da;margin-bottom:1rem;overflow-x:auto"></div>
+        <div style="border-radius:.75rem;min-height:5rem;background:linear-gradient(90deg,#1c1917,#57534e);color:#fff;padding:1rem;position:relative;margin-bottom:1.25rem">
+          <div style="font-size:10px;letter-spacing:.2em;text-transform:uppercase;opacity:.7">Case file</div>
+          <div class="serif" id="bannerTitle" style="font-size:1.25rem;font-weight:600">—</div>
+          <div id="bannerMeta" style="font-size:.75rem;opacity:.8"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;margin-bottom:.75rem">
+          <h2 style="font-size:.875rem;font-weight:600;margin:0">Due now <span id="dueCount" style="color:#b91c1c">0</span></h2>
+          <span style="font-size:11px;color:#b91c1c">● Ready to send</span>
+        </div>
+        <div id="dueList"></div>
+        <h2 style="font-size:.875rem;font-weight:600;margin:1.5rem 0 .75rem">⏱ Up next</h2>
+        <div id="upNextList" style="font-size:.875rem"></div>
+        <div style="margin-top:1.25rem;padding:.75rem;border:1px solid #e6e1da;border-radius:.75rem;background:#fff">
+          <div style="font-size:10px;text-transform:uppercase;color:#6b6b6b">Archivist’s note</div>
+          <p class="serif" style="font-style:italic;margin:.25rem 0 0">The truth is in the details.</p>
+          <p id="motiveLine" style="font-size:.75rem;color:#6b6b6b;margin:.35rem 0 0"></p>
+        </div>
+      </section>
+      <section id="view-cast" hidden>
+        <h1 class="serif" style="font-size:1.5rem;font-weight:600">Cast</h1>
+        <div style="overflow-x:auto;border:1px solid #e6e1da;border-radius:.75rem;background:#fff;margin-top:1rem">
+          <table style="width:100%;font-size:.875rem;border-collapse:collapse">
+            <thead style="background:#f6f3ef;font-size:11px;text-transform:uppercase;color:#6b6b6b;text-align:left">
+              <tr><th style="padding:.5rem .75rem">ID</th><th style="padding:.5rem .75rem">Player</th><th style="padding:.5rem .75rem">Role</th></tr>
+            </thead>
+            <tbody id="castBody"></tbody>
+          </table>
+        </div>
+      </section>
+      <section id="view-evidence" hidden>
+        <h1 class="serif" style="font-size:1.5rem;font-weight:600">Evidence</h1>
+        <div id="evidenceList" style="margin-top:1rem"></div>
+      </section>
+      <section id="view-soft" hidden>
+        <h1 class="serif" style="font-size:1.5rem;font-weight:600">Soft pressure</h1>
+        <p style="color:#6b6b6b;font-size:.875rem">Start a game first, then use the API or CLI.</p>
+      </section>
+      <section id="view-settings" hidden>
+        <h1 class="serif" style="font-size:1.5rem;font-weight:600">Settings</h1>
+        <dl id="settingsGrid" style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem;margin-top:1rem;background:#fff;border:1px solid #e6e1da;border-radius:.75rem;padding:1rem;font-size:.875rem"></dl>
+      </section>
+      <section id="view-newcase" hidden>
+        <h1 class="serif" style="font-size:1.5rem;font-weight:600">New case</h1>
+        <p style="color:#6b6b6b;font-size:.875rem">Generate a Cotswolds game on this server.</p>
+        <button type="button" id="btnNewGame" style="width:100%;margin-top:1rem;padding:.75rem;background:#b91c1c;color:#fff;border:0;border-radius:.5rem;font-size:.875rem;cursor:pointer">Start game</button>
+        <p id="ncStatus" style="font-size:12px;color:#6b6b6b;margin-top:.5rem"></p>
+      </section>
     </div>
   </div>
 </div>
 
-<div id="view-cast" class="view hidden max-w-3xl mx-auto px-4 sm:px-6 py-5">
-  <h1 class="serif text-2xl font-semibold mb-4">Cast</h1>
-  <div class="rounded-xl border border-line bg-white overflow-x-auto">
-    <table class="w-full text-sm min-w-[280px]"><thead class="bg-soft text-xs uppercase text-muted tracking-wider">
-      <tr><th class="px-3 py-2 text-left">ID</th><th class="px-3 py-2 text-left">Player</th><th class="px-3 py-2 text-left">Role</th></tr>
-    </thead><tbody id="castBody"></tbody></table>
-  </div>
-</div>
-
-<div id="view-evidence" class="view hidden max-w-3xl mx-auto px-4 sm:px-6 py-5">
-  <h1 class="serif text-2xl font-semibold mb-4">Evidence</h1>
-  <div id="evidenceList" class="space-y-2"></div>
-</div>
-
-<div id="view-soft" class="view hidden max-w-xl mx-auto px-4 sm:px-6 py-5">
-  <h1 class="serif text-2xl font-semibold mb-2">Soft pressure</h1>
-  <p class="text-sm text-muted mb-4">CLI commands (run in project root):</p>
-  <div class="space-y-2 text-xs">
-    <code class="block bg-white border border-line rounded-lg p-3 break-all">python soft_pressure.py suspects "Name" "A" "B"</code>
-    <code class="block bg-white border border-line rounded-lg p-3 break-all">python soft_pressure.py challenge "Name" 4</code>
-  </div>
-</div>
-
-<div id="view-settings" class="view hidden max-w-lg mx-auto px-4 sm:px-6 py-5">
-  <h1 class="serif text-2xl font-semibold mb-4">Case settings</h1>
-  <dl class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm bg-white border border-line rounded-xl p-4" id="settingsGrid"></dl>
-</div>
-
-<div id="view-newcase" class="view hidden max-w-md mx-auto px-4 sm:px-6 py-5">
-  <h1 class="serif text-2xl font-semibold mb-2">New case</h1>
-  <p class="text-sm text-muted mb-4">Generate via API or CLI.</p>
-  <code class="block text-xs bg-white border border-line rounded-lg p-3 mb-3 break-all">python start_fresh_game.py --case cotswolds --seed 42</code>
-  <button onclick="apiNewGame()" class="w-full py-2.5 bg-accent text-white text-sm rounded-lg">POST /api/games</button>
-  <p id="ncStatus" class="text-xs text-muted mt-2"></p>
-</div>
-</div>
-</main>
-</div>
-
-<div id="masterModal" class="fixed inset-0 z-50 hidden">
-  <div class="absolute inset-0 bg-black/40" onclick="closeMaster()"></div>
-  <div class="absolute right-0 top-0 bottom-0 w-full max-w-md bg-white shadow-2xl overflow-auto">
-    <div class="sticky top-0 bg-white border-b border-line px-4 py-3 flex justify-between items-center">
-      <div><div class="font-semibold text-sm">Master file</div><div class="text-xs text-muted">Archivist only</div></div>
-      <button onclick="closeMaster()" class="text-2xl text-muted leading-none p-1">&times;</button>
+<div id="masterModal" style="display:none;position:fixed;inset:0;z-index:70">
+  <div id="masterScrim" style="position:absolute;inset:0;background:rgba(0,0,0,.4)"></div>
+  <div style="position:absolute;right:0;top:0;bottom:0;width:min(100%,24rem);background:#fff;overflow:auto">
+    <div style="position:sticky;top:0;background:#fff;border-bottom:1px solid #e6e1da;padding:.75rem 1rem;display:flex;justify-content:space-between;align-items:center">
+      <div><div style="font-weight:600;font-size:.875rem">Master file</div><div style="font-size:12px;color:#6b6b6b">Archivist only</div></div>
+      <button type="button" id="closeMaster" style="font-size:1.5rem;border:0;background:transparent;min-width:44px;min-height:44px;cursor:pointer">×</button>
     </div>
-    <div class="p-4"><div class="mb-3 p-2 rounded bg-red-50 text-red-800 text-xs">🔒 Solution + every secret</div>
-    <pre id="masterBody" class="text-xs msg-body"></pre></div>
+    <div style="padding:1rem"><pre id="masterBody" class="msg-body" style="font-size:12px;margin:0"></pre></div>
   </div>
 </div>
 
-<div id="msgModal" class="fixed inset-0 z-50 hidden">
-  <div class="absolute inset-0 bg-black/40" onclick="closeMsg()"></div>
-  <div class="absolute left-1/2 top-[10%] -translate-x-1/2 w-[calc(100%-1.5rem)] max-w-lg bg-white rounded-xl shadow-2xl max-h-[80vh] overflow-auto">
-    <div class="sticky top-0 bg-white border-b px-4 py-2 flex justify-between items-center gap-2">
-      <span id="msgModalTitle" class="font-medium text-sm truncate"></span>
-      <button onclick="closeMsg()" class="text-xl shrink-0">&times;</button>
+<div id="msgModal" style="display:none;position:fixed;inset:0;z-index:70">
+  <div id="msgScrim" style="position:absolute;inset:0;background:rgba(0,0,0,.4)"></div>
+  <div style="position:absolute;left:50%;top:10%;transform:translateX(-50%);width:calc(100% - 1.5rem);max-width:28rem;background:#fff;border-radius:.75rem;max-height:80vh;overflow:auto">
+    <div style="position:sticky;top:0;background:#fff;border-bottom:1px solid #e6e1da;padding:.5rem 1rem;display:flex;justify-content:space-between;align-items:center">
+      <span id="msgModalTitle" style="font-weight:500;font-size:.875rem"></span>
+      <button type="button" id="closeMsg" style="font-size:1.25rem;border:0;background:transparent;min-width:44px;min-height:44px;cursor:pointer">×</button>
     </div>
-    <pre id="msgModalBody" class="msg-body text-sm p-4"></pre>
-    <div class="px-4 pb-4"><button onclick="navigator.clipboard.writeText(window._msgCopy||'');toast('Copied')" class="text-xs border border-line px-3 py-1.5 rounded">Copy</button></div>
+    <pre id="msgModalBody" class="msg-body" style="font-size:.875rem;padding:1rem;margin:0"></pre>
+    <div style="padding:0 1rem 1rem"><button type="button" id="copyMsg" style="font-size:12px;border:1px solid #e6e1da;background:#fff;padding:.35rem .75rem;border-radius:.35rem;cursor:pointer">Copy</button></div>
   </div>
 </div>
 
 <script>
-let DATA=null, currentDay=3, sentSet=new Set(JSON.parse(localStorage.getItem("lockin_sent")||"[]"));
-const esc=s=>String(s??"").replace(/&/g,"&").replace(/</g,"<").replace(/>/g,">").replace(/"/g,""");
-function toast(m){const t=document.createElement("div");t.className="fixed bottom-4 left-1/2 -translate-x-1/2 bg-ink text-white text-sm px-3 py-1.5 rounded z-50";t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),1500)}
-function openNav(){document.getElementById("sidebar").classList.add("open");document.getElementById("sidebarBackdrop").classList.add("open")}
-function closeNav(){document.getElementById("sidebar").classList.remove("open");document.getElementById("sidebarBackdrop").classList.remove("open")}
-function openMaster(){document.getElementById("masterBody").textContent=DATA?.master_file||"No master file.";document.getElementById("masterModal").classList.remove("hidden")}
-function closeMaster(){document.getElementById("masterModal").classList.add("hidden")}
-function openMsg(id){const i=DATA.items.find(x=>x.id===id);if(!i)return;document.getElementById("msgModalTitle").textContent=i.title;document.getElementById("msgModalBody").textContent=i.body||"";window._msgCopy=i.body||"";document.getElementById("msgModal").classList.remove("hidden")}
-function closeMsg(){document.getElementById("msgModal").classList.add("hidden")}
-function markSent(id){sentSet.add(id);localStorage.setItem("lockin_sent",JSON.stringify([...sentSet]));renderToday();toast("Marked sent")}
-function setDay(n){currentDay=n;renderToday()}
-
-document.querySelectorAll(".nav-btn").forEach(btn=>{
-  btn.onclick=()=>{
-    document.querySelectorAll(".nav-btn").forEach(b=>{b.className="nav-btn w-full flex items-center gap-2 px-2 py-2.5 rounded-lg text-muted hover:bg-white/70 text-left"});
-    btn.className="nav-btn w-full flex items-center gap-2 px-2 py-2.5 rounded-lg bg-white shadow-sm font-medium border border-line text-left";
-    document.querySelectorAll(".view").forEach(v=>v.classList.add("hidden"));
-    document.getElementById("view-"+btn.dataset.view).classList.remove("hidden");
-    closeNav();
-    if(btn.dataset.view==="cast")renderCast();
-    if(btn.dataset.view==="evidence")renderEvidence();
-    if(btn.dataset.view==="settings")renderSettings();
-  };
-});
-
-function itemsForDay(day){const date=DATA.dates[day-1];return (DATA.items||[]).filter(i=>i.date===date)}
-function cardHTML(item){
-  const label=item.target_type==="group"?"GROUP":"DM · "+item.recipient;
-  const preview=(item.body||"").replace(/\*/g,"").slice(0,160);
-  return `<article class="bg-white border border-line rounded-xl p-3 shadow-sm">
-    <div class="flex justify-between text-[10px] text-muted uppercase mb-1 gap-2"><span class="truncate">${esc(label)}</span><span class="shrink-0">${item.time||""}</span></div>
-    <h3 class="serif text-lg font-semibold cursor-pointer hover:text-accent break-words" onclick="openMsg('${item.id}')">${esc(item.title)}</h3>
-    <p class="text-sm text-muted line-clamp-3 msg-body mb-2">${esc(preview)}</p>
-    <div class="flex gap-2 flex-wrap">
-      <button onclick="navigator.clipboard.writeText(DATA.items.find(i=>i.id==='${item.id}')?.body||'');toast('Copied')" class="text-xs border border-line px-2 py-1.5 rounded">Copy</button>
-      <button onclick="openMsg('${item.id}')" class="text-xs border border-line px-2 py-1.5 rounded">Expand</button>
-      <button onclick="markSent('${item.id}')" class="ml-auto text-xs bg-ink text-white px-3 py-1.5 rounded">✓ Mark sent</button>
-    </div></article>`;
-}
-function renderToday(){
-  if(!DATA)return;
-  currentDay=Math.min(currentDay,DATA.dates?.length||1)||1;
-  document.getElementById("dayTitle").textContent=`Day ${currentDay} of 5`;
-  document.getElementById("caseSub").textContent=DATA.case_name||"";
-  document.getElementById("bannerTitle").textContent=DATA.case_name||"—";
-  document.getElementById("bannerMeta").textContent=`${DATA.total||"?"} investigators · ${DATA.archivist_variant||"—"}`;
-  document.getElementById("dateLabel").textContent=DATA.dates?.[currentDay-1]||"";
-  document.getElementById("sideMeta").textContent=`${DATA.case_id||""} · ${DATA.archivist_name||""}`;
-  document.getElementById("motiveLine").textContent=DATA.motive_short?`Motive: ${DATA.motive_short}`:"";
-  document.getElementById("dayPills").innerHTML=[1,2,3,4,5].map(n=>{
-    const on=n===currentDay,has=n<=(DATA.dates?.length||0);
-    return `<button onclick="setDay(${n})" class="px-4 py-2 text-sm shrink-0 ${on?"tab-active bg-white/80":"text-muted"} ${!has?"opacity-40":""}" ${!has?"disabled":""}>D${n}</button>`;
-  }).join("");
-  const dayItems=itemsForDay(currentDay);
-  const due=dayItems.filter(i=>!sentSet.has(i.id)&&!i.sent);
-  document.getElementById("dueCount").textContent=due.length;
-  document.getElementById("dueList").innerHTML=due.map(cardHTML).join("")||`<p class="text-sm text-muted text-center py-6 border border-dashed border-line rounded-xl">Nothing due — generate a game or switch day.</p>`;
-  let up=[];
-  for(let d=currentDay+1;d<=Math.min(5,DATA.dates?.length||0);d++)up.push(...itemsForDay(d).slice(0,2));
-  document.getElementById("upNextList").innerHTML=up.slice(0,6).map(i=>`<div class="flex gap-2 py-2 border-b border-line/60 cursor-pointer" onclick="openMsg('${i.id}')">
-    <span class="w-9 text-xs text-muted shrink-0">${i.time||"—"}</span>
-    <div class="min-w-0 flex-1"><div class="text-sm font-medium truncate">${esc(i.title)}</div>
-    <div class="text-[10px] text-muted">${i.target_type==="dm"?esc(i.recipient):"Group"}</div></div></div>`).join("")||`<p class="text-sm text-muted">End of schedule</p>`;
-}
-function renderCast(){
-  document.getElementById("castBody").innerHTML=(DATA.players||[]).map(p=>`<tr class="border-t border-line">
-    <td class="px-3 py-2 font-mono text-xs whitespace-nowrap">${esc(p.id)}</td>
-    <td class="px-3 py-2">${esc(p.name)}${p.is_archivist?' <span class="text-[10px] text-accent">ARCH</span>':""}</td>
-    <td class="px-3 py-2 text-muted">${esc(p.role_name)}</td></tr>`).join("");
-}
-function renderEvidence(){
-  document.getElementById("evidenceList").innerHTML=(DATA.evidence||[]).map(e=>`<details class="bg-white border border-line rounded-lg">
-    <summary class="px-3 py-2 text-sm cursor-pointer flex flex-wrap gap-2 items-center"><span class="font-mono text-xs text-muted">E${e.no}</span>
-    <span class="font-medium flex-1 min-w-[8rem]">${esc(e.title)}</span><span class="text-[10px] uppercase text-muted">${esc(e.reliability)}</span></summary>
-    <div class="px-3 pb-3 text-sm border-t border-line pt-2 msg-body">${esc(e.text)}</div>
-    <div class="px-3 pb-2 text-xs text-muted">Truth: ${esc(e.truth)}</div></details>`).join("");
-}
-function renderSettings(){
-  const d=DATA,rows=[["Case",d.case_name],["Players",d.total],["Majority",d.majority],["Archivist",d.archivist_name],["Agenda",d.archivist_variant],["Motive",d.motive_short],["Items",(d.items||[]).length]];
-  document.getElementById("settingsGrid").innerHTML=rows.map(([k,v])=>`<div><dt class="text-[10px] uppercase text-muted">${esc(k)}</dt><dd class="font-medium break-words">${esc(String(v??"—"))}</dd></div>`).join("");
-}
-async function apiNewGame(){
-  const el=document.getElementById("ncStatus");
-  el.textContent="Calling API…";
-  try{
-    const r=await fetch("/api/games",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({case_id:"cotswolds"})});
-    const j=await r.json();
-    el.textContent=r.ok?JSON.stringify(j):("Error: "+(j.detail||r.status));
-    if(r.ok)location.reload();
-  }catch(e){el.textContent="API offline — use CLI";}
-}
-async function load(){
-  try{
-    let r=await fetch("data.json");
-    if(!r.ok)r=await fetch("/data.json");
-    if(!r.ok)throw new Error("no data");
-    DATA=await r.json();
-    DATA.items?.forEach(i=>{if(i.sent)sentSet.add(i.id)});
-    currentDay=DATA.current_day||3;
-    renderToday();
-  }catch(e){
-    document.getElementById("dueList").innerHTML=`<div class="text-sm text-muted p-4 border border-dashed border-line rounded-xl"><p class="font-medium text-ink mb-2">No game data loaded</p><p class="text-xs">Run start_fresh_game then refresh data.json</p></div>`;
-    document.getElementById("dayTitle").textContent="No active case";
+(function(){
+  var DATA=null, currentDay=3, sentSet={};
+  try{ JSON.parse(localStorage.getItem("lockin_sent")||"[]").forEach(function(id){sentSet[id]=1;}); }catch(e){}
+  function esc(s){return String(s==null?"":s).replace(/&/g,"&").replace(/</g,"<").replace(/>/g,">").replace(/\"/g,""");}
+  function toast(m){var t=document.createElement("div");t.textContent=m;t.style.cssText="position:fixed;bottom:1rem;left:50%;transform:translateX(-50%);background:#141414;color:#fff;font-size:.875rem;padding:.4rem .75rem;border-radius:.35rem;z-index:100";document.body.appendChild(t);setTimeout(function(){t.remove();},1500);}
+  function openDrawer(){document.getElementById("drawer").classList.add("show");document.getElementById("backdrop").classList.add("show");}
+  function closeDrawer(){document.getElementById("drawer").classList.remove("show");document.getElementById("backdrop").classList.remove("show");}
+  function showView(name){
+    ["today","cast","evidence","soft","settings","newcase"].forEach(function(v){var el=document.getElementById("view-"+v);if(el)el.hidden=(v!==name);});
+    document.querySelectorAll(".nav-item").forEach(function(b){b.classList.toggle("active", b.getAttribute("data-view")===name);});
+    closeDrawer();
+    if(name==="cast")renderCast();
+    if(name==="evidence")renderEvidence();
+    if(name==="settings")renderSettings();
   }
-}
-load();
+  function openMaster(){document.getElementById("masterBody").textContent=(DATA&&DATA.master_file)||"No master file yet. Start a game first.";document.getElementById("masterModal").style.display="block";closeDrawer();}
+  function closeMaster(){document.getElementById("masterModal").style.display="none";}
+  function openMsg(id){
+    if(!DATA||!DATA.items)return;
+    var item=null;for(var i=0;i<DATA.items.length;i++){if(DATA.items[i].id===id){item=DATA.items[i];break;}}
+    if(!item)return;
+    document.getElementById("msgModalTitle").textContent=item.title||"";
+    document.getElementById("msgModalBody").textContent=item.body||"";
+    window._msgCopy=item.body||"";
+    document.getElementById("msgModal").style.display="block";
+  }
+  function closeMsg(){document.getElementById("msgModal").style.display="none";}
+  function itemsForDay(day){if(!DATA||!DATA.dates||!DATA.items)return[];var date=DATA.dates[day-1];return DATA.items.filter(function(i){return i.date===date;});}
+  function cardHTML(item){
+    var label=item.target_type==="group"?"GROUP":("DM · "+(item.recipient||""));
+    var preview=(item.body||"").replace(/\*/g,"").slice(0,160);
+    return '<article style="background:#fff;border:1px solid #e6e1da;border-radius:.75rem;padding:.75rem;margin-bottom:.75rem">'+
+      '<div style="display:flex;justify-content:space-between;font-size:10px;color:#6b6b6b;text-transform:uppercase"><span>'+esc(label)+'</span><span>'+esc(item.time||"")+'</span></div>'+
+      '<h3 class="serif" style="font-size:1.125rem;font-weight:600;margin:.35rem 0;cursor:pointer" data-open="'+esc(item.id)+'">'+esc(item.title)+'</h3>'+
+      '<p class="line-clamp-3 msg-body" style="font-size:.875rem;color:#6b6b6b;margin:0 0 .5rem">'+esc(preview)+'</p>'+
+      '<div style="display:flex;flex-wrap:wrap;gap:.35rem">'+
+      '<button type="button" data-copy="'+esc(item.id)+'" style="font-size:12px;border:1px solid #e6e1da;background:#fff;padding:.35rem .6rem;border-radius:.35rem;cursor:pointer">Copy</button>'+
+      '<button type="button" data-open="'+esc(item.id)+'" style="font-size:12px;border:1px solid #e6e1da;background:#fff;padding:.35rem .6rem;border-radius:.35rem;cursor:pointer">Expand</button>'+
+      '<button type="button" data-sent="'+esc(item.id)+'" style="margin-left:auto;font-size:12px;background:#141414;color:#fff;border:0;padding:.35rem .75rem;border-radius:.35rem;cursor:pointer">✓ Mark sent</button></div></article>';
+  }
+  function renderToday(){
+    if(!DATA)return;
+    currentDay=Math.min(currentDay,(DATA.dates&&DATA.dates.length)||1)||1;
+    document.getElementById("dayTitle").textContent="Day "+currentDay+" of 5";
+    document.getElementById("caseSub").textContent=DATA.case_name||"";
+    document.getElementById("bannerTitle").textContent=DATA.case_name||"—";
+    document.getElementById("bannerMeta").textContent=(DATA.total||"?")+" investigators · "+(DATA.archivist_variant||"—");
+    document.getElementById("sideMeta").textContent=(DATA.case_id||"")+" · "+(DATA.archivist_name||"");
+    document.getElementById("motiveLine").textContent=DATA.motive_short?("Motive: "+DATA.motive_short):"";
+    var pills="";
+    for(var n=1;n<=5;n++){
+      var on=n===currentDay, has=n<=((DATA.dates&&DATA.dates.length)||0);
+      pills+='<button type="button" data-day="'+n+'" style="padding:.5rem 1rem;font-size:.875rem;border:0;background:'+(on?"#fff":"transparent")+';color:'+(on?"#141414":"#6b6b6b")+';border-bottom:'+(on?"2px solid #b91c1c":"2px solid transparent")+';font-weight:'+(on?"600":"400")+';cursor:pointer;opacity:'+(has?"1":".4")+'" '+(has?"":"disabled")+'>D'+n+'</button>';
+    }
+    document.getElementById("dayPills").innerHTML=pills;
+    var due=itemsForDay(currentDay).filter(function(i){return !sentSet[i.id]&&!i.sent;});
+    document.getElementById("dueCount").textContent=String(due.length);
+    document.getElementById("dueList").innerHTML=due.length?due.map(cardHTML).join(""):'<p style="text-align:center;color:#6b6b6b;font-size:.875rem;padding:1.5rem;border:1px dashed #e6e1da;border-radius:.75rem">Nothing due — open New case and Start game.</p>';
+    var up=[];
+    for(var d=currentDay+1;d<=Math.min(5,(DATA.dates&&DATA.dates.length)||0);d++){up=up.concat(itemsForDay(d).slice(0,2));}
+    up=up.slice(0,6);
+    document.getElementById("upNextList").innerHTML=up.length?up.map(function(i){
+      return '<div data-open="'+esc(i.id)+'" style="display:flex;gap:.5rem;padding:.5rem 0;border-bottom:1px solid #e6e1da;cursor:pointer">'+
+        '<span style="width:2.25rem;font-size:12px;color:#6b6b6b">'+esc(i.time||"—")+'</span>'+
+        '<div style="min-width:0;flex:1"><div style="font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(i.title)+'</div>'+
+        '<div style="font-size:10px;color:#6b6b6b">'+(i.target_type==="dm"?esc(i.recipient):"Group")+'</div></div></div>';
+    }).join(""):'<p style="color:#6b6b6b;font-size:.875rem">End of schedule</p>';
+  }
+  function renderCast(){
+    document.getElementById("castBody").innerHTML=((DATA&&DATA.players)||[]).map(function(p){
+      return '<tr style="border-top:1px solid #e6e1da"><td style="padding:.5rem .75rem;font-family:monospace;font-size:12px">'+esc(p.id)+'</td><td style="padding:.5rem .75rem">'+esc(p.name)+(p.is_archivist?' <span style="color:#b91c1c;font-size:10px">ARCH</span>':'')+'</td><td style="padding:.5rem .75rem;color:#6b6b6b">'+esc(p.role_name)+'</td></tr>';
+    }).join("");
+  }
+  function renderEvidence(){
+    document.getElementById("evidenceList").innerHTML=((DATA&&DATA.evidence)||[]).map(function(e){
+      return '<details style="background:#fff;border:1px solid #e6e1da;border-radius:.5rem;margin-bottom:.5rem"><summary style="padding:.5rem .75rem;cursor:pointer;font-size:.875rem">E'+e.no+' '+esc(e.title)+'</summary><div class="msg-body" style="padding:.5rem .75rem;font-size:.875rem;border-top:1px solid #e6e1da">'+esc(e.text)+'</div></details>';
+    }).join("")||'<p style="color:#6b6b6b">No evidence yet.</p>';
+  }
+  function renderSettings(){
+    if(!DATA)return;
+    var rows=[["Case",DATA.case_name],["Players",DATA.total],["Archivist",DATA.archivist_name],["Agenda",DATA.archivist_variant],["Motive",DATA.motive_short],["Items",(DATA.items||[]).length]];
+    document.getElementById("settingsGrid").innerHTML=rows.map(function(r){return '<div><dt style="font-size:10px;text-transform:uppercase;color:#6b6b6b">'+esc(r[0])+'</dt><dd style="font-weight:500;margin:0">'+esc(String(r[1]==null?"—":r[1]))+'</dd></div>';}).join("");
+  }
+  document.getElementById("menuBtn").addEventListener("click",function(e){e.preventDefault();openDrawer();});
+  document.getElementById("closeDrawer").addEventListener("click",function(e){e.preventDefault();closeDrawer();});
+  document.getElementById("backdrop").addEventListener("click",closeDrawer);
+  document.getElementById("closeMaster").addEventListener("click",closeMaster);
+  document.getElementById("masterScrim").addEventListener("click",closeMaster);
+  document.getElementById("closeMsg").addEventListener("click",closeMsg);
+  document.getElementById("msgScrim").addEventListener("click",closeMsg);
+  document.getElementById("copyMsg").addEventListener("click",function(){if(navigator.clipboard)navigator.clipboard.writeText(window._msgCopy||"");toast("Copied");});
+  document.querySelectorAll(".nav-item").forEach(function(btn){
+    btn.addEventListener("click",function(e){e.preventDefault();var v=btn.getAttribute("data-view");if(v==="master"){openMaster();return;}showView(v);});
+  });
+  document.getElementById("dayPills").addEventListener("click",function(e){var t=e.target.closest("[data-day]");if(!t)return;currentDay=parseInt(t.getAttribute("data-day"),10);renderToday();});
+  document.getElementById("dueList").addEventListener("click",function(e){
+    var sent=e.target.closest("[data-sent]");var copy=e.target.closest("[data-copy]");var open=e.target.closest("[data-open]");
+    if(sent){sentSet[sent.getAttribute("data-sent")]=1;try{localStorage.setItem("lockin_sent",JSON.stringify(Object.keys(sentSet)));}catch(err){}renderToday();toast("Marked sent");return;}
+    if(copy){var id=copy.getAttribute("data-copy");var body="";if(DATA&&DATA.items){for(var i=0;i<DATA.items.length;i++){if(DATA.items[i].id===id){body=DATA.items[i].body||"";break;}}}if(navigator.clipboard)navigator.clipboard.writeText(body);toast("Copied");return;}
+    if(open)openMsg(open.getAttribute("data-open"));
+  });
+  document.getElementById("upNextList").addEventListener("click",function(e){var open=e.target.closest("[data-open]");if(open)openMsg(open.getAttribute("data-open"));});
+  document.getElementById("btnNewGame").addEventListener("click",function(){
+    var el=document.getElementById("ncStatus");el.textContent="Starting game…";
+    fetch("/api/games",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({case_id:"cotswolds",seed:42})})
+      .then(function(r){return r.json().then(function(j){return{ok:r.ok,j:j};});})
+      .then(function(res){if(res.ok){el.textContent="OK — reloading…";setTimeout(function(){location.reload();},600);}else{el.textContent="Error: "+(res.j.detail||JSON.stringify(res.j));}})
+      .catch(function(){el.textContent="Request failed";});
+  });
+  fetch("/data.json").then(function(r){if(!r.ok)throw new Error("no");return r.json();}).then(function(d){
+    DATA=d;if(DATA.items)DATA.items.forEach(function(i){if(i.sent)sentSet[i.id]=1;});currentDay=DATA.current_day||3;renderToday();
+  }).catch(function(){
+    document.getElementById("dueList").innerHTML='<p style="text-align:center;color:#6b6b6b;font-size:.875rem;padding:1.5rem;border:1px dashed #e6e1da;border-radius:.75rem">No game yet. Open <strong>New case</strong> and tap Start game.</p>';
+    document.getElementById("dayTitle").textContent="No active case";
+  });
+})();
 </script>
 </body>
 </html>
