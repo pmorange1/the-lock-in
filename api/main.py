@@ -27,7 +27,7 @@ WEB = ROOT / "web"
 app = FastAPI(
     title="The Lock-In API",
     description="API + Archivist Companion for The Lock-In",
-    version="0.2.2",
+    version="0.2.3",
 )
 
 app.add_middleware(
@@ -285,9 +285,16 @@ def index():
     }
 
 
+@app.get("/app.js")
+def app_js():
+    path = WEB / "app.js"
+    if not path.exists():
+        raise HTTPException(404, "app.js missing")
+    return FileResponse(path, media_type="application/javascript")
+
+
 @app.get("/data.json")
 def data_json():
-    # Live build when a scenario exists on the server
     if (ROOT / "scenario.json").exists():
         payload = try_build_web_data()
         if payload:
