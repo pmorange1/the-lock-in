@@ -1,256 +1,651 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>THE LOCK-IN — Archivist Companion</title>
-<script src="https://cdn.tailwindcss.com"></script>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<script>tailwind.config={theme:{extend:{fontFamily:{serif:['\"Cormorant Garamond\"',"Georgia","serif"],sans:["Inter","system-ui","sans-serif"]},colors:{ink:"#141414",muted:"#6b6b6b",soft:"#f6f3ef",accent:"#b91c1c",line:"#e6e1da"}}}}</script>
-<style>
-body{background:#f6f3ef;color:#141414}
-.serif{font-family:"Cormorant Garamond",Georgia,serif}
-.msg-body{white-space:pre-wrap;word-break:break-word}
-.line-clamp-3{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.tab-active{border-bottom:2px solid #b91c1c;color:#141414;font-weight:600}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>THE LOCK-IN — Archivist Companion</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            ink: '#141414',
+            muted: '#6b6b6b',
+            soft: '#f6f3ef',
+            card: '#ffffff',
+            accent: '#b91c1c',
+            line: '#e6e1da',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { background: #f6f3ef; color: #141414; }
+    .serif { font-family: "Cormorant Garamond", Georgia, serif; }
+    .msg-body { white-space: pre-wrap; word-break: break-word; }
+    .line-clamp-3 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    .tab-active { border-bottom: 2px solid #b91c1c; color: #141414; font-weight: 600; }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-thumb { background: #d4cdc3; border-radius: 4px; }
+  </style>
 </head>
 <body class="font-sans antialiased min-h-screen">
-<div class="flex min-h-screen">
-<aside class="w-52 shrink-0 border-r border-line bg-soft/90 flex flex-col sticky top-0 h-screen">
-  <div class="p-4 border-b border-line flex items-center gap-2">
-    <div class="w-8 h-8 rounded-lg bg-ink text-white flex items-center justify-center text-sm">🔒</div>
-    <div><div class="text-[10px] tracking-[0.15em] font-semibold">THE LOCK-IN</div>
-    <div class="text-[9px] tracking-wider text-muted uppercase">Archivist Companion</div></div>
-  </div>
-  <nav class="p-2 space-y-0.5 flex-1 text-sm">
-    <div class="text-[10px] tracking-wider text-muted uppercase px-2 py-2">Case workspace</div>
-    <button data-view="today" class="nav-btn w-full flex items-center gap-2 px-2 py-2 rounded-lg bg-white shadow-sm font-medium border border-line text-left">📅 Today</button>
-    <button data-view="cast" class="nav-btn w-full flex items-center gap-2 px-2 py-2 rounded-lg text-muted hover:bg-white/70 text-left">👥 Cast</button>
-    <button data-view="evidence" class="nav-btn w-full flex items-center gap-2 px-2 py-2 rounded-lg text-muted hover:bg-white/70 text-left">🔎 Evidence</button>
-    <button data-view="soft" class="nav-btn w-full flex items-center gap-2 px-2 py-2 rounded-lg text-muted hover:bg-white/70 text-left">⚡ Soft pressure</button>
-    <button onclick="openMaster()" class="w-full flex items-center gap-2 px-2 py-2 rounded-lg text-muted hover:bg-white/70 text-left">📄 Master file</button>
-    <div class="border-t border-line my-2"></div>
-    <button data-view="settings" class="nav-btn w-full flex items-center gap-2 px-2 py-2 rounded-lg text-muted hover:bg-white/70 text-left">⚙️ Settings</button>
-    <button data-view="newcase" class="nav-btn w-full flex items-center gap-2 px-2 py-2 rounded-lg text-muted hover:bg-white/70 text-left">＋ New case</button>
-  </nav>
-  <div class="p-3 text-[10px] text-muted border-t border-line" id="sideMeta">Five days. Everyone has a secret.</div>
-</aside>
-
-<main class="flex-1 flex flex-col min-w-0">
-<header class="h-11 border-b border-line flex items-center justify-between px-5 bg-white/60 sticky top-0 z-10">
-  <div class="text-sm text-muted"><span class="font-medium text-ink">THE LOCK-IN</span> <span class="text-line">|</span> ARCHIVIST COMPANION</div>
-  <span class="px-2 py-0.5 rounded bg-ink text-white text-[10px] tracking-wider">GM ONLY</span>
-</header>
-<div class="flex-1 overflow-auto">
-
-<div id="view-today" class="view max-w-5xl mx-auto px-6 py-6">
-  <div class="text-[11px] tracking-[0.2em] uppercase text-accent font-medium mb-1">● The case is open</div>
-  <div class="flex items-end justify-between mb-4">
-    <div><h1 class="serif text-3xl font-semibold" id="dayTitle">Day —</h1>
-    <p class="text-muted text-sm" id="caseSub"></p></div>
-    <div class="text-sm text-muted" id="dateLabel"></div>
-  </div>
-  <div class="flex gap-0 mb-6 border-b border-line" id="dayPills"></div>
-  <div class="rounded-xl mb-6 h-28 bg-gradient-to-r from-stone-900 to-stone-600 relative text-white p-4 flex flex-col justify-end">
-    <div class="text-[10px] tracking-[0.2em] uppercase opacity-70">Case file</div>
-    <div class="serif text-xl font-semibold" id="bannerTitle">—</div>
-    <div class="text-xs opacity-80" id="bannerMeta"></div>
-    <div class="absolute top-2 right-2 text-[9px] uppercase bg-black/40 px-2 py-0.5 rounded">Classified</div>
-  </div>
-  <div class="grid grid-cols-1 lg:grid-cols-5 gap-6">
-    <div class="lg:col-span-3 space-y-3">
-      <div class="flex justify-between items-center">
-        <h2 class="text-sm font-semibold">Due now <span class="text-accent text-xs font-normal" id="dueCount">0</span></h2>
-        <span class="text-[11px] text-accent">● Ready to send</span>
+  <div class="flex min-h-screen">
+    <!-- Sidebar -->
+    <aside class="w-56 shrink-0 border-r border-line bg-soft/90 flex flex-col sticky top-0 h-screen">
+      <div class="p-5 border-b border-line">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-lg bg-ink text-white flex items-center justify-center text-base">🔒</div>
+          <div>
+            <div class="text-[11px] tracking-[0.18em] font-semibold">THE LOCK-IN</div>
+            <div class="text-[10px] tracking-wider text-muted uppercase">Archivist Companion</div>
+          </div>
+        </div>
       </div>
-      <div id="dueList" class="space-y-3"></div>
-    </div>
-    <div class="lg:col-span-2">
-      <h2 class="text-sm font-semibold mb-3">⏱ Up next</h2>
-      <div id="upNextList" class="text-sm space-y-0"></div>
-      <div class="mt-6 p-3 rounded-xl border border-line bg-white/70">
-        <div class="text-[10px] tracking-wider uppercase text-muted mb-1">Archivist’s note</div>
-        <p class="serif text-base italic" id="archNote">The truth is in the details.</p>
-        <p class="text-xs text-muted mt-1" id="motiveLine"></p>
+      <nav class="p-3 space-y-0.5 flex-1 text-sm">
+        <div class="text-[10px] tracking-wider text-muted uppercase px-3 py-2">Case workspace</div>
+        <button data-view="today" class="nav-btn w-full flex items-center gap-2 px-3 py-2 rounded-lg bg-white shadow-sm font-medium border border-line text-left">📅 Today</button>
+        <button data-view="cast" class="nav-btn w-full flex items-center gap-2 px-3 py-2 rounded-lg text-muted hover:bg-white/70 hover:text-ink text-left">👥 Cast & dossiers</button>
+        <button data-view="evidence" class="nav-btn w-full flex items-center gap-2 px-3 py-2 rounded-lg text-muted hover:bg-white/70 hover:text-ink text-left">🔎 Evidence</button>
+        <button data-view="soft" class="nav-btn w-full flex items-center gap-2 px-3 py-2 rounded-lg text-muted hover:bg-white/70 hover:text-ink text-left">⚡ Soft pressure</button>
+        <button data-view="abilities" class="nav-btn w-full flex items-center gap-2 px-3 py-2 rounded-lg text-muted hover:bg-white/70 hover:text-ink text-left">✦ Abilities</button>
+        <button onclick="openMaster()" class="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-muted hover:bg-white/70 hover:text-ink text-left">📄 Master file</button>
+        <div class="border-t border-line my-3"></div>
+        <button data-view="settings" class="nav-btn w-full flex items-center gap-2 px-3 py-2 rounded-lg text-muted hover:bg-white/70 hover:text-ink text-left">⚙️ Case settings</button>
+        <button data-view="newcase" class="nav-btn w-full flex items-center gap-2 px-3 py-2 rounded-lg text-muted hover:bg-white/70 hover:text-ink text-left">＋ New case</button>
+      </nav>
+      <div class="p-4 text-[11px] text-muted border-t border-line leading-relaxed">
+        Five days. Everyone has a secret.<br>
+        <span id="sideMeta" class="text-ink/70"></span>
+      </div>
+    </aside>
+
+    <!-- Main -->
+    <main class="flex-1 flex flex-col min-w-0">
+      <header class="h-12 border-b border-line flex items-center justify-between px-6 bg-white/60 sticky top-0 z-10 backdrop-blur">
+        <div class="flex items-center gap-3 text-sm text-muted">
+          <span class="font-medium text-ink tracking-wide">THE LOCK-IN</span>
+          <span class="text-line">|</span>
+          <span class="tracking-wider text-xs">ARCHIVIST COMPANION</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="px-2 py-0.5 rounded bg-ink text-white text-[10px] tracking-wider">GM ONLY</span>
+        </div>
+      </header>
+
+      <div class="flex-1 overflow-auto">
+        <!-- VIEW: TODAY -->
+        <div id="view-today" class="view max-w-6xl mx-auto px-8 py-8">
+          <div class="mb-1">
+            <span class="inline-flex items-center gap-2 text-[11px] tracking-[0.2em] uppercase text-accent font-medium">
+              <span class="w-1.5 h-1.5 rounded-full bg-accent"></span> The case is open
+            </span>
+          </div>
+          <div class="flex items-end justify-between mb-5">
+            <div>
+              <h1 class="serif text-4xl font-semibold tracking-tight" id="dayTitle">Day —</h1>
+              <p class="text-muted mt-1 text-sm" id="caseSub"></p>
+            </div>
+            <div class="text-sm text-muted" id="dateLabel"></div>
+          </div>
+
+          <div class="flex gap-0 mb-8 border-b border-line" id="dayPills"></div>
+
+          <div class="relative rounded-xl overflow-hidden mb-8 h-36 bg-stone-800">
+            <div class="absolute inset-0 bg-gradient-to-r from-stone-900 via-stone-700 to-stone-600 opacity-90"></div>
+            <div class="absolute bottom-4 left-5 text-white">
+              <div class="text-[10px] tracking-[0.2em] uppercase opacity-70">Case file</div>
+              <div class="serif text-2xl font-semibold" id="bannerTitle">—</div>
+              <div class="text-xs opacity-80 mt-0.5" id="bannerMeta"></div>
+            </div>
+            <div class="absolute top-3 right-3 text-[10px] tracking-wider uppercase bg-black/50 text-white px-2 py-1 rounded">Classified · GM eyes only</div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-5 gap-8">
+            <div class="lg:col-span-3 space-y-4">
+              <div class="flex items-center justify-between">
+                <h2 class="text-sm font-semibold tracking-wide">Due now <span class="ml-1.5 text-accent text-xs font-normal" id="dueCount">0</span></h2>
+                <span class="text-[11px] text-accent flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-accent animate-pulse"></span> Ready to send</span>
+              </div>
+              <div id="dueList" class="space-y-3"></div>
+              <div class="pt-4">
+                <button id="toggleSent" class="text-xs text-muted hover:text-ink underline">Show sent today</button>
+                <div id="sentList" class="space-y-2 mt-3 hidden"></div>
+              </div>
+            </div>
+            <div class="lg:col-span-2">
+              <h2 class="text-sm font-semibold tracking-wide flex items-center gap-2 mb-4">⏱ Up next</h2>
+              <div id="upNextList" class="space-y-0 text-sm mb-8"></div>
+              <div class="p-4 rounded-xl border border-line bg-white/70">
+                <div class="text-[10px] tracking-[0.15em] uppercase text-muted mb-2">Archivist’s note</div>
+                <p class="serif text-lg italic text-ink/80" id="archNote">The truth is in the details.</p>
+                <p class="text-xs text-muted mt-2" id="motiveLine"></p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- VIEW: CAST -->
+        <div id="view-cast" class="view hidden max-w-5xl mx-auto px-8 py-8">
+          <h1 class="serif text-3xl font-semibold mb-2">Cast & dossiers</h1>
+          <p class="text-muted text-sm mb-6">Private knowledge. Render any dossier for copy-paste into DMs.</p>
+          <div class="overflow-hidden rounded-xl border border-line bg-white mb-8">
+            <table class="w-full text-sm">
+              <thead class="bg-soft text-left text-xs uppercase tracking-wider text-muted">
+                <tr>
+                  <th class="px-4 py-3">ID</th>
+                  <th class="px-4 py-3">Player</th>
+                  <th class="px-4 py-3">Role</th>
+                  <th class="px-4 py-3"></th>
+                </tr>
+              </thead>
+              <tbody id="castBody"></tbody>
+            </table>
+          </div>
+          <div id="dossierPanel" class="hidden">
+            <div class="flex items-center justify-between mb-3">
+              <h2 class="serif text-xl font-semibold" id="dossierTitle">Dossier</h2>
+              <button onclick="copyDossier()" class="text-xs px-3 py-1.5 border border-line rounded-lg hover:bg-soft">Copy full text</button>
+            </div>
+            <pre id="dossierBody" class="msg-body text-sm bg-white border border-line rounded-xl p-5 max-h-[28rem] overflow-auto leading-relaxed"></pre>
+          </div>
+        </div>
+
+        <!-- VIEW: EVIDENCE -->
+        <div id="view-evidence" class="view hidden max-w-4xl mx-auto px-8 py-8">
+          <h1 class="serif text-3xl font-semibold mb-2">Public evidence</h1>
+          <p class="text-muted text-sm mb-6">GM sees reliability and truth. Players only see the public text.</p>
+          <div id="evidenceList" class="space-y-3"></div>
+        </div>
+
+        <!-- VIEW: SOFT PRESSURE -->
+        <div id="view-soft" class="view hidden max-w-3xl mx-auto px-8 py-8">
+          <h1 class="serif text-3xl font-semibold mb-2">Soft pressure</h1>
+          <p class="text-muted text-sm mb-8">Record Day 3 top-two suspects and Day 4 evidence challenge votes.</p>
+
+          <section class="mb-10">
+            <h2 class="text-sm font-semibold tracking-wide mb-3">Day 3 — Top suspects</h2>
+            <div class="grid grid-cols-3 gap-3 mb-3">
+              <div>
+                <label class="text-[11px] text-muted uppercase tracking-wider">Investigator</label>
+                <select id="spWho" class="mt-1 w-full border border-line rounded-lg px-3 py-2 text-sm bg-white"></select>
+              </div>
+              <div>
+                <label class="text-[11px] text-muted uppercase tracking-wider">Suspect A</label>
+                <select id="spA" class="mt-1 w-full border border-line rounded-lg px-3 py-2 text-sm bg-white"></select>
+              </div>
+              <div>
+                <label class="text-[11px] text-muted uppercase tracking-wider">Suspect B</label>
+                <select id="spB" class="mt-1 w-full border border-line rounded-lg px-3 py-2 text-sm bg-white"></select>
+              </div>
+            </div>
+            <button onclick="recordSuspects()" class="px-4 py-2 bg-ink text-white text-sm rounded-lg hover:bg-ink/90">Record top suspects</button>
+            <button onclick="showSuspectsRecap()" class="ml-2 px-4 py-2 border border-line text-sm rounded-lg hover:bg-soft">Show recap</button>
+            <pre id="spOut" class="mt-4 text-sm msg-body bg-white border border-line rounded-xl p-4 hidden"></pre>
+          </section>
+
+          <section>
+            <h2 class="text-sm font-semibold tracking-wide mb-3">Day 4 — Evidence challenge</h2>
+            <div class="grid grid-cols-2 gap-3 mb-3">
+              <div>
+                <label class="text-[11px] text-muted uppercase tracking-wider">Investigator</label>
+                <select id="chWho" class="mt-1 w-full border border-line rounded-lg px-3 py-2 text-sm bg-white"></select>
+              </div>
+              <div>
+                <label class="text-[11px] text-muted uppercase tracking-wider">Evidence #</label>
+                <select id="chEv" class="mt-1 w-full border border-line rounded-lg px-3 py-2 text-sm bg-white"></select>
+              </div>
+            </div>
+            <button onclick="recordChallenge()" class="px-4 py-2 bg-ink text-white text-sm rounded-lg hover:bg-ink/90">Record challenge vote</button>
+            <button onclick="showChallengeResult()" class="ml-2 px-4 py-2 border border-line text-sm rounded-lg hover:bg-soft">Show result</button>
+            <pre id="chOut" class="mt-4 text-sm msg-body bg-white border border-line rounded-xl p-4 hidden"></pre>
+          </section>
+        </div>
+
+        <!-- VIEW: ABILITIES -->
+        <div id="view-abilities" class="view hidden max-w-3xl mx-auto px-8 py-8">
+          <h1 class="serif text-3xl font-semibold mb-2">Abilities</h1>
+          <p class="text-muted text-sm mb-6">Resolve investigator abilities. Preview before spending.</p>
+          <div class="mb-4">
+            <label class="text-[11px] text-muted uppercase tracking-wider">Player</label>
+            <select id="abPlayer" class="mt-1 w-full max-w-sm border border-line rounded-lg px-3 py-2 text-sm bg-white" onchange="loadAbilityStatus()"></select>
+          </div>
+          <div id="abStatus" class="mb-6"></div>
+          <div class="grid grid-cols-2 gap-3 mb-3 max-w-lg">
+            <div>
+              <label class="text-[11px] text-muted uppercase tracking-wider">Ability key</label>
+              <select id="abKey" class="mt-1 w-full border border-line rounded-lg px-3 py-2 text-sm bg-white"></select>
+            </div>
+            <div>
+              <label class="text-[11px] text-muted uppercase tracking-wider">Argument</label>
+              <input id="abArg" class="mt-1 w-full border border-line rounded-lg px-3 py-2 text-sm bg-white" placeholder="ID, time, text…" />
+            </div>
+          </div>
+          <label class="flex items-center gap-2 text-sm mb-4"><input type="checkbox" id="abPreview" checked /> Preview only (don’t spend)</label>
+          <button onclick="resolveAbility()" class="px-4 py-2 bg-ink text-white text-sm rounded-lg hover:bg-ink/90">Resolve ability</button>
+          <div id="abResult" class="mt-6 space-y-3 hidden"></div>
+        </div>
+
+        <!-- VIEW: SETTINGS -->
+        <div id="view-settings" class="view hidden max-w-2xl mx-auto px-8 py-8">
+          <h1 class="serif text-3xl font-semibold mb-2">Case settings</h1>
+          <p class="text-muted text-sm mb-6">Current run configuration (read from engine).</p>
+          <dl class="grid grid-cols-2 gap-4 text-sm bg-white border border-line rounded-xl p-5" id="settingsGrid"></dl>
+        </div>
+
+        <!-- VIEW: NEW CASE -->
+        <div id="view-newcase" class="view hidden max-w-lg mx-auto px-8 py-8">
+          <h1 class="serif text-3xl font-semibold mb-2">New case</h1>
+          <p class="text-muted text-sm mb-6">Generate a fresh game. This resets run artifacts.</p>
+          <div class="space-y-4 bg-white border border-line rounded-xl p-5">
+            <div>
+              <label class="text-[11px] text-muted uppercase tracking-wider">Case pack</label>
+              <select id="ncCase" class="mt-1 w-full border border-line rounded-lg px-3 py-2 text-sm">
+                <option value="cotswolds">cotswolds</option>
+                <option value="chalet">chalet</option>
+                <option value="offsite">offsite</option>
+                <option value="wedding">wedding</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-[11px] text-muted uppercase tracking-wider">Archivist variant</label>
+              <select id="ncVariant" class="mt-1 w-full border border-line rounded-lg px-3 py-2 text-sm">
+                <option value="">random</option>
+                <option>loyal</option>
+                <option>corrupt</option>
+                <option>chaotic</option>
+                <option>self_interested</option>
+                <option>vengeful</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-[11px] text-muted uppercase tracking-wider">Seed (optional)</label>
+              <input id="ncSeed" type="number" class="mt-1 w-full border border-line rounded-lg px-3 py-2 text-sm" placeholder="Leave blank for random" />
+            </div>
+            <div>
+              <label class="text-[11px] text-muted uppercase tracking-wider">Day 1 date</label>
+              <input id="ncDate" type="date" value="2026-12-07" class="mt-1 w-full border border-line rounded-lg px-3 py-2 text-sm" />
+            </div>
+            <button onclick="startNewCase()" class="w-full py-2.5 bg-accent text-white text-sm font-medium rounded-lg hover:bg-accent/90">Start fresh game</button>
+            <p id="ncStatus" class="text-xs text-muted"></p>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Expand message modal -->
+  <div id="msgModal" class="fixed inset-0 z-50 hidden">
+    <div class="absolute inset-0 bg-black/40" onclick="closeMsg()"></div>
+    <div class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-xl bg-white rounded-2xl shadow-2xl max-h-[85vh] overflow-auto">
+      <div class="sticky top-0 bg-white border-b border-line px-5 py-3 flex items-center justify-between">
+        <div class="text-sm font-medium" id="msgModalTitle">Message</div>
+        <button onclick="closeMsg()" class="text-muted text-xl leading-none">&times;</button>
+      </div>
+      <pre id="msgModalBody" class="msg-body text-sm p-5 leading-relaxed"></pre>
+      <div class="px-5 pb-5 flex gap-2">
+        <button onclick="copyMsgModal()" class="px-3 py-1.5 text-xs border border-line rounded-lg">Copy</button>
+        <button onclick="closeMsg()" class="px-3 py-1.5 text-xs bg-ink text-white rounded-lg ml-auto">Close</button>
       </div>
     </div>
   </div>
-</div>
 
-<div id="view-cast" class="view hidden max-w-3xl mx-auto px-6 py-6">
-  <h1 class="serif text-2xl font-semibold mb-4">Cast</h1>
-  <div class="rounded-xl border border-line bg-white overflow-hidden">
-    <table class="w-full text-sm"><thead class="bg-soft text-xs uppercase text-muted tracking-wider">
-      <tr><th class="px-3 py-2 text-left">ID</th><th class="px-3 py-2 text-left">Player</th><th class="px-3 py-2 text-left">Role</th></tr>
-    </thead><tbody id="castBody"></tbody></table>
-  </div>
-  <pre id="dossierBody" class="mt-4 text-xs msg-body bg-white border border-line rounded-xl p-4 max-h-80 overflow-auto hidden"></pre>
-</div>
-
-<div id="view-evidence" class="view hidden max-w-3xl mx-auto px-6 py-6">
-  <h1 class="serif text-2xl font-semibold mb-4">Evidence</h1>
-  <div id="evidenceList" class="space-y-2"></div>
-</div>
-
-<div id="view-soft" class="view hidden max-w-xl mx-auto px-6 py-6">
-  <h1 class="serif text-2xl font-semibold mb-2">Soft pressure</h1>
-  <p class="text-sm text-muted mb-4">Record via API when connected, or use CLI.</p>
-  <div class="space-y-3 text-sm">
-    <code class="block bg-white border border-line rounded-lg p-3 text-xs">python soft_pressure.py suspects "Name" "A" "B"</code>
-    <code class="block bg-white border border-line rounded-lg p-3 text-xs">python soft_pressure.py challenge "Name" 4</code>
-    <code class="block bg-white border border-line rounded-lg p-3 text-xs">python soft_pressure.py recap suspects</code>
-  </div>
-</div>
-
-<div id="view-settings" class="view hidden max-w-lg mx-auto px-6 py-6">
-  <h1 class="serif text-2xl font-semibold mb-4">Case settings</h1>
-  <dl class="grid grid-cols-2 gap-3 text-sm bg-white border border-line rounded-xl p-4" id="settingsGrid"></dl>
-</div>
-
-<div id="view-newcase" class="view hidden max-w-md mx-auto px-6 py-6">
-  <h1 class="serif text-2xl font-semibold mb-2">New case</h1>
-  <p class="text-sm text-muted mb-4">Generate via API or CLI.</p>
-  <code class="block text-xs bg-white border border-line rounded-lg p-3 mb-3">python start_fresh_game.py --case cotswolds --seed 42</code>
-  <button onclick="apiNewGame()" class="w-full py-2 bg-accent text-white text-sm rounded-lg">POST /api/games (if API up)</button>
-  <p id="ncStatus" class="text-xs text-muted mt-2"></p>
-</div>
-
-</div>
-</main>
-</div>
-
-<div id="masterModal" class="fixed inset-0 z-50 hidden">
-  <div class="absolute inset-0 bg-black/40" onclick="closeMaster()"></div>
-  <div class="absolute right-0 top-0 bottom-0 w-full max-w-md bg-white shadow-2xl overflow-auto">
-    <div class="sticky top-0 bg-white border-b border-line px-4 py-3 flex justify-between">
-      <div><div class="font-semibold text-sm">Master file</div><div class="text-xs text-muted">Archivist only</div></div>
-      <button onclick="closeMaster()" class="text-xl text-muted">&times;</button>
+  <!-- Master file modal -->
+  <div id="masterModal" class="fixed inset-0 z-50 hidden">
+    <div class="absolute inset-0 bg-black/40" onclick="closeMaster()"></div>
+    <div class="absolute right-0 top-0 bottom-0 w-full max-w-lg bg-white shadow-2xl overflow-auto">
+      <div class="sticky top-0 bg-white border-b border-line px-6 py-4 flex items-center justify-between z-10">
+        <div>
+          <div class="font-semibold">The master file</div>
+          <div class="text-xs text-muted">Archivist eyes only · never forward</div>
+        </div>
+        <button onclick="closeMaster()" class="text-muted hover:text-ink text-xl">&times;</button>
+      </div>
+      <div class="px-6 py-4">
+        <div class="mb-4 p-3 rounded-lg bg-red-50 border border-red-100 text-sm text-red-800 flex gap-2">
+          <span>🔒</span><span>Contains the solution and every player’s secret.</span>
+        </div>
+        <pre id="masterBody" class="text-xs leading-relaxed whitespace-pre-wrap font-sans text-ink/90"></pre>
+      </div>
     </div>
-    <div class="p-4"><div class="mb-3 p-2 rounded bg-red-50 text-red-800 text-xs">🔒 Solution + every secret</div>
-    <pre id="masterBody" class="text-xs msg-body"></pre></div>
   </div>
-</div>
 
-<div id="msgModal" class="fixed inset-0 z-50 hidden">
-  <div class="absolute inset-0 bg-black/40" onclick="closeMsg()"></div>
-  <div class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-lg bg-white rounded-xl shadow-2xl max-h-[80vh] overflow-auto">
-    <div class="sticky top-0 bg-white border-b px-4 py-2 flex justify-between"><span id="msgModalTitle" class="font-medium text-sm"></span>
-    <button onclick="closeMsg()">&times;</button></div>
-    <pre id="msgModalBody" class="msg-body text-sm p-4"></pre>
-    <div class="px-4 pb-4"><button onclick="navigator.clipboard.writeText(window._msgCopy||'');toast('Copied')" class="text-xs border border-line px-3 py-1 rounded">Copy</button></div>
-  </div>
-</div>
+  <script>
+    let DATA = null;
+    let currentDay = 3;
+    let showSent = false;
+    let sentSet = new Set(JSON.parse(localStorage.getItem('lockin_sent') || '[]'));
+    let dossierCache = {};
 
-<script>
-let DATA=null, currentDay=3, sentSet=new Set(JSON.parse(localStorage.getItem("lockin_sent")||"[]"));
-const esc=s=>String(s??"").replace(/&/g,"&").replace(/</g,"<").replace(/>/g,">").replace(/"/g,""");
-function toast(m){const t=document.createElement("div");t.className="fixed bottom-4 left-1/2 -translate-x-1/2 bg-ink text-white text-sm px-3 py-1.5 rounded z-50";t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),1500)}
-function openMaster(){document.getElementById("masterBody").textContent=DATA?.master_file||"No master file.";document.getElementById("masterModal").classList.remove("hidden")}
-function closeMaster(){document.getElementById("masterModal").classList.add("hidden")}
-function openMsg(id){const i=DATA.items.find(x=>x.id===id);if(!i)return;document.getElementById("msgModalTitle").textContent=i.title;document.getElementById("msgModalBody").textContent=i.body||"";window._msgCopy=i.body||"";document.getElementById("msgModal").classList.remove("hidden")}
-function closeMsg(){document.getElementById("msgModal").classList.add("hidden")}
-function markSent(id){sentSet.add(id);localStorage.setItem("lockin_sent",JSON.stringify([...sentSet]));renderToday();toast("Marked sent")}
-function setDay(n){currentDay=n;renderToday()}
+    // Navigation
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const view = btn.dataset.view;
+        document.querySelectorAll('.nav-btn').forEach(b => {
+          b.classList.remove('bg-white', 'shadow-sm', 'font-medium', 'border', 'border-line', 'text-ink');
+          b.classList.add('text-muted');
+        });
+        btn.classList.add('bg-white', 'shadow-sm', 'font-medium', 'border', 'border-line', 'text-ink');
+        btn.classList.remove('text-muted');
+        document.querySelectorAll('.view').forEach(v => v.classList.add('hidden'));
+        document.getElementById('view-' + view).classList.remove('hidden');
+        if (view === 'cast') renderCast();
+        if (view === 'evidence') renderEvidence();
+        if (view === 'soft') setupSoft();
+        if (view === 'abilities') setupAbilities();
+        if (view === 'settings') renderSettings();
+      });
+    });
 
-document.querySelectorAll(".nav-btn").forEach(btn=>{
-  btn.onclick=()=>{
-    document.querySelectorAll(".nav-btn").forEach(b=>{b.className="nav-btn w-full flex items-center gap-2 px-2 py-2 rounded-lg text-muted hover:bg-white/70 text-left"});
-    btn.className="nav-btn w-full flex items-center gap-2 px-2 py-2 rounded-lg bg-white shadow-sm font-medium border border-line text-left";
-    document.querySelectorAll(".view").forEach(v=>v.classList.add("hidden"));
-    document.getElementById("view-"+btn.dataset.view).classList.remove("hidden");
-    if(btn.dataset.view==="cast")renderCast();
-    if(btn.dataset.view==="evidence")renderEvidence();
-    if(btn.dataset.view==="settings")renderSettings();
-  };
-});
+    function openMaster() {
+      document.getElementById('masterBody').textContent = DATA.master_file || 'No master file.';
+      document.getElementById('masterModal').classList.remove('hidden');
+    }
+    function closeMaster() { document.getElementById('masterModal').classList.add('hidden'); }
 
-function itemsForDay(day){const date=DATA.dates[day-1];return DATA.items.filter(i=>i.date===date)}
-function cardHTML(item){
-  const label=item.target_type==="group"?"GROUP":"DM · "+item.recipient;
-  const preview=(item.body||"").replace(/\*/g,"").slice(0,160);
-  return `<article class="bg-white border border-line rounded-xl p-3 shadow-sm">
-    <div class="flex justify-between text-[10px] text-muted uppercase mb-1"><span>${esc(label)}</span><span>${item.time||""}</span></div>
-    <h3 class="serif text-lg font-semibold cursor-pointer hover:text-accent" onclick="openMsg('${item.id}')">${esc(item.title)}</h3>
-    <p class="text-sm text-muted line-clamp-3 msg-body mb-2">${esc(preview)}</p>
-    <div class="flex gap-2 flex-wrap">
-      <button onclick="navigator.clipboard.writeText(DATA.items.find(i=>i.id==='${item.id}')?.body||'');toast('Copied')" class="text-xs border border-line px-2 py-1 rounded">Copy</button>
-      <button onclick="openMsg('${item.id}')" class="text-xs border border-line px-2 py-1 rounded">Expand</button>
-      <button onclick="markSent('${item.id}')" class="ml-auto text-xs bg-ink text-white px-3 py-1 rounded">✓ Mark sent</button>
-    </div></article>`;
-}
-function renderToday(){
-  if(!DATA)return;
-  currentDay=Math.min(currentDay,DATA.dates?.length||1);
-  document.getElementById("dayTitle").textContent=`Day ${currentDay} of 5`;
-  document.getElementById("caseSub").textContent=DATA.case_name||"";
-  document.getElementById("bannerTitle").textContent=DATA.case_name||"—";
-  document.getElementById("bannerMeta").textContent=`${DATA.total||"?"} investigators · ${DATA.archivist_variant||"—"}`;
-  document.getElementById("dateLabel").textContent=DATA.dates?.[currentDay-1]||"";
-  document.getElementById("sideMeta").textContent=`${DATA.case_id||""} · ${DATA.archivist_name||""}`;
-  document.getElementById("motiveLine").textContent=DATA.motive_short?`Motive: ${DATA.motive_short}`:"";
-  document.getElementById("dayPills").innerHTML=[1,2,3,4,5].map(n=>{
-    const on=n===currentDay,has=n<=(DATA.dates?.length||0);
-    return `<button onclick="setDay(${n})" class="px-4 py-1.5 text-sm ${on?"tab-active bg-white/80":"text-muted"} ${!has?"opacity-40":""}" ${!has?"disabled":""}>D${n}</button>`;
-  }).join("");
-  const dayItems=itemsForDay(currentDay);
-  const due=dayItems.filter(i=>!sentSet.has(i.id)&&!i.sent);
-  document.getElementById("dueCount").textContent=due.length;
-  document.getElementById("dueList").innerHTML=due.map(cardHTML).join("")||`<p class="text-sm text-muted text-center py-6 border border-dashed border-line rounded-xl">Nothing due — generate a game or switch day.</p>`;
-  let up=[];
-  for(let d=currentDay+1;d<=Math.min(5,DATA.dates?.length||0);d++)up.push(...itemsForDay(d).slice(0,2));
-  document.getElementById("upNextList").innerHTML=up.slice(0,6).map(i=>`<div class="flex gap-2 py-2 border-b border-line/60 cursor-pointer" onclick="openMsg('${i.id}')">
-    <span class="w-9 text-xs text-muted">${i.time||"—"}</span>
-    <div class="min-w-0 flex-1"><div class="text-sm font-medium truncate">${esc(i.title)}</div>
-    <div class="text-[10px] text-muted">${i.target_type==="dm"?i.recipient:"Group"}</div></div></div>`).join("")||`<p class="text-sm text-muted">End of schedule</p>`;
-}
-function renderCast(){
-  document.getElementById("castBody").innerHTML=(DATA.players||[]).map(p=>`<tr class="border-t border-line">
-    <td class="px-3 py-2 font-mono text-xs">${esc(p.id)}</td>
-    <td class="px-3 py-2">${esc(p.name)}${p.is_archivist?' <span class="text-[10px] text-accent">ARCH</span>':""}</td>
-    <td class="px-3 py-2 text-muted">${esc(p.role_name)}</td></tr>`).join("");
-}
-function renderEvidence(){
-  document.getElementById("evidenceList").innerHTML=(DATA.evidence||[]).map(e=>`<details class="bg-white border border-line rounded-lg">
-    <summary class="px-3 py-2 text-sm cursor-pointer flex gap-2"><span class="font-mono text-xs text-muted">E${e.no}</span>
-    <span class="font-medium flex-1">${esc(e.title)}</span><span class="text-[10px] uppercase text-muted">${e.reliability}</span></summary>
-    <div class="px-3 pb-3 text-sm border-t border-line pt-2 msg-body">${esc(e.text)}</div>
-    <div class="px-3 pb-2 text-xs text-muted">Truth: ${esc(e.truth)}</div></details>`).join("");
-}
-function renderSettings(){
-  const d=DATA,rows=[["Case",d.case_name],["Players",d.total],["Majority",d.majority],["Archivist",d.archivist_name],["Agenda",d.archivist_variant],["Motive",d.motive_short],["Items",(d.items||[]).length]];
-  document.getElementById("settingsGrid").innerHTML=rows.map(([k,v])=>`<div><dt class="text-[10px] uppercase text-muted">${esc(k)}</dt><dd class="font-medium">${esc(String(v??"—"))}</dd></div>`).join("");
-}
-async function apiNewGame(){
-  const el=document.getElementById("ncStatus");
-  el.textContent="Calling API…";
-  try{
-    const r=await fetch("/api/games",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({case_id:"cotswolds"})});
-    const j=await r.json();
-    el.textContent=r.ok?JSON.stringify(j):("Error: "+(j.detail||r.status));
-    if(r.ok)location.reload();
-  }catch(e){el.textContent="API offline — use CLI: python start_fresh_game.py";}
-}
-async function load(){
-  try{
-    let r=await fetch("data.json");
-    if(!r.ok)r=await fetch("/data.json");
-    if(!r.ok)throw new Error("no data");
-    DATA=await r.json();
-    DATA.items?.forEach(i=>{if(i.sent)sentSet.add(i.id)});
-    currentDay=DATA.current_day||3;
-    renderToday();
-  }catch(e){
-    document.getElementById("dueList").innerHTML=`<div class="text-sm text-muted p-4 border border-dashed border-line rounded-xl">
-      <p class="font-medium text-ink mb-2">No game data loaded</p>
-      <p class="mb-2">Generate a game, then open this UI with <code class="bg-soft px-1 rounded">web/data.json</code> present, or run the API:</p>
-      <code class="block text-xs bg-white border border-line rounded p-2 mb-1">python start_fresh_game.py --seed 42</code>
-      <code class="block text-xs bg-white border border-line rounded p-2">uvicorn api.main:app --port 8000</code>
-    </div>`;
-    document.getElementById("dayTitle").textContent="No active case";
-  }
-}
-load();
-</script>
+    function openMsg(id) {
+      const item = DATA.items.find(i => i.id === id);
+      if (!item) return;
+      document.getElementById('msgModalTitle').textContent = item.title;
+      document.getElementById('msgModalBody').textContent = item.body || '(empty / dynamic)';
+      document.getElementById('msgModal').classList.remove('hidden');
+      window._msgCopy = item.body || '';
+    }
+    function closeMsg() { document.getElementById('msgModal').classList.add('hidden'); }
+    function copyMsgModal() {
+      navigator.clipboard.writeText(window._msgCopy || '');
+      toast('Copied');
+    }
+
+    function toast(msg) {
+      const t = document.createElement('div');
+      t.className = 'fixed bottom-6 left-1/2 -translate-x-1/2 bg-ink text-white text-sm px-4 py-2 rounded-lg shadow-lg z-[60]';
+      t.textContent = msg;
+      document.body.appendChild(t);
+      setTimeout(() => t.remove(), 1800);
+    }
+
+    function persistSent() {
+      localStorage.setItem('lockin_sent', JSON.stringify([...sentSet]));
+    }
+
+    function markSent(id) {
+      sentSet.add(id);
+      persistSent();
+      renderToday();
+      toast('Marked sent');
+    }
+
+    function itemsForDay(day) {
+      const date = DATA.dates[day - 1];
+      return DATA.items.filter(i => i.date === date);
+    }
+
+    function renderToday() {
+      const d = DATA;
+      currentDay = Math.min(currentDay, d.dates.length || 1);
+      document.getElementById('dayTitle').textContent = `Day ${currentDay} of 5`;
+      document.getElementById('caseSub').textContent = `${d.case_name}`;
+      document.getElementById('bannerTitle').textContent = d.case_name;
+      document.getElementById('bannerMeta').textContent = `${d.total} investigators · ${d.archivist_variant || '—'} Archivist`;
+      document.getElementById('dateLabel').textContent = d.dates[currentDay - 1] || '';
+      document.getElementById('sideMeta').textContent = `${d.case_id} · ${d.archivist_name}`;
+      document.getElementById('motiveLine').textContent = d.motive_short ? `Motive: ${d.motive_short}` : '';
+      document.getElementById('archNote').textContent = d.archivist_variant === 'loyal' ? 'Guide them to the truth — but make them earn it.' :
+        d.archivist_variant === 'corrupt' ? 'The group must get this wrong.' :
+        d.archivist_variant === 'chaotic' ? 'Maximise confusion.' : 'The truth is in the details.';
+
+      // Day pills
+      const pills = document.getElementById('dayPills');
+      pills.innerHTML = [1,2,3,4,5].map(n => {
+        const active = n === currentDay;
+        const has = n <= d.dates.length;
+        return `<button onclick="setDay(${n})" class="px-5 py-2 text-sm ${active ? 'tab-active bg-white/80' : 'text-muted'} ${!has ? 'opacity-40' : ''}" ${!has ? 'disabled' : ''}>D${n}${n < currentDay ? ' <span class="text-xs">✓</span>' : ''}</button>`;
+      }).join('');
+
+      const dayItems = itemsForDay(currentDay);
+      const due = dayItems.filter(i => !sentSet.has(i.id) && !i.sent);
+      const sent = dayItems.filter(i => sentSet.has(i.id) || i.sent);
+      const upcoming = [];
+      for (let d2 = currentDay + 1; d2 <= Math.min(5, d.dates.length); d2++) {
+        upcoming.push(...itemsForDay(d2).slice(0, 3));
+      }
+
+      document.getElementById('dueCount').textContent = due.length;
+      document.getElementById('dueList').innerHTML = due.map(cardHTML).join('') ||
+        '<p class="text-sm text-muted py-6 text-center border border-dashed border-line rounded-xl">Nothing left to send for this day.</p>';
+
+      document.getElementById('sentList').innerHTML = sent.map(i => `
+        <div class="text-xs text-muted flex items-center gap-2 py-1 opacity-70">
+          <span>✓</span> <span class="truncate">${esc(i.title)}</span>
+          <button onclick="sentSet.delete('${i.id}'); persistSent(); renderToday();" class="ml-auto underline">Undo</button>
+        </div>`).join('');
+
+      document.getElementById('upNextList').innerHTML = upcoming.slice(0, 8).map(i => `
+        <div class="flex items-center gap-3 py-2.5 border-b border-line/70 last:border-0 cursor-pointer hover:bg-white/40 px-1 rounded" onclick="openMsg('${i.id}')">
+          <div class="w-10 text-xs text-muted tabular-nums">${i.time || '—'}</div>
+          <div class="flex-1 min-w-0">
+            <div class="text-sm font-medium truncate">${esc(i.title)}</div>
+            <div class="text-[11px] text-muted">${i.target_type === 'dm' ? i.recipient : 'Group message'}</div>
+          </div>
+          <span class="text-muted text-xs">↗</span>
+        </div>`).join('') || '<p class="text-sm text-muted">End of schedule</p>';
+    }
+
+    function cardHTML(item) {
+      const isGroup = item.target_type === 'group';
+      const label = isGroup ? 'GROUP' : `DM · ${item.recipient}`;
+      const icon = isGroup ? '👥' : '💬';
+      const preview = (item.body || '').replace(/\*/g,'').slice(0, 180);
+      return `
+        <article class="bg-white border border-line rounded-xl p-4 shadow-sm hover:shadow-md transition">
+          <div class="flex items-start justify-between gap-3 mb-1.5">
+            <div class="flex items-center gap-2 text-[11px] tracking-wider text-muted uppercase">
+              <span>${icon}</span> ${esc(label)}
+            </div>
+            <div class="text-xs text-muted tabular-nums">${item.time || ''}</div>
+          </div>
+          <h3 class="serif text-xl font-semibold text-ink mb-1 cursor-pointer hover:text-accent" onclick="openMsg('${item.id}')">${esc(item.title)}</h3>
+          <p class="text-sm text-muted msg-body mb-4 line-clamp-3">${esc(preview)}${item.body && item.body.length > 180 ? '…' : ''}</p>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="navigator.clipboard.writeText(\`${jsStr(item.body||'')}\`); toast('Copied')" class="px-3 py-1.5 text-xs border border-line rounded-lg hover:bg-soft">Copy</button>
+            <button onclick="openMsg('${item.id}')" class="px-3 py-1.5 text-xs border border-line rounded-lg hover:bg-soft">Expand</button>
+            <a href="https://wa.me/?text=${encodeURIComponent(item.body||'')}" target="_blank" class="px-3 py-1.5 text-xs border border-line rounded-lg hover:bg-soft">Open WhatsApp</a>
+            <button onclick="markSent('${item.id}')" class="ml-auto px-4 py-1.5 text-xs bg-ink text-white rounded-lg hover:bg-ink/90">✓ Mark sent</button>
+          </div>
+        </article>`;
+    }
+
+    function setDay(n) { currentDay = n; renderToday(); }
+
+    document.getElementById('toggleSent').onclick = () => {
+      showSent = !showSent;
+      document.getElementById('sentList').classList.toggle('hidden', !showSent);
+      document.getElementById('toggleSent').textContent = showSent ? 'Hide sent today' : 'Show sent today';
+    };
+
+    function renderCast() {
+      const tb = document.getElementById('castBody');
+      tb.innerHTML = DATA.players.map(p => `
+        <tr class="border-t border-line hover:bg-soft/50">
+          <td class="px-4 py-3 font-mono text-xs">${esc(p.id)}</td>
+          <td class="px-4 py-3 font-medium">${esc(p.name)} ${p.is_archivist ? '<span class="text-[10px] ml-1 text-accent">ARCHIVIST</span>' : ''}</td>
+          <td class="px-4 py-3 text-muted">${esc(p.role_name)}</td>
+          <td class="px-4 py-3 text-right">
+            ${p.is_archivist ? '' : `<button onclick="loadDossier('${esc(p.name)}')" class="text-xs px-2 py-1 border border-line rounded hover:bg-white">Dossier</button>`}
+          </td>
+        </tr>`).join('');
+    }
+
+    async function loadDossier(name) {
+      document.getElementById('dossierPanel').classList.remove('hidden');
+      document.getElementById('dossierTitle').textContent = `Dossier — ${name}`;
+      document.getElementById('dossierBody').textContent = 'Loading…';
+      // Client-side: we don't have per-player pre-rendered dossiers in data.json;
+      // show a helpful note — full render needs the Python engine / API.
+      const p = DATA.players.find(x => x.name === name);
+      document.getElementById('dossierBody').textContent =
+        `Player: ${name}\nRole: ${p?.role_name} (${p?.role_key})\nSmart-Lock ID: ${p?.id}\n\n` +
+        `Full dossier text is generated by the engine:\n  python -c "from dossiers import render_dossier; import json; s=json.load(open('scenario.json')); print(render_dossier('${p?.role_key}', s))"\n\n` +
+        `Or use the FastAPI endpoint GET /games/current/dossier/${encodeURIComponent(name)} once the API is running.`;
+      window._dossierText = document.getElementById('dossierBody').textContent;
+    }
+    function copyDossier() {
+      navigator.clipboard.writeText(window._dossierText || '');
+      toast('Copied');
+    }
+
+    function renderEvidence() {
+      document.getElementById('evidenceList').innerHTML = DATA.evidence.map(e => `
+        <details class="bg-white border border-line rounded-xl group">
+          <summary class="px-4 py-3 cursor-pointer flex items-center gap-3 text-sm">
+            <span class="font-mono text-xs text-muted">E${e.no}</span>
+            <span class="font-medium flex-1">${esc(e.title)}</span>
+            <span class="text-[11px] uppercase tracking-wider px-2 py-0.5 rounded ${e.reliability === 'reliable' ? 'bg-emerald-50 text-emerald-800' : e.reliability === 'planted' ? 'bg-red-50 text-red-800' : 'bg-amber-50 text-amber-800'}">${e.reliability}</span>
+            <span class="text-xs text-muted">Day ${e.day}</span>
+          </summary>
+          <div class="px-4 pb-4 border-t border-line">
+            <div class="msg-body text-sm mt-3 mb-3">${esc(e.text)}</div>
+            <div class="text-xs text-muted bg-soft rounded-lg p-3"><span class="font-semibold text-ink">Truth (GM):</span> ${esc(e.truth)}</div>
+          </div>
+        </details>`).join('');
+    }
+
+    function setupSoft() {
+      const humans = DATA.players.filter(p => !p.is_archivist).map(p => p.name);
+      ['spWho','spA','spB','chWho'].forEach(id => {
+        const el = document.getElementById(id);
+        el.innerHTML = humans.map(n => `<option>${esc(n)}</option>`).join('');
+      });
+      document.getElementById('chEv').innerHTML = DATA.evidence.map(e =>
+        `<option value="${e.no}">E${e.no} — ${esc(e.title)}</option>`).join('');
+    }
+
+    function recordSuspects() {
+      const who = document.getElementById('spWho').value;
+      const a = document.getElementById('spA').value;
+      const b = document.getElementById('spB').value;
+      // Persist locally + instruct
+      const key = 'lockin_suspects';
+      const cur = JSON.parse(localStorage.getItem(key) || '{}');
+      cur[who] = [a, b];
+      localStorage.setItem(key, JSON.stringify(cur));
+      document.getElementById('spOut').classList.remove('hidden');
+      document.getElementById('spOut').textContent = `${who}: top two recorded (${a}, ${b}).\n\nAlso run:\npython soft_pressure.py suspects "${who}" "${a}" "${b}"`;
+      toast('Recorded locally');
+    }
+    function showSuspectsRecap() {
+      const cur = JSON.parse(localStorage.getItem('lockin_suspects') || '{}');
+      const lines = Object.entries(cur).map(([w, pair]) => `• ${w}: ${pair[0]} and ${pair[1]}`);
+      document.getElementById('spOut').classList.remove('hidden');
+      document.getElementById('spOut').textContent = lines.length ? `*TOP SUSPECTS — RECORDED*\n\n${lines.join('\n')}` : 'No local declarations yet.';
+    }
+    function recordChallenge() {
+      const who = document.getElementById('chWho').value;
+      const no = document.getElementById('chEv').value;
+      const key = 'lockin_challenge';
+      const cur = JSON.parse(localStorage.getItem(key) || '{}');
+      cur[who] = Number(no);
+      localStorage.setItem(key, JSON.stringify(cur));
+      document.getElementById('chOut').classList.remove('hidden');
+      document.getElementById('chOut').textContent = `${who}: challenge vote recorded for E${no}.\n\nAlso run:\npython soft_pressure.py challenge "${who}" ${no}`;
+      toast('Recorded locally');
+    }
+    function showChallengeResult() {
+      const cur = JSON.parse(localStorage.getItem('lockin_challenge') || '{}');
+      const lines = Object.entries(cur).map(([w, n]) => `• ${w} → E${n}`);
+      document.getElementById('chOut').classList.remove('hidden');
+      document.getElementById('chOut').textContent = lines.length ? `*CHALLENGE VOTES*\n\n${lines.join('\n')}` : 'No local votes yet.';
+    }
+
+    function setupAbilities() {
+      const able = DATA.players.filter(p => !p.is_archivist);
+      document.getElementById('abPlayer').innerHTML = able.map(p => `<option>${esc(p.name)}</option>`).join('');
+      loadAbilityStatus();
+    }
+    function loadAbilityStatus() {
+      const name = document.getElementById('abPlayer').value;
+      document.getElementById('abStatus').innerHTML = `<p class="text-sm text-muted">Select a player, then resolve via engine:<br><code class="text-xs bg-soft px-1 rounded">python ability.py list "${name}"</code><br><code class="text-xs bg-soft px-1 rounded">python ability.py use "${name}" &lt;key&gt; [arg] --preview</code></p>`;
+      document.getElementById('abKey').innerHTML = ['cover','misdirect','eavesdrop','lucky','keyholder','papertrail','ping','forensics','trace','logs','watch','overhear','rumour','plant']
+        .map(k => `<option value="${k}">${k}</option>`).join('');
+    }
+    function resolveAbility() {
+      const name = document.getElementById('abPlayer').value;
+      const key = document.getElementById('abKey').value;
+      const arg = document.getElementById('abArg').value;
+      const preview = document.getElementById('abPreview').checked;
+      const cmd = `python ability.py use "${name}" ${key}${arg ? ' ' + arg : ''}${preview ? ' --preview' : ''}`;
+      document.getElementById('abResult').classList.remove('hidden');
+      document.getElementById('abResult').innerHTML = `
+        <div class="bg-white border border-line rounded-xl p-4 text-sm">
+          <div class="text-xs text-muted mb-2">Run in project root</div>
+          <code class="msg-body text-xs">${esc(cmd)}</code>
+          <button onclick="navigator.clipboard.writeText(\`${jsStr(cmd)}\`); toast('Command copied')" class="mt-3 px-3 py-1.5 text-xs border border-line rounded-lg">Copy command</button>
+        </div>`;
+    }
+
+    function renderSettings() {
+      const d = DATA;
+      const rows = [
+        ['Case', d.case_name],
+        ['Case ID', d.case_id],
+        ['Players', d.total],
+        ['Voters / Majority', `${d.voters} / ${d.majority}`],
+        ['Archivist', d.archivist_name],
+        ['Archivist role', d.archivist_role],
+        ['Agenda', d.archivist_variant],
+        ['Motive', d.motive_short],
+        ['Bonus', d.bonus],
+        ['Schedule items', d.items.length],
+        ['Days', d.dates.join(', ')],
+      ];
+      document.getElementById('settingsGrid').innerHTML = rows.map(([k,v]) =>
+        `<div><dt class="text-[11px] uppercase tracking-wider text-muted">${esc(k)}</dt><dd class="font-medium mt-0.5">${esc(String(v ?? '—'))}</dd></div>`
+      ).join('');
+    }
+
+    function startNewCase() {
+      const caseId = document.getElementById('ncCase').value;
+      const variant = document.getElementById('ncVariant').value;
+      const seed = document.getElementById('ncSeed').value;
+      const date = document.getElementById('ncDate').value;
+      let cmd = `python start_fresh_game.py --case ${caseId} --start-date ${date}`;
+      if (seed) cmd += ` --seed ${seed}`;
+      if (variant) cmd += ` --variant ${variant}`;
+      document.getElementById('ncStatus').innerHTML = `
+        Run this in the project root, then refresh this page:<br>
+        <code class="text-xs bg-soft px-1 rounded">${esc(cmd)}</code>
+        <br><button onclick="navigator.clipboard.writeText(\`${jsStr(cmd)}\`); toast('Copied')" class="mt-2 text-xs underline">Copy command</button>
+        <br><span class="text-muted">Full one-click generation requires the FastAPI layer or a small local backend.</span>`;
+    }
+
+    function esc(s) {
+      return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+    function jsStr(s) {
+      return String(s ?? '').replace(/\\/g,'\\\\').replace(/`/g,'\\`').replace(/\$/g,'\\$');
+    }
+
+    fetch('data.json')
+      .then(r => r.json())
+      .then(d => {
+        DATA = d;
+        // Merge any previously sent flags from data
+        d.items.forEach(i => { if (i.sent) sentSet.add(i.id); });
+        currentDay = d.current_day || 3;
+        renderToday();
+      })
+      .catch(err => {
+        document.getElementById('dueList').innerHTML = '<p class="text-sm text-red-600">Failed to load data.json</p>';
+        console.error(err);
+      });
+  </script>
 </body>
 </html>
