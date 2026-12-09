@@ -1,222 +1,57 @@
 (function(){
-  var DATA=null, currentDay=3, sentSet={};
-  try{ JSON.parse(localStorage.getItem("lockin_sent")||"[]").forEach(function(id){sentSet[id]=1;}); }catch(e){}
-
-  function esc(s){
-    return String(s==null?"":s)
-      .split("&").join("&"+"amp;")
-      .split("<").join("&"+"lt;")
-      .split(">").join("&"+"gt;")
-      .split('"').join("&"+"quot;");
-  }
-  function toast(m){
-    var t=document.createElement("div");
-    t.textContent=m;
-    t.style.cssText="position:fixed;bottom:1rem;left:50%;transform:translateX(-50%);background:#141414;color:#fff;font-size:.875rem;padding:.45rem .85rem;border-radius:.4rem;z-index:100";
-    document.body.appendChild(t);
-    setTimeout(function(){t.remove();},1400);
-  }
-  function openDrawer(){ document.getElementById("drawer").classList.add("show"); document.getElementById("backdrop").classList.add("show"); }
-  function closeDrawer(){ document.getElementById("drawer").classList.remove("show"); document.getElementById("backdrop").classList.remove("show"); }
-
-  function showView(name){
-    ["today","cast","evidence","soft","settings","newcase"].forEach(function(v){
-      var el=document.getElementById("view-"+v);
-      if(el) el.hidden = (v!==name);
-    });
-    document.querySelectorAll(".nav-item").forEach(function(b){
-      b.classList.toggle("active", b.getAttribute("data-view")===name);
-    });
-    closeDrawer();
-    if(name==="cast") renderCast();
-    if(name==="evidence") renderEvidence();
-    if(name==="settings") renderSettings();
-  }
-  function openMaster(){
-    document.getElementById("masterBody").textContent=(DATA&&DATA.master_file)||"No master file yet. Start a game first.";
-    document.getElementById("masterModal").hidden=false;
-    closeDrawer();
-  }
-  function closeMaster(){ document.getElementById("masterModal").hidden=true; }
-  function findItem(id){
-    if(!DATA||!DATA.items) return null;
-    for(var i=0;i<DATA.items.length;i++) if(DATA.items[i].id===id) return DATA.items[i];
-    return null;
-  }
-  function openMsg(id){
-    var item=findItem(id); if(!item) return;
-    document.getElementById("msgModalTitle").textContent=item.title||"";
-    document.getElementById("msgModalBody").textContent=item.body||"";
-    window._msgCopy=item.body||"";
-    document.getElementById("msgModal").hidden=false;
-  }
-  function closeMsg(){ document.getElementById("msgModal").hidden=true; }
-  function waLink(text){ return "https://wa.me/?text="+encodeURIComponent(text||""); }
-  function itemsForDay(day){
-    if(!DATA||!DATA.dates||!DATA.items) return [];
-    var date=DATA.dates[day-1];
-    return DATA.items.filter(function(i){ return i.date===date; });
-  }
-  function cardHTML(item){
-    var isGroup=item.target_type==="group";
-    var badge=isGroup?"GROUP":("DM · "+esc(item.recipient||""));
-    var preview=(item.body||"").replace(/\*/g,"").replace(/_/g,"").slice(0,180);
-    return '<article class="msg-card">'+
-      '<div class="msg-card-top"><span class="msg-badge">'+badge+'</span><span class="msg-time">'+esc(item.time||"")+'</span></div>'+
-      '<h3 class="msg-title" data-open="'+esc(item.id)+'">'+esc(item.title)+'</h3>'+
-      '<p class="msg-preview line-clamp">'+esc(preview)+'</p>'+
-      '<div class="msg-actions">'+
-        '<button type="button" class="btn-ghost" data-copy="'+esc(item.id)+'">Copy</button>'+
-        '<button type="button" class="btn-ghost" data-wa="'+esc(item.id)+'">Open WhatsApp</button>'+
-      '</div>'+
-      '<button type="button" class="btn-mark" data-sent="'+esc(item.id)+'">Mark sent</button>'+
-    '</article>';
-  }
-  function sentCardHTML(item){
-    return '<div class="msg-card" style="opacity:.7">'+
-      '<div class="msg-card-top"><span class="msg-badge">'+(item.target_type==="group"?"GROUP":"DM")+'</span><span class="msg-time">'+esc(item.time||"")+'</span></div>'+
-      '<div class="msg-title" style="font-size:1.1rem;cursor:pointer" data-open="'+esc(item.id)+'">'+esc(item.title)+'</div></div>';
-  }
-
-  function renderToday(){
-    if(!DATA) return;
-    currentDay=Math.min(currentDay,(DATA.dates&&DATA.dates.length)||1)||1;
-    document.getElementById("dayTitle").textContent="Day "+currentDay+" of 5";
-    document.getElementById("caseSub").textContent=DATA.case_name||"";
-    document.getElementById("bannerTitle").textContent=DATA.case_name||"-";
-    document.getElementById("bannerMeta").textContent=(DATA.total||"?")+" investigators · "+(DATA.archivist_variant||"Archivist");
-    document.getElementById("dateLabel").textContent=DATA.dates&&DATA.dates[currentDay-1]?DATA.dates[currentDay-1]:"";
-    document.getElementById("sideMeta").textContent=(DATA.case_id||"")+" · "+(DATA.archivist_name||"Five days. Everyone has a secret.");
-    document.getElementById("motiveLine").textContent=DATA.motive_short?("Motive: "+DATA.motive_short):"";
-
-    var pills="";
-    for(var n=1;n<=5;n++){
-      var on=n===currentDay, has=n<=((DATA.dates&&DATA.dates.length)||0), done=n<currentDay&&has;
-      pills+='<button type="button" class="day-tab'+(on?" active":"")+(done?" done":"")+'" data-day="'+n+'" '+(has?"":"disabled")+'>'+
-        "D"+n+(done?" ✓":"")+'</button>';
-    }
-    document.getElementById("dayPills").innerHTML=pills;
-
-    var dayItems=itemsForDay(currentDay);
-    var due=dayItems.filter(function(i){ return !sentSet[i.id]&&!i.sent; });
-    var sent=dayItems.filter(function(i){ return sentSet[i.id]||i.sent; });
-    document.getElementById("dueCount").textContent=String(due.length);
-    document.getElementById("dueList").innerHTML=due.length?due.map(cardHTML).join(""):'<p class="empty">Nothing due — open New case and Start game.</p>';
-    document.getElementById("sentSummary").textContent="Sent today ("+sent.length+")";
-    document.getElementById("sentList").innerHTML=sent.length?sent.map(sentCardHTML).join(""):'<p class="muted small" style="padding:.5rem">No messages marked sent yet.</p>';
-
-    var up=[];
-    for(var d=currentDay+1;d<=Math.min(5,(DATA.dates&&DATA.dates.length)||0);d++) up=up.concat(itemsForDay(d).slice(0,2));
-    up=up.slice(0,7);
-    document.getElementById("upNextList").innerHTML=up.length?up.map(function(i){
-      return '<div class="up-row" data-open="'+esc(i.id)+'">'+
-        '<span class="up-time">'+esc(i.time||"-")+'</span>'+
-        '<div style="min-width:0;flex:1"><div class="up-title">'+esc(i.title)+'</div>'+
-        '<div class="up-meta">'+(i.target_type==="dm"?esc(i.recipient):"Group message")+'</div></div></div>';
-    }).join(""):'<p class="muted small">End of schedule</p>';
-  }
-  function renderCast(){
-    document.getElementById("castBody").innerHTML=((DATA&&DATA.players)||[]).map(function(p){
-      return '<tr><td style="font-family:monospace;font-size:12px">'+esc(p.id)+'</td><td>'+esc(p.name)+(p.is_archivist?' <span style="color:#b91c1c;font-size:10px">ARCH</span>':'')+'</td><td class="muted">'+esc(p.role_name)+'</td></tr>';
-    }).join("");
-  }
-  function renderEvidence(){
-    document.getElementById("evidenceList").innerHTML=((DATA&&DATA.evidence)||[]).map(function(e){
-      return '<details class="ev-card"><summary><strong>E'+e.no+'</strong> '+esc(e.title)+' <span class="muted" style="font-size:11px;margin-left:.35rem">'+esc(e.reliability||"")+'</span></summary>'+
-        '<div class="body msg-body">'+esc(e.text)+'</div>'+
-        (e.truth?'<div class="body muted" style="border-top:0;padding-top:0">Truth: '+esc(e.truth)+'</div>':'')+
-        '</details>';
-    }).join("")||'<p class="empty">No evidence yet.</p>';
-  }
-  function renderSettings(){
-    if(!DATA) return;
-    var rows=[["Case",DATA.case_name],["Players",DATA.total],["Majority",DATA.majority],["Archivist",DATA.archivist_name],["Agenda",DATA.archivist_variant],["Motive",DATA.motive_short],["Schedule items",(DATA.items||[]).length]];
-    document.getElementById("settingsGrid").innerHTML=rows.map(function(r){
-      return '<div><dt>'+esc(r[0])+'</dt><dd>'+esc(String(r[1]==null?"-":r[1]))+'</dd></div>';
-    }).join("");
-  }
-
-  function onDueClick(e){
-    var sent=e.target.closest("[data-sent]");
-    var copy=e.target.closest("[data-copy]");
-    var wa=e.target.closest("[data-wa]");
-    var open=e.target.closest("[data-open]");
-    if(sent){
-      sentSet[sent.getAttribute("data-sent")]=1;
-      try{ localStorage.setItem("lockin_sent", JSON.stringify(Object.keys(sentSet))); }catch(err){}
-      renderToday(); toast("Marked sent"); return;
-    }
-    if(copy){
-      var item=findItem(copy.getAttribute("data-copy"));
-      if(navigator.clipboard) navigator.clipboard.writeText((item&&item.body)||"");
-      toast("Copied"); return;
-    }
-    if(wa){
-      var it=findItem(wa.getAttribute("data-wa"));
-      window.open(waLink((it&&it.body)||""), "_blank"); return;
-    }
-    if(open) openMsg(open.getAttribute("data-open"));
-  }
-
-  function bind(){
-    document.getElementById("menuBtn").addEventListener("click", function(e){ e.preventDefault(); openDrawer(); });
-    document.getElementById("closeDrawer").addEventListener("click", function(e){ e.preventDefault(); closeDrawer(); });
-    document.getElementById("backdrop").addEventListener("click", closeDrawer);
-    document.getElementById("closeMaster").addEventListener("click", closeMaster);
-    document.getElementById("masterScrim").addEventListener("click", closeMaster);
-    document.getElementById("closeMsg").addEventListener("click", closeMsg);
-    document.getElementById("msgScrim").addEventListener("click", closeMsg);
-    document.getElementById("copyMsg").addEventListener("click", function(){
-      if(navigator.clipboard) navigator.clipboard.writeText(window._msgCopy||"");
-      toast("Copied");
-    });
-    document.getElementById("waMsg").addEventListener("click", function(){
-      window.open(waLink(window._msgCopy||""), "_blank");
-    });
-    document.querySelectorAll(".nav-item").forEach(function(btn){
-      btn.addEventListener("click", function(e){
-        e.preventDefault();
-        var v=btn.getAttribute("data-view");
-        if(v==="master"){ openMaster(); return; }
-        showView(v);
-      });
-    });
-    document.getElementById("dayPills").addEventListener("click", function(e){
-      var t=e.target.closest("[data-day]"); if(!t) return;
-      currentDay=parseInt(t.getAttribute("data-day"),10); renderToday();
-    });
-    document.getElementById("dueList").addEventListener("click", onDueClick);
-    document.getElementById("sentList").addEventListener("click", onDueClick);
-    document.getElementById("upNextList").addEventListener("click", function(e){
-      var open=e.target.closest("[data-open]"); if(open) openMsg(open.getAttribute("data-open"));
-    });
-    document.getElementById("btnNewGame").addEventListener("click", function(){
-      var el=document.getElementById("ncStatus");
-      el.textContent="Starting game…";
-      fetch("/api/games",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({case_id:"cotswolds",seed:42})})
-        .then(function(r){ return r.json().then(function(j){ return {ok:r.ok,j:j}; }); })
-        .then(function(res){
-          if(res.ok){ el.textContent="OK — reloading…"; setTimeout(function(){ location.reload(); },700); }
-          else el.textContent="Error: "+(res.j.detail||JSON.stringify(res.j));
-        })
-        .catch(function(){ el.textContent="Request failed"; });
-    });
-  }
-
-  function load(){
-    bind();
-    fetch("/data.json").then(function(r){ if(!r.ok) throw new Error("no"); return r.json(); })
-      .then(function(d){
-        DATA=d;
-        if(DATA.items) DATA.items.forEach(function(i){ if(i.sent) sentSet[i.id]=1; });
-        currentDay=DATA.current_day||3;
-        renderToday();
-      })
-      .catch(function(){
-        document.getElementById("dueList").innerHTML='<p class="empty">No game yet. Open <strong>New case</strong> and tap Start game.</p>';
-        document.getElementById("dayTitle").textContent="No active case";
-      });
-  }
-  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded", load);
-  else load();
+"use strict";
+var DATA=null, cases=[], currentDay=1, selectedAbility=null, selectedPlayer="", sent={};
+try{JSON.parse(localStorage.getItem("lockin_sent")||"[]").forEach(function(x){sent[x]=1;});}catch(e){}
+var $=function(id){return document.getElementById(id);};
+function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function toast(msg){var n=$("notice");n.textContent=msg;n.hidden=false;clearTimeout(toast.timer);toast.timer=setTimeout(function(){n.hidden=true;},2600);}
+async function api(path,opts){var r=await fetch(path,Object.assign({headers:{"Content-Type":"application/json"}},opts||{}));var j;try{j=await r.json();}catch(e){j={detail:"Server returned an unreadable response"};}if(!r.ok)throw new Error(j.detail||j.message||("Request failed ("+r.status+")"));return j;}
+function players(){return (DATA&&DATA.players)||[];}
+function playerOptions(){return players().map(function(p){return '<option value="'+esc(p.name)+'">'+esc(p.name)+(p.is_archivist?' · Archivist':'')+'</option>';}).join("");}
+function setPlayerSelects(){["dossierPlayer","spPlayer","chPlayer","abilityPlayer"].forEach(function(id){$(id).innerHTML=playerOptions();});["spA","spB"].forEach(function(id){$(id).innerHTML='<option value="">Choose a suspect…</option>'+players().map(function(p){return '<option value="'+esc(p.name)+'">'+esc(p.name)+'</option>';}).join("");});}
+function view(name){document.querySelectorAll("main section[id^=view-]").forEach(function(s){s.hidden=s.id!=="view-"+name;});document.querySelectorAll(".nav-item").forEach(function(b){b.classList.toggle("active",b.dataset.view===name);});closeDrawer();if(name==="cast")renderCast();if(name==="evidence")renderEvidence();if(name==="settings")renderSettings();if(name==="journey")renderJourney();if(name==="soft")refreshPressure();if(name==="newcase")loadCases();}
+function openDrawer(){$("drawer").classList.add("show");$("backdrop").classList.add("show");}
+function closeDrawer(){$("drawer").classList.remove("show");$("backdrop").classList.remove("show");}
+function itemsForDay(d){var date=(DATA.dates||[])[d-1];return (DATA.items||[]).filter(function(x){return x.date===date;}).sort(function(a,b){return (a.time||"").localeCompare(b.time||"");});}
+function itemCard(i){var done=!!(sent[i.id]||i.sent);return '<article class="message-card"><div class="meta"><span>'+(i.target_type==="group"?"GROUP":"DM · "+esc(i.recipient||""))+'</span><span>'+esc(i.time||"")+'</span></div><h3 data-open="'+esc(i.id)+'">'+esc(i.title||"Scheduled message")+'</h3><p>'+esc((i.body||"").replace(/[*_]/g,"").slice(0,190))+'</p><div class="button-row"><button class="btn secondary" data-copy="'+esc(i.id)+'">Copy</button><button class="btn secondary" data-wa="'+esc(i.id)+'">WhatsApp</button><button class="btn '+(done?'secondary':'')+'" data-sent="'+esc(i.id)+'">'+(done?'Marked sent':'Mark sent')+'</button></div></article>';}
+function renderToday(){if(!DATA)return;var max=(DATA.dates||[]).length;currentDay=Math.max(1,Math.min(currentDay,max||1));$("dayTitle").textContent="Day "+currentDay+" of 5";$("caseSub").textContent=DATA.case_name||"";$("bannerTitle").textContent=DATA.case_name||"No active case";$("bannerMeta").textContent=(DATA.total||"?")+" players · "+(DATA.archivist_variant||"Archivist agenda");$("dateLabel").textContent=(DATA.dates||[])[currentDay-1]||"";$("sideMeta").textContent=(DATA.case_id||"No case")+" · "+(DATA.archivist_name||"Archivist");$("motiveLine").textContent=DATA.motive_short?"Motive: "+DATA.motive_short:"";
+$("dayPills").innerHTML=[1,2,3,4,5].map(function(n){return '<button class="day-pill '+(n===currentDay?'active':'')+'" data-day="'+n+'" '+(n>max?'disabled':'')+'>DAY '+n+'</button>';}).join("");
+var all=itemsForDay(currentDay),due=all.filter(function(i){return !(sent[i.id]||i.sent);}),done=all.filter(function(i){return sent[i.id]||i.sent;});$("dueCount").textContent=due.length;$("dueList").innerHTML=due.length?due.map(itemCard).join(""):'<p class="empty">Nothing due for this day.</p>';$("sentSummary").textContent="Sent today ("+done.length+")";$("sentList").innerHTML=done.map(itemCard).join("")||'<p class="muted small">No messages marked sent.</p>';
+var next=[];for(var d=currentDay+1;d<=max;d++)next=next.concat(itemsForDay(d).slice(0,2));$("upNextList").innerHTML=next.slice(0,7).map(function(i){return '<div class="up-row" data-open="'+esc(i.id)+'"><b>'+esc(i.time||"")+'</b><span>'+esc(i.title||"Scheduled message")+'</span></div>';}).join("")||'<p class="muted small">End of schedule.</p>';}
+function renderJourney(){var html="";(DATA.dates||[]).forEach(function(date,i){var items=itemsForDay(i+1);html+='<div class="journey-day"><div class="journey-day-head"><span>DAY '+(i+1)+'</span><b>'+esc(date)+'</b><small>'+items.length+' scheduled items</small></div>'+(items.map(itemCard).join("")||'<p class="muted small">No scheduled messages.</p>')+'</div>';});$("journeyList").innerHTML=html||'<p class="empty">Start a case to build the journey.</p>';}
+function renderCast(){$("castBody").innerHTML=players().map(function(p){return '<tr><td>'+esc(p.id)+'</td><td>'+esc(p.name)+(p.is_archivist?' <span class="tag">ARCHIVIST</span>':'')+'</td><td>'+esc(p.role_name)+'</td></tr>';}).join("")||'<tr><td colspan="3">No active cast.</td></tr>';setPlayerSelects();}
+function renderEvidence(){$("evidenceList").innerHTML=((DATA&&DATA.evidence)||[]).map(function(e){return '<details class="evidence-card"><summary><b>E'+e.no+' · '+esc(e.title)+'</b><small>'+esc(e.reliability||"")+' · Day '+esc(e.day)+'</small></summary><p>'+esc(e.text)+'</p>'+(e.truth?'<p class="truth"><b>GM truth:</b> '+esc(e.truth)+'</p>':'')+'</details>';}).join("")||'<p class="empty">No evidence available.</p>';}
+function renderSettings(){var rows=[["Case",DATA.case_name],["Case pack ID",DATA.case_id],["Players",DATA.total],["Voters",DATA.voters],["Majority required",DATA.majority],["Archivist",DATA.archivist_name],["Agenda",DATA.archivist_variant],["Motive",DATA.motive_short],["Scheduled messages",(DATA.items||[]).length]];$("settingsGrid").innerHTML=rows.map(function(r){return '<div><small>'+esc(r[0])+'</small><b>'+esc(r[1]==null?"—":r[1])+'</b></div>';}).join("");}
+function findItem(id){return (DATA.items||[]).find(function(i){return i.id===id;});}
+function openMessage(id){var i=findItem(id);if(!i)return;$("msgModalTitle").textContent=i.title||"Message";$("msgModalBody").textContent=i.body||"";window.currentMessage=i.body||"";$("msgModal").hidden=false;}
+function openMaster(){if(!DATA)return toast("Start a case first.");$("masterBody").textContent=DATA.master_file||"Master file unavailable.";$("masterModal").hidden=false;closeDrawer();}
+function closeModal(which){$(which==="master"?"masterModal":"msgModal").hidden=true;}
+function wa(text){window.open("https://wa.me/?text="+encodeURIComponent(text||""),"_blank","noopener");}
+async function copy(text){try{await navigator.clipboard.writeText(text||"");toast("Copied to clipboard.");}catch(e){toast("Clipboard access was blocked by the browser.");}}
+function handleItems(e){var t=e.target.closest("[data-open],[data-copy],[data-wa],[data-sent]");if(!t)return;var id=t.dataset.open||t.dataset.copy||t.dataset.wa||t.dataset.sent;var i=findItem(id);if(t.dataset.open!==undefined){openMessage(id);return;}if(t.dataset.copy!==undefined){copy(i&&i.body);return;}if(t.dataset.wa!==undefined){wa(i&&i.body);return;}if(t.dataset.sent!==undefined){sent[id]=1;try{localStorage.setItem("lockin_sent",JSON.stringify(Object.keys(sent)));}catch(x){}renderToday();if(!$("view-journey").hidden)renderJourney();toast("Marked as sent on this device.");}}
+async function loadCases(){try{cases=await api("/api/cases");$("caseSelect").innerHTML=cases.map(function(c){return '<option value="'+esc(c.id)+'">'+esc(c.name||c.id)+'</option>';}).join("");updateCaseBlurb();}catch(e){$("caseBlurb").textContent="Could not load case packs: "+e.message;}}
+function updateCaseBlurb(){var c=cases.find(function(x){return x.id===$("caseSelect").value;});$("caseBlurb").textContent=c?c.blurb||"":"Select a case pack.";}
+async function startGame(){var btn=$("btnNewGame");btn.disabled=true;$("ncStatus").textContent="Building a new run…";try{var payload={case_id:$("caseSelect").value,archivist_variant:$("agendaSelect").value};if($("startDate").value)payload.start_date=$("startDate").value;await api("/api/games",{method:"POST",body:JSON.stringify(payload)});sent={};try{localStorage.removeItem("lockin_sent");}catch(e){}$("ncStatus").textContent="Case created. Loading the new dashboard…";await loadData();view("today");toast("New case generated. Roles were drawn automatically.");}catch(e){$("ncStatus").textContent="Could not start case: "+e.message;}finally{btn.disabled=false;}}
+async function loadData(){DATA=await api("/data.json");currentDay=DATA.current_day||1;(DATA.items||[]).forEach(function(i){if(i.sent)sent[i.id]=1;});renderToday();setPlayerSelects();}
+async function dossier(){var name=$("dossierPlayer").value;if(!name)return;try{var r=await api("/api/games/current/dossier/"+encodeURIComponent(name));$("dossierBody").textContent=r.text;$("dossierBody").hidden=false;}catch(e){$("dossierBody").textContent=e.message;$("dossierBody").hidden=false;}}
+async function saveSuspects(){var a=$("spA").value,b=$("spB").value;if(!a||!b||a===b){$("spStatus").textContent="Choose two different suspects.";return;}try{var r=await api("/api/games/current/soft-pressure/suspects",{method:"POST",body:JSON.stringify({player:$("spPlayer").value,suspect_a:a,suspect_b:b})});$("spStatus").textContent=r.message||"Recorded.";refreshPressure();}catch(e){$("spStatus").textContent=e.message;}}
+async function saveChallenge(){try{var r=await api("/api/games/current/soft-pressure/challenge",{method:"POST",body:JSON.stringify({player:$("chPlayer").value,evidence_no:Number($("chEvidence").value)})});$("chStatus").textContent=r.message||"Recorded.";refreshPressure();}catch(e){$("chStatus").textContent=e.message;}}
+async function refreshPressure(){try{var a=await api("/api/games/current/soft-pressure/suspects/recap"),b=await api("/api/games/current/soft-pressure/challenge/result");$("suspectRecap").textContent=a.text||"No suspect picks recorded.";$("challengeRecap").textContent=b.text||"No challenge recorded.";}catch(e){$("suspectRecap").textContent=e.message;$("challengeRecap").textContent=e.message;}}
+async function loadAbilities(){var name=$("abilityPlayer").value;if(!name)return;selectedPlayer=name;$("abilityList").innerHTML='<p class="muted">Loading…</p>';$("abilityRunner").hidden=true;try{var r=await api("/api/games/current/abilities/"+encodeURIComponent(name));$("abilityList").innerHTML='<p class="muted small">Role: '+esc(r.role)+'</p>'+(r.abilities||[]).map(function(a){return '<div class="ability-row"><div><b>'+esc(a.name)+'</b><small>'+esc(a.blurb||"")+'</small><small>Uses: '+a.used+' / '+(a.limit==="day"?"daily":a.limit)+'</small></div><button class="btn secondary" data-ability="'+esc(a.key)+'" data-name="'+esc(a.name)+'" data-blurb="'+esc(a.blurb||"")+'">Select</button></div>';}).join("")||'<p class="empty">This role has no abilities.</p>';}catch(e){$("abilityList").innerHTML='<p class="error">'+esc(e.message)+'</p>';}}
+function selectAbility(btn){selectedAbility=btn.dataset.ability;$("abilityTitle").textContent=btn.dataset.name;$("abilityBlurb").textContent=btn.dataset.blurb;$("abilityArg").value="";$("abilityResult").hidden=true;$("abilityRunner").hidden=false;}
+async function runAbility(preview){if(!selectedAbility||!selectedPlayer)return;var payload={player:selectedPlayer,key:selectedAbility,arg:$("abilityArg").value||null,preview:preview};try{var r=await api("/api/games/current/abilities/use",{method:"POST",body:JSON.stringify(payload)});var lines=[];if(r.reply)lines.push("REPLY TO PLAYER\n"+r.reply);if(r.public)lines.push("PUBLIC MESSAGE\n"+r.public);(r.tips||[]).forEach(function(t){lines.push("EXTRA MESSAGE TO "+t.name+"\n"+t.message);});if(r.gm_note)lines.push("GM NOTE\n"+r.gm_note);$("abilityResult").textContent=(preview?"PREVIEW — NOT SPENT\n\n":"RESOLVED — USE LOGGED\n\n")+lines.join("\n\n");$("abilityResult").hidden=false;if(!preview)loadAbilities();}catch(e){$("abilityResult").textContent=e.message;$("abilityResult").hidden=false;}}
+async function reveal(){try{var r=await api("/api/games/current/day5/reveal",{method:"POST",body:"{}"});$("revealBody").textContent=r.reveal_preview||"Reveal generated."; $("revealBody").hidden=false;}catch(e){$("revealBody").textContent=e.message;$("revealBody").hidden=false;}}
+function bind(){
+$("menuBtn").addEventListener("click",openDrawer);$("closeDrawer").addEventListener("click",closeDrawer);$("backdrop").addEventListener("click",closeDrawer);
+document.querySelectorAll(".nav-item").forEach(function(b){b.addEventListener("click",function(){var v=b.dataset.view;if(v==="master"){openMaster();return;}view(v);});});
+document.querySelectorAll("[data-close]").forEach(function(b){b.addEventListener("click",function(){closeModal(b.dataset.close);});});
+$("dayPills").addEventListener("click",function(e){var b=e.target.closest("[data-day]");if(b&&!b.disabled){currentDay=Number(b.dataset.day);renderToday();}});
+$("dueList").addEventListener("click",handleItems);$("sentList").addEventListener("click",handleItems);$("journeyList").addEventListener("click",handleItems);$("upNextList").addEventListener("click",handleItems);
+$("copyMsg").addEventListener("click",function(){copy(window.currentMessage);});$("waMsg").addEventListener("click",function(){wa(window.currentMessage);});
+$("caseSelect").addEventListener("change",updateCaseBlurb);$("btnNewGame").addEventListener("click",startGame);
+$("loadDossier").addEventListener("click",dossier);$("saveSuspects").addEventListener("click",saveSuspects);$("saveChallenge").addEventListener("click",saveChallenge);$("refreshPressure").addEventListener("click",refreshPressure);
+$("loadAbilities").addEventListener("click",loadAbilities);$("abilityList").addEventListener("click",function(e){var b=e.target.closest("[data-ability]");if(b)selectAbility(b);});$("previewAbility").addEventListener("click",function(){runAbility(true);});$("useAbility").addEventListener("click",function(){runAbility(false);});$("buildReveal").addEventListener("click",reveal);
+}
+async function init(){bind();$("startDate").value=new Date().toISOString().slice(0,10);await loadCases();try{await loadData();}catch(e){$("dayTitle").textContent="No active case";$("caseSub").textContent="Create a new case to begin."; $("dueList").innerHTML='<p class="empty">No active game. Open New case to generate one.</p>';$("sideMeta").textContent="No active case";}}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
 })();

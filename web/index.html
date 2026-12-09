@@ -1,179 +1,120 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
-<title>THE LOCK-IN — Archivist Companion</title>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/styles.css"/>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#171613">
+<title>The Lock-In — Archivist Companion</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css">
 </head>
 <body>
 <div id="backdrop"></div>
-<div class="app">
-  <aside id="drawer" class="drawer">
-    <div class="drawer-brand">
-      <div class="brand-mark">🔒</div>
-      <div>
-        <div class="brand-title">THE LOCK-IN</div>
-        <div class="brand-sub">Archivist Companion</div>
-      </div>
-      <button type="button" id="closeDrawer" class="icon-btn drawer-close" aria-label="Close">×</button>
+<aside id="drawer" class="drawer">
+  <div class="brand"><span class="lock">🔒</span><div><b>THE LOCK-IN</b><small>Archivist Companion</small></div><button id="closeDrawer" class="icon-btn" aria-label="Close menu">×</button></div>
+  <p class="eyebrow nav-label">Case workspace</p>
+  <nav>
+    <button class="nav-item active" data-view="today">◷ <span>Today</span></button>
+    <button class="nav-item" data-view="journey">⌁ <span>Journey</span></button>
+    <button class="nav-item" data-view="cast">♙ <span>Cast</span></button>
+    <button class="nav-item" data-view="evidence">⌕ <span>Evidence</span></button>
+    <button class="nav-item" data-view="soft">⚡ <span>Soft pressure</span></button>
+    <button class="nav-item" data-view="abilities">✳ <span>Abilities</span></button>
+    <button class="nav-item" data-view="settings">⚙ <span>Case settings</span></button>
+    <button class="nav-item" data-view="newcase">＋ <span>New case</span></button>
+    <button class="nav-item" data-view="score">▤ <span>Final reveal</span></button>
+    <button class="nav-item" data-view="master">▣ <span>Master file</span></button>
+  </nav>
+  <div id="sideMeta" class="drawer-foot">Five days. Everyone has a secret.</div>
+</aside>
+<main class="main-wrap">
+<header class="topbar">
+  <button id="menuBtn" class="icon-btn" aria-label="Open menu">☰</button>
+  <div class="topbrand"><b>THE LOCK-IN</b><small> / ARCHIVIST COMPANION</small></div>
+  <span class="gm-badge">GM ONLY</span>
+</header>
+<div class="content">
+  <div id="notice" class="notice" role="status" hidden></div>
+
+  <section id="view-today">
+    <p class="eyebrow red">THE CASE IS OPEN</p>
+    <div class="heading-row"><div><h1 id="dayTitle" class="serif">Today</h1><p id="caseSub" class="muted"></p></div><div id="dateLabel" class="muted"></div></div>
+    <div id="dayPills" class="day-pills"></div>
+    <div class="hero"><p class="eyebrow">CASE FILE</p><h2 id="bannerTitle" class="serif">No active case</h2><p id="bannerMeta"></p><span class="stamp">CLASSIFIED · GM EYES ONLY</span></div>
+    <div class="two-col">
+      <div><div class="section-heading"><h2>Due now <span id="dueCount" class="count">0</span></h2><span class="eyebrow red">READY TO SEND</span></div><div id="dueList"></div>
+      <details class="sent-panel"><summary id="sentSummary">Sent today (0)</summary><div id="sentList"></div></details></div>
+      <aside><div class="section-heading"><h2>Up next</h2></div><div id="upNextList"></div>
+      <div class="note"><p class="eyebrow">THE ARCHIVIST'S NOTE</p><p class="serif">The truth is in the details.</p><small id="motiveLine"></small></div></aside>
     </div>
-    <div class="drawer-section">Case workspace</div>
-    <nav class="drawer-nav">
-      <button type="button" class="nav-item active" data-view="today"><span class="nav-ico">📅</span> Today</button>
-      <button type="button" class="nav-item" data-view="cast"><span class="nav-ico">👥</span> Cast</button>
-      <button type="button" class="nav-item" data-view="evidence"><span class="nav-ico">🔎</span> Evidence</button>
-      <button type="button" class="nav-item" data-view="soft"><span class="nav-ico">⚡</span> Soft pressure</button>
-      <button type="button" class="nav-item" data-view="master"><span class="nav-ico">📄</span> Master file</button>
-      <div class="nav-divider"></div>
-      <button type="button" class="nav-item" data-view="settings"><span class="nav-ico">⚙️</span> Case settings</button>
-      <button type="button" class="nav-item nav-new" data-view="newcase"><span class="nav-ico">＋</span> New case</button>
-    </nav>
-    <div class="drawer-foot" id="sideMeta">Five days. Everyone has a secret.</div>
-  </aside>
+  </section>
 
-  <div class="main-wrap">
-    <header class="topbar">
-      <div class="topbar-left">
-        <button type="button" id="menuBtn" class="icon-btn menu-btn" aria-label="Open menu">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
-        </button>
-        <div class="topbar-brand">
-          <span class="topbar-lock">🔒</span>
-          <div>
-            <div class="topbar-title">THE LOCK-IN</div>
-            <div class="topbar-sub">Archivist Companion</div>
-          </div>
-        </div>
-      </div>
-      <div class="topbar-right">
-        <span class="badge-gm">GM ONLY</span>
-      </div>
-    </header>
+  <section id="view-journey" hidden>
+    <p class="eyebrow red">FIVE-DAY EXPERIENCE</p><h1 class="serif">The Journey</h1><p class="lead">The complete schedule, grouped by day. Open any item to inspect or send it.</p><div id="journeyList"></div>
+  </section>
 
-    <div class="content">
-      <section id="view-today">
-        <div class="case-status"><span class="status-line"></span> The case is open</div>
-        <div class="day-header">
-          <div>
-            <h1 class="serif day-title" id="dayTitle">Day —</h1>
-            <p class="day-sub" id="caseSub"></p>
-          </div>
-          <div class="day-date" id="dateLabel"></div>
-        </div>
-        <div class="day-tabs" id="dayPills"></div>
+  <section id="view-cast" hidden>
+    <p class="eyebrow red">WHO'S IN THE HOUSE</p><h1 class="serif">Cast</h1><p class="lead">Roles are drawn automatically by the game engine using the player-count and combination rules.</p>
+    <div class="table-wrap"><table><thead><tr><th>ID</th><th>Player</th><th>Role</th></tr></thead><tbody id="castBody"></tbody></table></div>
+    <div class="panel"><h3>Private dossier</h3><p class="muted small">Retrieve an individual player's private dossier. Keep it confidential.</p><div class="form-row"><select id="dossierPlayer"></select><button id="loadDossier" class="btn">View dossier</button></div><pre id="dossierBody" class="output" hidden></pre></div>
+  </section>
 
-        <div class="case-banner">
-          <div class="case-banner-bg"></div>
-          <div class="case-banner-body">
-            <div class="case-banner-label">Case file</div>
-            <div class="serif case-banner-title" id="bannerTitle">—</div>
-            <div class="case-banner-meta" id="bannerMeta"></div>
-          </div>
-          <div class="case-banner-stamp">Classified · GM eyes only</div>
-        </div>
+  <section id="view-evidence" hidden>
+    <p class="eyebrow red">THE PAPER TRAIL</p><h1 class="serif">Evidence</h1><p class="lead">Public-facing evidence and its GM-only truth notes.</p><div id="evidenceList"></div>
+  </section>
 
-        <div class="today-grid">
-          <div class="due-col">
-            <div class="section-head">
-              <h2>Due now <span class="count-pill" id="dueCount">0</span></h2>
-              <span class="ready-dot">● Ready to send</span>
-            </div>
-            <div id="dueList"></div>
-            <details class="sent-panel" id="sentPanel">
-              <summary id="sentSummary">✓ Sent today (0)</summary>
-              <div id="sentList"></div>
-            </details>
-          </div>
-          <aside class="next-col">
-            <div class="section-head">
-              <h2>Up next</h2>
-              <span class="clock-ico">⏱</span>
-            </div>
-            <div id="upNextList" class="up-next"></div>
-            <div class="archivist-note">
-              <div class="note-label">The Archivist’s note</div>
-              <p class="serif note-quote">The truth is in the details.</p>
-              <p class="note-motive" id="motiveLine"></p>
-            </div>
-          </aside>
-        </div>
-      </section>
-
-      <section id="view-cast" hidden>
-        <h1 class="serif page-title">Cast</h1>
-        <p class="page-lead">Players and roles for this run.</p>
-        <div class="table-card">
-          <table>
-            <thead><tr><th>ID</th><th>Player</th><th>Role</th></tr></thead>
-            <tbody id="castBody"></tbody>
-          </table>
-        </div>
-      </section>
-
-      <section id="view-evidence" hidden>
-        <h1 class="serif page-title">Evidence</h1>
-        <p class="page-lead">Public text plus GM truth.</p>
-        <div id="evidenceList"></div>
-      </section>
-
-      <section id="view-soft" hidden>
-        <h1 class="serif page-title">Soft pressure</h1>
-        <p class="page-lead">Day 3 suspects and Day 4 challenge — use API or CLI after a game is running.</p>
-        <div class="code-block">python soft_pressure.py suspects "Name" "A" "B"</div>
-        <div class="code-block">python soft_pressure.py challenge "Name" 4</div>
-      </section>
-
-      <section id="view-settings" hidden>
-        <h1 class="serif page-title">Case settings</h1>
-        <dl class="settings-grid" id="settingsGrid"></dl>
-      </section>
-
-      <section id="view-newcase" hidden>
-        <h1 class="serif page-title">New case</h1>
-        <p class="page-lead">Generate a fresh Cotswolds run on this server.</p>
-        <div class="newcase-card">
-          <button type="button" id="btnNewGame" class="btn-accent">Start game</button>
-          <p id="ncStatus" class="muted small"></p>
-        </div>
-      </section>
+  <section id="view-soft" hidden>
+    <p class="eyebrow red">SOCIAL DEDUCTION TOOLS</p><h1 class="serif">Soft pressure</h1><p class="lead">Record the Day 3 suspect picks and Day 4 evidence challenge directly from the dashboard.</p>
+    <div class="two-col">
+      <div class="panel"><h2>Day 3 · Suspect picks</h2><label>Player making the picks<select id="spPlayer"></select></label><label>Suspect one<select id="spA"></select></label><label>Suspect two<select id="spB"></select></label><button id="saveSuspects" class="btn">Record suspects</button><p id="spStatus" class="small muted"></p></div>
+      <div class="panel"><h2>Day 4 · Evidence challenge</h2><label>Player<select id="chPlayer"></select></label><label>Evidence number<input id="chEvidence" type="number" min="1" value="1"></label><button id="saveChallenge" class="btn">Record challenge</button><p id="chStatus" class="small muted"></p></div>
     </div>
-  </div>
+    <div class="panel"><div class="section-heading"><h2>Recaps</h2><button id="refreshPressure" class="btn secondary">Refresh</button></div><div class="two-col"><div><h3>Suspect picks</h3><pre id="suspectRecap" class="output">Not loaded.</pre></div><div><h3>Evidence challenge</h3><pre id="challengeRecap" class="output">Not loaded.</pre></div></div></div>
+  </section>
+
+  <section id="view-abilities" hidden>
+    <p class="eyebrow red">ROLE POWERS</p><h1 class="serif">Ability centre</h1><p class="lead">Check a player's available abilities, preview the response, then resolve it when ready. Preview does not spend the ability.</p>
+    <div class="panel">
+      <label>Player<select id="abilityPlayer"></select></label><button id="loadAbilities" class="btn secondary">Load abilities</button>
+      <div id="abilityList" class="ability-list"></div>
+      <div id="abilityRunner" hidden><hr><h2 id="abilityTitle">Resolve ability</h2><p id="abilityBlurb" class="muted"></p>
+        <label>Additional detail / target / evidence number<input id="abilityArg" type="text" placeholder="Optional — e.g. E3, player ID or time"></label>
+        <div class="button-row"><button id="previewAbility" class="btn secondary">Preview (does not spend)</button><button id="useAbility" class="btn">Resolve &amp; log use</button></div>
+        <pre id="abilityResult" class="output" hidden></pre>
+      </div>
+    </div>
+  </section>
+
+  <section id="view-settings" hidden>
+    <p class="eyebrow red">RUN INFORMATION</p><h1 class="serif">Case settings</h1><div id="settingsGrid" class="settings-grid"></div>
+  </section>
+
+  <section id="view-newcase" hidden>
+    <p class="eyebrow red">START A NEW STORY</p><h1 class="serif">New case</h1><p class="lead">Choose a case pack and Archivist agenda. Player roles remain an automatic random draw governed by the existing game rules.</p>
+    <div class="panel newcase-panel">
+      <label>Case pack<select id="caseSelect"></select></label><div id="caseBlurb" class="muted small"></div>
+      <label>Archivist agenda<select id="agendaSelect">
+        <option value="loyal">Loyal — guide the group to the truth</option>
+        <option value="corrupt">Corrupt — lead them away from the truth</option>
+        <option value="chaotic">Chaotic — maximise confusion</option>
+        <option value="self_interested">Self-interested — protect your own secret</option>
+        <option value="vengeful">Vengeful — expose and ruin the killer</option>
+      </select></label>
+      <label>Day 1 date<input id="startDate" type="date"></label>
+      <div class="callout">Role assignment is random and engine-controlled. Player-count balance, Archivist eligibility and anti-combination rules are preserved.</div>
+      <button id="btnNewGame" class="btn">Generate new case</button><p id="ncStatus" class="small muted"></p>
+    </div>
+  </section>
+
+  <section id="view-score" hidden>
+    <p class="eyebrow red">DAY FIVE</p><h1 class="serif">Final reveal</h1><p class="lead">Generate the Day 5 reveal material once the group has submitted its final accusations.</p>
+    <div class="panel"><button id="buildReveal" class="btn">Generate reveal preview</button><pre id="revealBody" class="output" hidden></pre></div>
+  </section>
 </div>
+</main>
 
-<div id="masterModal" class="modal" hidden>
-  <div id="masterScrim" class="modal-scrim"></div>
-  <div class="modal-panel master-panel">
-    <div class="modal-head">
-      <div>
-        <div class="modal-title">The master file</div>
-        <div class="modal-sub">Archivist eyes only · never forward</div>
-      </div>
-      <button type="button" id="closeMaster" class="icon-btn">×</button>
-    </div>
-    <div class="modal-body">
-      <div class="warn-box">🔒 Solution + every secret</div>
-      <pre id="masterBody" class="msg-body master-pre"></pre>
-    </div>
-  </div>
-</div>
-
-<div id="msgModal" class="modal" hidden>
-  <div id="msgScrim" class="modal-scrim"></div>
-  <div class="modal-panel msg-panel">
-    <div class="modal-head">
-      <span id="msgModalTitle" class="modal-title"></span>
-      <button type="button" id="closeMsg" class="icon-btn">×</button>
-    </div>
-    <pre id="msgModalBody" class="msg-body modal-body"></pre>
-    <div class="modal-actions">
-      <button type="button" id="copyMsg" class="btn-ghost">Copy</button>
-      <button type="button" id="waMsg" class="btn-ghost">Open WhatsApp</button>
-    </div>
-  </div>
-</div>
-
-<script src="/app.js"></script>
-</body>
-</html>
+<div id="masterModal" class="modal" hidden><div class="scrim" data-close="master"></div><div class="modal-panel"><div class="modal-head"><div><b>The master file</b><small>Archivist eyes only · never forward</small></div><button class="icon-btn" data-close="master">×</button></div><div class="warning">🔒 Solution + every secret</div><pre id="masterBody" class="output"></pre></div></div>
+<div id="msgModal" class="modal" hidden><div class="scrim" data-close="message"></div><div class="modal-panel"><div class="modal-head"><b id="msgModalTitle">Message</b><button class="icon-btn" data-close="message">×</button></div><pre id="msgModalBody" class="output"></pre><div class="button-row"><button id="copyMsg" class="btn secondary">Copy</button><button id="waMsg" class="btn">Open WhatsApp</button></div></div></div>
+<script src="/app.js" defer></script>
+</body></html>
