@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#171613">
+<title>The Lock-In — Player</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/player/styles.css">
+</head>
+<body>
+<div id="toast" class="toast" hidden></div>
+
+<section id="view-join" class="view">
+  <div class="join-card">
+    <div class="lock">🔒</div>
+    <h1 class="serif">The Lock-In</h1>
+    <p class="muted">Enter the case code and PIN from your GM.</p>
+    <label>Case code<input id="caseCode" autocomplete="off" placeholder="e.g. FERN-7K2"></label>
+    <label>Your name<input id="joinName" autocomplete="name" placeholder="Exact name on the cast"></label>
+    <label>PIN<input id="joinPin" inputmode="numeric" maxlength="6" placeholder="4-digit PIN"></label>
+    <button id="btnJoin" class="btn">Enter case</button>
+    <p id="joinErr" class="error" hidden></p>
+  </div>
+</section>
+
+<section id="view-app" class="view" hidden>
+  <header class="top">
+    <div>
+      <div class="eyebrow" id="caseLabel">CASE</div>
+      <div class="who" id="whoLabel">—</div>
+    </div>
+    <button id="btnLogout" class="btn ghost">Log out</button>
+  </header>
+  <nav class="tabs">
+    <button data-tab="home" class="tab active">Today</button>
+    <button data-tab="dossier" class="tab">Dossier</button>
+    <button data-tab="evidence" class="tab">Evidence</button>
+    <button data-tab="moments" class="tab">Moments</button>
+  </nav>
+
+  <main class="main">
+    <div id="tab-home" class="tab-panel">
+      <p class="eyebrow red">TODAY</p>
+      <h1 class="serif" id="homeDay">Day —</h1>
+      <p class="muted" id="homeSub"></p>
+      <div id="homeActions" class="stack"></div>
+      <h2 class="section">Public updates</h2>
+      <div id="homeFeed" class="stack"></div>
+    </div>
+
+    <div id="tab-dossier" class="tab-panel" hidden>
+      <p class="eyebrow red">PRIVATE</p>
+      <h1 class="serif" id="dossierTitle">Your dossier</h1>
+      <p class="muted" id="dossierRole"></p>
+      <pre id="dossierBody" class="body-block">Loading…</pre>
+    </div>
+
+    <div id="tab-evidence" class="tab-panel" hidden>
+      <p class="eyebrow red">PUBLIC</p>
+      <h1 class="serif">Evidence board</h1>
+      <p class="muted">Shared facts only — no GM notes.</p>
+      <div id="evidenceList" class="stack"></div>
+    </div>
+
+    <div id="tab-moments" class="tab-panel" hidden>
+      <p class="eyebrow red">GROUP MOMENTS</p>
+      <h1 class="serif">Moments</h1>
+      <div class="card">
+        <h2>Day 3 · Top two suspects</h2>
+        <label>Suspect one<select id="susA"></select></label>
+        <label>Suspect two<select id="susB"></select></label>
+        <button id="btnSuspects" class="btn">Submit suspects</button>
+        <p id="susStatus" class="muted small"></p>
+      </div>
+      <div class="card">
+        <h2>Day 4 · Evidence challenge</h2>
+        <label>Evidence number<input id="chNo" type="number" min="1" value="1"></label>
+        <button id="btnChallenge" class="btn">Submit challenge</button>
+        <p id="chStatus" class="muted small"></p>
+      </div>
+    </div>
+  </main>
+</section>
+
+<script src="/player/app.js"></script>
+</body>
+</html>
