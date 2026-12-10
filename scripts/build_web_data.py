@@ -38,6 +38,7 @@ def build():
             "time": (e.get("send_at") or "00:00")[11:16] if e.get("send_at") and len(e.get("send_at", "")) >= 16 else "",
             "target_type": e.get("target_type", "group"),
             "recipient": e.get("recipient_name") or "Group",
+            "phone": e.get("phone") or "",
             "title": title_of(msg, e.get("id", "")),
             "body": msg,
             "dynamic": bool(e.get("dynamic")),
@@ -53,6 +54,26 @@ def build():
             "id": s.get("ids", {}).get(r, ""),
             "is_archivist": r == s.get("archivist", {}).get("role"),
         })
+
+    # Current day from schedule dates
+    from datetime import date as date_cls
+    today = date_cls.today().isoformat()
+    current_day = 1
+    for i, d in enumerate(dates):
+        if d <= today:
+            current_day = i + 1
+
+    evidence = []
+    for e in s.get("evidence", []):
+        evidence.append({
+            "no": e.get("no"),
+            "day": e.get("day"),
+            "title": sk(e.get("title") or "", s),
+            "text": sk(e.get("text") or "", s),
+            "reliability": e.get("reliability"),
+            "truth": sk(e.get("truth") or "", s) if e.get("truth") else "",
+        })
+
     payload = {
         "case_name": s.get("case", {}).get("name") or s.get("case", {}).get("id", "Case"),
         "case_id": s.get("case", {}).get("id", ""),
@@ -66,29 +87,18 @@ def build():
         "motive_reveal": s.get("motive", {}).get("reveal"),
         "bonus": s.get("bonus", {}).get("text"),
         "dates": dates,
-        "day_map": {d: i + 1 for i, d in enumerate(dates)},
-        "current_day": 1,
+        "current_day": current_day,
         "items": items,
         "players": players,
+        "evidence": evidence,
         "master_file": arch,
-        "evidence": [
-            {
-                "no": e["no"],
-                "day": e["day"],
-                "title": sk(e["title"], s),
-                "reliability": e["reliability"],
-                "text": sk(e.get("text", ""), s),
-                "truth": sk(e.get("truth", ""), s),
-            }
-            for e in s.get("evidence", [])
-        ],
     }
     out = ROOT / "web" / "data.json"
-    out.parent.mkdir(exist_ok=True)
+    out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(payload, indent=2), encoding="utf-8")
     return payload
 
 
 if __name__ == "__main__":
     p = build()
-    print("ok" if p else "no scenario")
+    print("Wrote web/data.json" if p else "No scenario.json — nothing to build.")
