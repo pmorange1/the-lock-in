@@ -9,7 +9,7 @@ async function api(path,opts){var r=await fetch(path,Object.assign({headers:{"Co
 function players(){return (DATA&&DATA.players)||[];}
 function playerOptions(){return players().map(function(p){return '<option value="'+esc(p.name)+'">'+esc(p.name)+(p.is_archivist?' · Archivist':'')+'</option>';}).join("");}
 function setPlayerSelects(){["dossierPlayer","spPlayer","chPlayer","abilityPlayer"].forEach(function(id){$(id).innerHTML=playerOptions();});["spA","spB"].forEach(function(id){$(id).innerHTML='<option value="">Choose a suspect…</option>'+players().map(function(p){return '<option value="'+esc(p.name)+'">'+esc(p.name)+'</option>';}).join("");});}
-function view(name){document.querySelectorAll("main section[id^=view-]").forEach(function(s){s.hidden=s.id!=="view-"+name;});document.querySelectorAll(".nav-item").forEach(function(b){b.classList.toggle("active",b.dataset.view===name);});closeDrawer();if(name==="cast")renderCast();if(name==="evidence")renderEvidence();if(name==="settings")renderSettings();if(name==="journey")renderJourney();if(name==="soft")refreshPressure();if(name==="newcase")loadCases();}
+function view(name){document.querySelectorAll("main section[id^=view-]").forEach(function(s){s.hidden=s.id!=="view-"+name;});document.querySelectorAll(".nav-item").forEach(function(b){b.classList.toggle("active",b.dataset.view===name);});closeDrawer();if(name==="cast")renderCast();if(name==="evidence")renderEvidence();if(name==="settings")renderSettings();if(name==="journey")renderJourney();if(name==="soft")refreshPressure();if(name==="inbox")loadInbox();if(name==="newcase")loadCases();}
 function openDrawer(){$("drawer").classList.add("show");$("backdrop").classList.add("show");}
 function closeDrawer(){$("drawer").classList.remove("show");$("backdrop").classList.remove("show");}
 function itemsForDay(d){var date=(DATA.dates||[])[d-1];return (DATA.items||[]).filter(function(x){return x.date===date;}).sort(function(a,b){return (a.time||"").localeCompare(b.time||"");});}
@@ -21,6 +21,44 @@ var next=[];for(var d=currentDay+1;d<=max;d++)next=next.concat(itemsForDay(d).sl
 function renderJourney(){var html="";(DATA.dates||[]).forEach(function(date,i){var items=itemsForDay(i+1);html+='<div class="journey-day"><div class="journey-day-head"><span>DAY '+(i+1)+'</span><b>'+esc(date)+'</b><small>'+items.length+' scheduled items</small></div>'+(items.map(itemCard).join("")||'<p class="muted small">No scheduled messages.</p>')+'</div>';});$("journeyList").innerHTML=html||'<p class="empty">Start a case to build the journey.</p>';}
 function renderCast(){$("castBody").innerHTML=players().map(function(p){return '<tr><td>'+esc(p.id)+'</td><td>'+esc(p.name)+(p.is_archivist?' <span class="tag">ARCHIVIST</span>':'')+'</td><td>'+esc(p.role_name)+'</td></tr>';}).join("")||'<tr><td colspan="3">No active cast.</td></tr>';setPlayerSelects();}
 function renderEvidence(){$("evidenceList").innerHTML=((DATA&&DATA.evidence)||[]).map(function(e){return '<details class="evidence-card"><summary><b>E'+e.no+' · '+esc(e.title)+'</b><small>'+esc(e.reliability||"")+' · Day '+esc(e.day)+'</small></summary><p>'+esc(e.text)+'</p>'+(e.truth?'<p class="truth"><b>GM truth:</b> '+esc(e.truth)+'</p>':'')+'</details>';}).join("")||'<p class="empty">No evidence available.</p>';}
+async function loadInbox(){
+  try{
+    var oh=await api("/api/gm/office-hours");
+    $("ohQuota").textContent=(oh.players||[]).map(function(p){return p.name+": "+p.remaining+" left";}).join(" · ")||"No cast yet.";
+    $("ohList").innerHTML=(oh.questions||[]).map(function(q){
+      var pending=q.status!=="answered";
+      return '<article class="message-card" style="margin-bottom:.6rem">'
+        +'<div class="meta"><span>'+esc(q.player||"")+'</span><span>'+esc((q.at||"").replace("T"," ").replace("Z",""))+' · '+esc(q.status||"")+'</span></div>'
+        +'<p style="margin:.35rem 0">'+esc(q.question||"")+'</p>'
+        +(q.answer?'<p class="muted"><b>Answer:</b> '+esc(q.answer)+'</p>':'')
+        +(pending?'<label class="small">Your answer<textarea data-oh-answer="'+q.id+'" rows="2" style="width:100%;margin:.35rem 0"></textarea></label>'
+          +'<button class="btn" data-oh-send="'+q.id+'">Send answer</button>':'')
+        +'</article>';
+    }).join("")||'<p class="empty">No questions yet from the player app.</p>';
+  }catch(e){$("ohList").innerHTML='<p class="error">'+esc(e.message)+'</p>';}
+  try{
+    var al=await api("/api/gm/ability-log");
+    $("abilityLogList").innerHTML=(al.uses||[]).map(function(u){
+      return '<article class="message-card" style="margin-bottom:.6rem">'
+        +'<div class="meta"><span>'+esc(u.player||"")+' · '+esc(u.name||u.key||"")+'</span><span>'+esc(u.date||"")+'</span></div>'
+        +(u.arg?'<p class="muted small">Arg: '+esc(u.arg)+'</p>':'')
+        +(u.reply?'<p><b>To player:</b> '+esc(u.reply)+'</p>':'')
+        +(u.public?'<p><b>Public:</b> '+esc(u.public)+'</p>':'')
+        +(u.gm_note?'<p class="truth"><b>GM note:</b> '+esc(u.gm_note)+'</p>':'')
+        +((u.tips||[]).map(function(t){return '<p class="muted small">Tip → '+esc(t.name)+': '+esc(t.message)+'</p>';}).join(""))
+        +'</article>';
+    }).join("")||'<p class="empty">No spent abilities yet.</p>';
+  }catch(e){$("abilityLogList").innerHTML='<p class="error">'+esc(e.message)+'</p>';}
+}
+async function sendOhAnswer(id){
+  var ta=document.querySelector('textarea[data-oh-answer="'+id+'"]');
+  var answer=ta?ta.value:"";
+  try{
+    await api("/api/gm/office-hours/"+id+"/answer",{method:"POST",body:JSON.stringify({answer:answer})});
+    toast("Answer saved — player will see it in Ask.");
+    loadInbox();
+  }catch(e){toast(e.message);}
+}
 async function loadRoster(){
   try{
     var r=await api("/api/roster");
@@ -103,6 +141,8 @@ $("caseSelect").addEventListener("change",updateCaseBlurb);$("btnNewGame").addEv
 $("loadDossier").addEventListener("click",dossier);$("saveSuspects").addEventListener("click",saveSuspects);$("saveChallenge").addEventListener("click",saveChallenge);$("refreshPressure").addEventListener("click",refreshPressure);
 $("loadAbilities").addEventListener("click",loadAbilities);$("abilityList").addEventListener("click",function(e){var b=e.target.closest("[data-ability]");if(b)selectAbility(b);});$("previewAbility").addEventListener("click",function(){runAbility(true);});$("useAbility").addEventListener("click",function(){runAbility(false);});$("buildReveal").addEventListener("click",reveal);
 if($("refreshInvites"))$("refreshInvites").addEventListener("click",async function(){try{await api("/api/gm/player-invites/refresh",{method:"POST",body:"{}"});}catch(e){}loadInvites();toast("Invite links updated");});
+if($("refreshInbox"))$("refreshInbox").addEventListener("click",loadInbox);
+if($("ohList"))$("ohList").addEventListener("click",function(e){var b=e.target.closest("[data-oh-send]");if(b)sendOhAnswer(Number(b.getAttribute("data-oh-send")));});
 if($("rosterAddBtn"))$("rosterAddBtn").addEventListener("click",rosterAdd);
 if($("rosterSaveArch"))$("rosterSaveArch").addEventListener("click",rosterSetArch);
 if($("rosterList"))$("rosterList").addEventListener("click",function(e){var b=e.target.closest("[data-roster-remove]");if(b)rosterRemove(b.getAttribute("data-roster-remove"));});
