@@ -66,8 +66,10 @@
     "cold_open": "Friends. A chalet above the snowline. One road out, and the avalanche warning just closed it. By midnight, one of you is dead and the money has gone missing."
   },
   "bonus": {
-    "key": "door2_method",
-    "requires": [],
-    "text": "+1 if the group correctly explains how the Killer got through Door 2."
+    "key": "blackout_creator",
+    "requires": [
+      "router"
+    ],
+    "text": "+1 if the group correctly names who created the blackout window."
   }
 }

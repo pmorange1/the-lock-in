@@ -14,7 +14,7 @@ from skin import sk
 
 BONUS_ROLE = {"kitty_identified": "kitty_thief", "blackout_creator": "router", "fraud_partner_identified": "fraud_partner"}
 BLANK = dict(vote="", exposed=[], mentions_bonus=False, rumour_influenced=False, treated_plant_as_real=False,
-             choice=None, lookout_path=None, pushed_false_clue=False, transfer_success=False)
+             choice=None, lookout_path=None)
 
 
 def blank_sheet(s):
@@ -24,11 +24,12 @@ def blank_sheet(s):
 
 def compute_scores(s, sheet, threshold=EXPOSURE_THRESHOLD):
     P, ids, X = s["players"], s["ids"], s["extras"]
-    sub, grp, ovr = sheet["submissions"], sheet.get("group", {}), sheet.get("overrides", {})
+    raw, grp, ovr = sheet["submissions"], sheet.get("group", {}), sheet.get("overrides", {})
     AR = s["archivist"]["role"]
     voters = [P[r]["name"] for r in ids if r != AR]
+    sub = {n: {**BLANK, **raw.get(n, {})} for n in voters}   # a missing or partial entry counts as blank
     maj, killer = s["majority"], P["killer"]["name"]
-    votes = Counter(sub[n]["vote"] for n in voters if sub.get(n, {}).get("vote"))
+    votes = Counter(sub[n]["vote"] for n in voters if sub[n]["vote"])
     named = votes[killer] >= maj
     split = not any(c >= maj for c in votes.values())
     expo = Counter(x for n in voters for x in set(sub[n].get("exposed", [])) if x != n)
@@ -40,16 +41,17 @@ def compute_scores(s, sheet, threshold=EXPOSURE_THRESHOLD):
     out = {}
 
     def objective(role, n):
-        g = lambda k: sub.get(n, {}).get(k)
+        g = lambda k: sub[n].get(k)
         others = [m for m in voters if m != n]
         if role == "killer": return not grp.get("reconstructed_door2")   # the method stays secret
         if role == "router": return not exposed(n) or votes[n] < maj
         if role == "lock_specialist": return (not grp.get("reconstructed_door2")) or votes[n] < maj
-        if role == "lookout": return (g("lookout_path") or "private") == "private" or named
+        if role == "lookout":   # must declare a path; a blank path scores nothing
+            return {"private": not exposed(n), "shared": named}.get((g("lookout_path") or "").lower(), False)
         if role in ("keyholder", "kitty_thief", "skimmer", "fraud_partner", "blackmailer"): return not exposed(n)
-        if role == "witness": return named or not exposed(n)
-        if role == "misinformed": return (not g("pushed_false_clue")) or bool(g("transfer_success"))
-        if role == "record_keeper": return True
+        if role == "witness": return named
+        if role == "misinformed": return bool(g("vote")) and g("vote") not in X["misinformed"]["shortlist"]
+        if role == "record_keeper": return named and not exposed(n)
         if role == "rumourmonger": return any(sub[m].get("rumour_influenced") for m in others)
         if role == "frame_artist": return sum(1 for m in others if sub[m].get("treated_plant_as_real")) >= 2
         if role == "protector": return votes[X["protector"]["target"]] < maj
@@ -70,7 +72,7 @@ def compute_scores(s, sheet, threshold=EXPOSURE_THRESHOLD):
             if n in ovr: agenda = ovr[n]
             pts.append((f"agenda ({v.replace('_', '-')})", 2 if agenda else 0))
         else:
-            pts.append(("voted for the correct Killer", 2 if sub[n].get("vote") == killer else 0))
+            pts.append(("voted for the correct Killer", 2 if sub[n]["vote"] == killer else 0))
             if r == "killer":
                 pts.append(("not named by the majority", 3 if not named else 0))
             else:
@@ -85,7 +87,7 @@ def compute_scores(s, sheet, threshold=EXPOSURE_THRESHOLD):
 
 def scoreboard(s, res, meta):
     rows = sorted(res.items(), key=lambda kv: -kv[1]["total"])
-    L = ["*FINAL SCORES*", "", f"Votes: " + ", ".join(f"{n} {c}" for n, c in meta["votes"].items()) +
+    L = ["*FINAL SCORES*", "", "Votes: " + ", ".join(f"{n} {c}" for n, c in meta["votes"].items()) +
          f" (majority = {s['majority']}). Killer {'named' if meta['named'] else 'NOT named'}. Scenario bonus {'achieved' if meta['bonus'] else 'missed'}.", ""]
     for n, d in rows:
         L.append(f"*{n}* ({ROLE[d['role']]['name']}): *{d['total']}*  " + ", ".join(f"{k} +{p}" for k, p in d["points"] if p))

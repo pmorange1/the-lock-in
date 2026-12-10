@@ -23,6 +23,8 @@ def load_case(case_id):
 def skin(text, case):
     """Fill <<tokens>> (values may contain tokens). `case` is a case dict or its tokens dict."""
     tokens = case.get("tokens", case)
+    # Games saved before PINs were randomised used 419 and 882.
+    tokens = {"pin_host_code": "419", "pin_inner_code": "882", **tokens}
 
     def sub(m):
         key, mod = m.group(1), m.group(2)

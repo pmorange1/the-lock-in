@@ -13,7 +13,7 @@ from collections import Counter, defaultdict
 from datetime import datetime
 
 import game_config as g
-from abilities import ABILITIES, PLANT_ITEMS, use_ability
+from abilities import ABILITIES, use_ability
 from archivist import render_archivist_file
 from build_day5_reveal import render_reveal
 from build_master_schedule import get_public_drops
@@ -153,6 +153,27 @@ def check_scoring(s, rng):
     res, meta = compute_scores(s, sheet)
     assert not meta["named"] and res[killer]["total"] >= 6, res[killer]
     assert {k for k, p in res[killer]["points"] if p} >= {"not named by the majority", "secret stayed hidden"}
+    res, meta = compute_scores(s, {"submissions": {}})   # a sheet with nobody filled in must still score
+    assert not meta["named"] and len(res) == len(s["ids"])
+    # Either/or objectives are no longer free: a blank sheet earns none of them.
+    for r in ("lookout", "witness", "misinformed", "record_keeper"):
+        if r in res_roles(res) and r != s["archivist"]["role"]:
+            assert not any(k.startswith("special objective") and p for k, p in res[P[r]["name"]]["points"]), r
+
+
+def res_roles(res):
+    return {d["role"] for d in res.values()}
+
+
+def check_pins():
+    import random as _r
+    seen = set()
+    for i in range(20):
+        s = build_scenario(g.PLAYERS, g.ARCHIVIST_NAME, rng=_r.Random(i))
+        t = s["case"]["tokens"]
+        assert t["pin_host_code"] != t["pin_inner_code"] and len(t["pin_host_code"]) == 3
+        seen.add(t["pin_host_code"])
+    assert len(seen) > 10, seen
 
 
 with tempfile.TemporaryDirectory() as tmp:
@@ -175,6 +196,8 @@ with tempfile.TemporaryDirectory() as tmp:
                 seen["archivist_role"].add(s["archivist"]["role"])
                 seen["motive"].add(s["motive"]["key"])
     os.chdir(HERE)
+check_pins()
+print("random PINs OK")
 print(f"{n} runs OK across cases: {', '.join(cases)}")
 for k in ("door2_method", "opener2", "wifi_owner", "coaster_owner", "glove_by", "decoy", "exit_mode", "entry_time"):
     print(f"  {k}: {sorted(map(str, seen[k]))}")
