@@ -8,6 +8,7 @@ from dossiers import WIFI_REASON, role_parts
 from evidence import WIFI_WINDOWS, zero_tap_roles
 from roles import ROLE
 from skin import sk
+from variations import METHODS, herring_item, method_of
 
 
 def infer_day5_date(schedule):
@@ -74,7 +75,7 @@ def render_reveal(s):
         door2 += f" {H('killer')} had also typed <<pin_inner>> beside {H('lock_specialist')} at `23:10` to scout."
     pair = (f" {H('lock_specialist')} (<<pin_host>>) and {H(v['opener2'])} (<<pin_inner>>) opened Door 2 at `23:10`." if v["opener2"]
             else f" {H('lock_specialist')} opened Door 2 alone at `23:10`." if has("lock_specialist") else "")
-    sw = s["case"].get("vessel_switch")
+    M = METHODS[method_of(s)]
     wa, wb = WIFI_WINDOWS[v["wifi_owner"]]
     co = {"killer": "wedged under Door 1 after the cue", "kitty_thief": "planted at `23:20` as misdirection",
           "lock_specialist": "used at `23:08` to prop Door 1 and forgotten", "skimmer": "used at `23:06` to prop Door 1 and forgotten"}[v["coaster_owner"]]
@@ -97,6 +98,10 @@ def render_reveal(s):
         ev.append(f"• *One-tap decoy:* {H('keyholder')} left on {H('killer')}'s `23:04` tap.")
     if v["decoy"] == "lock_specialist":
         ev.append(f"• *One-tap decoy:* {H('lock_specialist')} followed {H('skimmer')} through at `23:06`.")
+    rh = s.get("red_herring")
+    if rh:
+        hi = herring_item(s)
+        ev.append(f"• *Red herring ({hi['title'].lower()}):* {H(rh['role'])} {hi['why']}. Innocent of the murder.")
     for p in planted_items():
         ev.append(f"• *Planted:* a {p['item']} placed among {p['id']}'s belongings was FALSE evidence" + (f" (planted by {H('frame_artist')})." if has("frame_artist") else "."))
     roles = "\n".join(f"• {H(r)} — *{ROLE[r]['name']}*: {role_parts(r, s)[1][0][2:]}" for r in I)
@@ -105,8 +110,7 @@ def render_reveal(s):
         f"*1. THE KILLER & MOTIVE*\n• *Killer:* {H('killer')}\n• *Motive ({s['motive']['short']}):* " + s['motive']['reveal'] + "\n\n"
         f"*2. THE DOORS*\n• *Door 1:* {door1}\n• *Door 2:* {door2}{pair}\n\n"
         "*3. POISON & TIMELINE*\n• <<victim>> poured <<his>> <<drink_plain>> from a clean <<vessel>> upstairs at `22:58` and stayed on a call until `23:12`.\n"
-        + (f"• {H('killer')} swapped the glass for a pre-dosed one during the blackout (`23:05–23:17`).\n" if sw else
-           f"• During the blackout (`23:05–23:17`) {H('killer')} entered at `23:14` and dropped concentrated *<<poison>>* directly into <<victim>>'s glass.\n")
+        + f"• During the blackout (`23:05–23:17`) {H('killer')} " + M["reveal"] + "\n"
         + "• Death followed within 3–4 minutes; <<victim>> was found at `23:40`.\n\n"
         "*4. THE EVIDENCE, EXPLAINED*\n" + "\n".join(ev) + "\n\n"
         f"*5. WHO WAS WHO*\n{roles}\n\n"
@@ -121,6 +125,7 @@ def render_scorecard(s):
     L = ["# Day 5 scorecard (this run)", "", f"- Killer: {I['killer']} / {s['players']['killer']['name']}",
          f"- Door 1: {'coaster wedge' if v['entry_method'] == 'coaster' else 'hand-catch'} at {v['entry_time']}",
          f"- Door 2: {'both PINs at 23:14' if v['door2_method'] == 'pin' else 'latch left ajar from 23:10'}",
+         f"- Poison: {METHODS[method_of(s)]['name']}",
          f"- Voters: {s['voters']}. Majority = {s['majority']}.", f"- Scenario bonus: {s['bonus']['text']}", "",
          "Fill final_sheet.json (python score.py init), then python score.py calc."]
     return sk("\n".join(L), s)

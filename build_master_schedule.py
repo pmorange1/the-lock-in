@@ -79,7 +79,7 @@ def _final_call(s):
         "1. *VOTE:* who is the Killer?\n"
         "2. *SECRETS:* any personal secret you can correctly name (player + secret)\n"
         "3. *SCENARIO BONUS:* your answer, if you have one\n"
-        "4. *EVIDENCE:* whose Wi-Fi gap, coaster, and glove print, if you know\n"
+        "4. *EVIDENCE:* whose Wi-Fi gap, coaster, and glove print, and how the poison got into the drink, if you know\n"
         "5. *INFLUENCED BY:* any rumour or planted item that swayed you (optional)\n"
         "6. *ROLE EXTRAS:* Double-Dealer: A or B. Lookout: PRIVATE or SHARED.\n\n"
         "_Full reveal and scores at 21:00._")

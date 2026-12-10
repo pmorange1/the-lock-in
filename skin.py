@@ -3,8 +3,17 @@ import json
 import re
 from pathlib import Path
 
+from variations import shift_text
+
 CASE_DIR = Path(__file__).parent / "cases"
 TOKEN = re.compile(r"<<([a-z_0-9]+)(?:\|(cap|upper))?>>")
+# Player-written text (rumours) is wrapped in these markers so it is never token-filled or clock-shifted.
+VERB_OPEN, VERB_CLOSE = "\x02", "\x03"
+VERBATIM = re.compile("\x02(.*?)\x03", re.S)
+
+
+def verbatim(text):
+    return f"{VERB_OPEN}{text.replace(VERB_OPEN, '').replace(VERB_CLOSE, '')}{VERB_CLOSE}"
 
 
 def list_cases():
@@ -21,7 +30,15 @@ def load_case(case_id):
 
 
 def skin(text, case):
-    """Fill <<tokens>> (values may contain tokens). `case` is a case dict or its tokens dict."""
+    """Fill <<tokens>> (values may contain tokens), then move night times onto this game's clock.
+    `case` is a case dict or its tokens dict."""
+    kept = []
+
+    def keep(m):
+        kept.append(m.group(1))
+        return f"\x02{len(kept) - 1}\x03"
+
+    text = VERBATIM.sub(keep, text)
     tokens = case.get("tokens", case)
     # Games saved before PINs were randomised used 419 and 882.
     tokens = {"pin_host_code": "419", "pin_inner_code": "882", **tokens}
@@ -40,7 +57,8 @@ def skin(text, case):
         if new == text:
             break
         text = new
-    return text
+    text = shift_text(text, case.get("clock_offset", 0))
+    return VERBATIM.sub(lambda m: kept[int(m.group(1))], text)
 
 
 def sk(text, s):

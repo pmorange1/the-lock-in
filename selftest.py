@@ -22,7 +22,8 @@ from dossiers import intel_leads, render_dossier
 from roles import CATEGORY, ELIGIBLE_ARCHIVIST, NOISE
 from scenario import build_scenario
 from score import blank_sheet, compute_scores
-from skin import list_cases
+from skin import list_cases, sk
+from variations import CLOCK_OFFSETS, HERRINGS, METHODS, RELEASE_PLANS, TWIST_SUBJECT, to_canonical, to_display
 
 HERE = os.getcwd()
 BAD = re.compile(r"<<|>>|[{}]|None")
@@ -85,7 +86,7 @@ def check_scenario(s, total, case):
         assert taps[I[r]] == exp.get(r, 0), (r, taps[I[r]], v)
     keys = {e["key"] for e in s["evidence"]}
     assert (("glove" in keys) and ("envelope" in keys)) == ("kitty_thief" in pr)
-    assert len(s["evidence"]) == (10 if "kitty_thief" in pr else 8) and "draft" in keys
+    assert len(s["evidence"]) == (11 if "kitty_thief" in pr else 9) and "draft" in keys and "herring" in keys
     d2 = next(e for e in s["evidence"] if e["key"] == "door2")["text"]
     assert ("Router" in d2) == ("router" in pr)
     texts = [render_dossier(r, s) for r in I if r != ar]
@@ -95,20 +96,81 @@ def check_scenario(s, total, case):
         assert not BAD.search(t), (case, total, BAD.search(t).group(0), t[:90])
 
 
+def check_variations(s, case):
+    I, v, ev = s["ids"], s["variants"], s["evidence"]
+    off = s["case"]["clock_offset"]
+    ar = s["archivist"]["role"]
+    by = {e["key"]: e for e in ev}
+    # murder method: the wedding always switches the glass; the method shows in toxicology and on the phone mic
+    m = METHODS[v["murder_method"]]
+    if case == "wedding":
+        assert v["murder_method"] == "glass_switch"
+    assert by["tox"]["text"].endswith(m["tox"]) and m["mic"] in by["wifi"]["text"]
+    assert m["killer"] in render_dossier("killer", s) or ar == "killer" or sk(m["killer"], s) in render_dossier("killer", s)
+    # release plan: in order, numbered 1..n, Door 1 first, draft on Day 4, Door 2 before the PIN puzzle, twist after its subject
+    assert [e["no"] for e in ev] == list(range(1, len(ev) + 1))
+    assert [(e["day"], e["hour"]) for e in ev] == sorted((e["day"], e["hour"]) for e in ev)
+    assert ev[0]["key"] == "door1" and (ev[0]["day"], ev[0]["hour"]) == (2, "09:30") and by["draft"]["day"] == 4
+    assert all(2 <= e["day"] <= 4 for e in ev)
+    slot = lambda k: (by[k]["day"], by[k]["hour"])
+    assert slot("door2") < slot("pins")
+    subj = TWIST_SUBJECT[s["twist"]]
+    assert slot(subj) < slot("twist"), (s["release_plan"], s["twist"])
+    # red herring: an innocent, never the Killer or the Archivist; public item plus a private alibi
+    rh = s["red_herring"]
+    assert rh["role"] not in ("killer", ar) and by["herring"]["reliability"] == "red herring" and I[rh["role"]] in by["herring"]["text"]
+    assert sk(HERRINGS[rh["kind"]]["alibi"], s) in render_dossier(rh["role"], s)
+    # night clock: the published Door 1 log carries this game's times, and nothing from the old clock leaks
+    shown = sk(by["door1"]["text"], s)
+    for e in s["door1_log"]:
+        assert f"`{to_display(e['time'], off)}`" in shown
+    drops = get_public_drops(datetime(2026, 12, 7), s)
+    final = next(d for d in drops if d["id"] == "pub_d5_0930_final_call")["message"]
+    assert "*20:30*" in final and "at 21:00" in final        # daytime schedule never moves
+    assert f"*{to_display('22:00', off)} to {to_display('01:00', off)}*" in drops[0]["message"]
+
+
+def check_clock():
+    for off in CLOCK_OFFSETS:
+        for m in range(21 * 60 + 30, 26 * 60):
+            t = f"{(m // 60) % 24:02d}:{m % 60:02d}"
+            assert to_canonical(to_display(t, off), off) == t, (off, t)
+        for t in ("09:00", "09:30", "12:00", "13:00", "17:00", "20:30", "21:00"):
+            assert to_display(t, off) == t
+    # a rumour keeps the player's words exactly, times and brackets included
+    s = build_scenario(players_for(6), g.ARCHIVIST_NAME, random.Random(5), forced={"clock_offset": 15, "roles": [
+        "killer", "lock_specialist", "keyholder", "skimmer", "rumourmonger", "router"], "archivist_role": "router"})
+    words = "I saw someone on the stairs at 23:10 <<honest>>"
+    r = use_ability(s, s["players"]["rumourmonger"]["name"], "rumour", words, day="2026-12-08", preview=True)
+    assert words in r["public"], r["public"]
+    # a time typed on the game's clock is read correctly
+    s = build_scenario(players_for(8), g.ARCHIVIST_NAME, random.Random(11), forced={"clock_offset": -45, "roles": [
+        "killer", "lookout", "lock_specialist", "keyholder", "skimmer", "kitty_thief", "witness", "router"], "archivist_role": "router"})
+    look = s["players"]["lookout"]["name"]
+    r = use_ability(s, look, "watch", to_display("23:20", -45), day="2026-12-08", preview=True)
+    assert f"`{to_display('23:20', -45)}`" in r["reply"]
+    try:
+        use_ability(s, look, "watch", "23:50", day="2026-12-08", preview=True)
+        raise AssertionError("out-of-range time accepted")
+    except ValueError as e:
+        assert to_display("22:30", -45) in str(e)
+
+
 def check_abilities(s, seed):
     I, v = s["ids"], s["variants"]
+    off = s["case"].get("clock_offset", 0)
     for role, abs_ in ABILITIES.items():
         if role not in I or role == s["archivist"]["role"]:
             continue
         name = s["players"][role]["name"]
         for a in abs_:
-            arg = {"id": "#1", "time": "23:10", "text": "Someone saw a light in the cellar.", "idpair": f"{I['killer']} coaster", None: None}[a["arg"]]
+            arg = {"id": "#1", "time": to_display("23:10", off), "text": "Someone saw a light in the cellar.", "idpair": f"{I['killer']} coaster", None: None}[a["arg"]]
             if a["key"] == "misdirect":
                 arg = [I[r] for r in I if r not in ("killer",)][0]
             if a["key"] == "trace":
                 arg = I["killer"]
             if a["key"] == "watch":
-                arg = "23:10"
+                arg = to_display("23:10", off)
             r = use_ability(s, name, a["key"], arg, day="2026-12-08", rng=random.Random(seed))
             assert not BAD.search(r["reply"]) and not BAD.search(r.get("public") or ""), (a["key"], r)
             if a["key"] == "trace":
@@ -187,6 +249,12 @@ with tempfile.TemporaryDirectory() as tmp:
                 n += 1
                 s = build_scenario(players_for(total), g.ARCHIVIST_NAME, random.Random(seed * 7 + total), case_id=case)
                 check_scenario(s, total, case)
+                check_variations(s, case)
+                seen["murder_method"].add(s["variants"]["murder_method"])
+                seen["clock_offset"].add(s["case"]["clock_offset"])
+                seen["release_plan"].add(s["release_plan"])
+                seen["herring_kind"].add(s["red_herring"]["kind"])
+                seen["herring_role"].add(s["red_herring"]["role"])
                 if seed < 15:
                     check_abilities(s, seed)
                     check_scoring(s, rng)
@@ -198,9 +266,16 @@ with tempfile.TemporaryDirectory() as tmp:
     os.chdir(HERE)
 check_pins()
 print("random PINs OK")
+check_clock()
+print("night clock OK")
 print(f"{n} runs OK across cases: {', '.join(cases)}")
 for k in ("door2_method", "opener2", "wifi_owner", "coaster_owner", "glove_by", "decoy", "exit_mode", "entry_time"):
     print(f"  {k}: {sorted(map(str, seen[k]))}")
+for k in ("murder_method", "release_plan", "herring_kind"):
+    print(f"  {k}: {sorted(map(str, seen[k]))}")
+print(f"  clock offsets used: {len(seen['clock_offset'])} of {len(CLOCK_OFFSETS)}; red herring held by {len(seen['herring_role'])} roles")
+assert seen["murder_method"] == set(METHODS) and seen["release_plan"] == set(RELEASE_PLANS) and seen["herring_kind"] == set(HERRINGS)
+assert seen["clock_offset"] == set(CLOCK_OFFSETS) and len(seen["herring_role"]) >= 12
 assert len(seen["roles"]) == 17, sorted(seen["roles"])
 assert len(seen["archivist_role"]) >= 7, sorted(seen["archivist_role"])
 assert len(seen["motive"]) == 5

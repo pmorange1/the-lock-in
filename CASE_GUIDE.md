@@ -13,4 +13,4 @@ A case pack swaps the story's words without touching the evidence engine.
 - `cash_name` goes before "envelope": "cash kitty envelope". `hall_short` follows "the". `hall_adj` is the hyphenated form.
 - `cold_open` must not assume any single role exists; end it with the money going missing.
 - `lock2` may contain other tokens such as `<<pin_host>>`.
-- `"vessel_switch": true` (top level) makes the Killer swap the glass instead of dosing it.
+- `"vessel_switch": true` (top level) makes the Killer always swap the glass. Without it, the murder method is drawn each game (see docs/REPLAYABILITY.md).

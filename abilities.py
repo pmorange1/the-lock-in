@@ -7,7 +7,8 @@ from datetime import date
 from pathlib import Path
 
 from evidence import WIFI_WINDOWS, _m, below_at, pin_holders
-from skin import sk
+from skin import sk, verbatim
+from variations import to_canonical, to_display
 
 LOG_PATH = Path("ability_log.json")
 PLANT_ITEMS = {"glove": "torn black nitrile glove finger", "coaster": "folded black silicone coaster",
@@ -73,10 +74,19 @@ def paper_trail(s, role, arg, rng, st):
     return dict(reply=f"*PAPER TRAIL*\n{txt}", gm_note="Truthful.")
 
 
-def sensor_ping(s, role, arg, rng, st):
+def _night_time(s, arg, lo, hi):
+    """Read a time the player typed on this game's clock and return it on the engine's clock."""
+    off = s["case"].get("clock_offset", 0)
     t = (arg or "").strip()
-    if not re.fullmatch(r"\d{2}:\d{2}", t) or not ("23:00" <= t <= "23:20"):
-        raise ValueError("Give a time between 23:00 and 23:20 like '23:10'.")
+    c = to_canonical(t, off) if re.fullmatch(r"\d{2}:\d{2}", t) else ""
+    if not c or not (lo <= c <= hi):
+        a, b, eg = to_display(lo, off), to_display(hi, off), to_display("23:10", off)
+        raise ValueError(f"Give a time between {a} and {b} like '{eg}'.")
+    return c
+
+
+def sensor_ping(s, role, arg, rng, st):
+    t = _night_time(s, arg, "23:00", "23:20")
     return dict(reply=f"*SENSOR PING*\nAt `{t}` the <<sensor_name>> counted *{len(below_at(s, t))}* people below Door 1.", gm_note="Truthful (count only).")
 
 
@@ -98,9 +108,7 @@ def router_logs(s, role, arg, rng, st):
 
 
 def hallway_watch(s, role, arg, rng, st):
-    t = (arg or "").strip()
-    if not re.fullmatch(r"\d{2}:\d{2}", t) or not ("22:30" <= t <= "23:40"):
-        raise ValueError("Give a start time between 22:30 and 23:40 like '23:10'.")
+    t = _night_time(s, arg, "22:30", "23:40")
     hit = [p for p in s["door_passes"] if _m(t) <= _m(p["time"]) < _m(t) + 5]
     people, beeps = sum(p["people"] for p in hit), sum(p["beeps"] for p in hit)
     end = f"{(_m(t) + 5) // 60:02d}:{(_m(t) + 5) % 60:02d}"
@@ -125,7 +133,7 @@ def rumour(s, role, arg, rng, st):
     if not text or len(text) > 280:
         raise ValueError("Give the rumour text (up to 280 characters).")
     return dict(reply="*RUMOUR*\nYour hearsay will be posted anonymously on the day you chose.",
-                public=f"*HEARSAY (unverified)*\n\n\"{text}\"\n\n_Passed along by someone who heard it. Treat as testimony, not evidence._",
+                public=f"*HEARSAY (unverified)*\n\n\"{verbatim(text)}\"\n\n_Passed along by someone who heard it. Treat as testimony, not evidence._",
                 gm_note="Post the PUBLIC message on the day the player asked for. Content is the player's, true or not.")
 
 

@@ -3,6 +3,7 @@ from abilities import ability_lines
 from evidence import WIFI_WINDOWS, nest_counts, zero_tap_roles
 from roles import CATEGORY, ROLE
 from skin import sk
+from variations import METHODS, herring_alibi, method_clue_holder, method_of
 
 WIFI_REASON = {
     "killer": "switched phone to airplane mode while downstairs",
@@ -79,7 +80,7 @@ def role_parts(role, s):
     pin = v["door2_method"] == "pin"
     scout = v["opener2"] == "killer"
     tl, clues = [], []
-    case_switch = bool(s["case"].get("vessel_switch"))
+    M = METHODS[method_of(s)]
 
     if role == "killer":
         out = f"; {I['keyholder']} walked out on your tap" if (has("keyholder") and pin and v["decoy"] == "keyholder") else ""
@@ -104,8 +105,7 @@ def role_parts(role, s):
             tl.append(f"• You hid in the <<hall_short>>. At 23:10 you joined {I['lock_specialist']} with a false banging-pipe excuse and typed <<pin_inner>> (<<pin_inner_code>>) beside their <<pin_host>> (<<pin_host_code>>) to scout the <<inner_short>>. <<victim>>, still on <<his>> call, waved you both off. You stayed hidden when they tapped out at 23:12.")
         tl.append("• You unlocked Door 2 at 23:14 using both PINs." if pin else
                   "• At 23:14 you found Door 2 ajar (its latch had not re-seated after the 23:10 opening) and walked in without touching the keypad.")
-        tl.append("• You swapped <<victim>>'s <<drink>> for an identical glass you had already dosed with concentrated <<poison>>, and took the original away." if case_switch else
-                  "• You dosed <<victim>>'s <<drink>> glass with concentrated <<poison>> (the clean 22:58 <<vessel>> was never touched).")
+        tl.append(M["killer"])
         if v["exit_mode"] == "tailgate_kitty":
             tl.append(f"• You exited Door 1 behind {I['kitty_thief']} at 23:20.")
         elif v["exit_mode"] == "wedge":
@@ -186,7 +186,6 @@ def role_parts(role, s):
             tl.append("• Upstairs from 23:05 to 23:40.")
         else:
             tl.append(f"• You gave your <<pin_host>> (<<pin_host_code>>) to {I['lock_specialist']} upstairs at 22:45 (they said they needed to check the <<inner_short>> thermostat). You stayed upstairs all evening and never touched Door 1.")
-        clues.append("• <<victim>>'s 22:58 <<drink_plain>> batch <<vessel>> upstairs was clean; the poison went into the glass after 23:10.")
         if has("router"):
             clues.append(f"• Saw {I['router']} crouched by the hallway router cabinet with a paperclip at 22:45.")
 
@@ -261,6 +260,9 @@ def role_parts(role, s):
         if v["coaster_owner"] == "skimmer":
             tl.append("• At 23:06 you propped Door 1 with your folded black silicone coaster so you could bolt back quickly, and forgot it.")
         clues.append(f"• {I['killer']}'s half-drunk wine glass sat untouched upstairs from 23:13 to 23:21 (you heard).")
+    if role == method_clue_holder(s):
+        clues.append(M["clue"])
+    tl.append(herring_alibi(role, s))
     tl = [x for x in tl if x]
     w_role, w_text = coaster_witness(s)
     if role == w_role:
