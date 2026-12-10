@@ -2,6 +2,8 @@
   var TOKEN_KEY = "lockin_player_token";
   var token = localStorage.getItem(TOKEN_KEY) || "";
   var selectedAbility = null;
+  var evidenceCache = [];
+  var evidenceFilter = "all";
 
   function $(id){ return document.getElementById(id); }
   function toast(msg){
@@ -27,6 +29,245 @@
       .split("<").join("&"+"lt;")
       .split(">").join("&"+"gt;")
       .split('"').join("&"+"quot;");
+  }
+
+  function formatInline(raw){
+    var s = esc(raw);
+    s = s.replace(/\b(\d{2}:\d{2}(?:[–-]\d{2}:\d{2})?)\b/g, '<span class="time-chip">$1</span>');
+    s = s.replace(/(#[A-Z0-9]{1,4}\b)/g, '<span class="id-chip">$1</span>');
+    return s;
+  }
+
+  function stripBullet(line){
+    return line.replace(/^[•\-\*]\s*/, "").trim();
+  }
+
+  function parseDossierText(raw){
+    var text = String(raw || "").trim();
+    var out = {
+      roleHeader: "",
+      lockId: "",
+      lockNote: "",
+      oneLine: "",
+      objective: "",
+      knows: [],
+      did: [],
+      secret: [],
+      abilities: [],
+      archivistNote: "",
+      scoring: [],
+      rawFallback: text
+    };
+    if (!text) return out;
+
+    var blocks = text.split(/\n{2,}/);
+    blocks.forEach(function(block){
+      var b = block.trim();
+      if (!b) return;
+
+      if (b.indexOf("*YOUR SECRET ROLE:*") === 0 || b.indexOf("*YOUR PRIVATE SMART-LOCK ID:*") !== -1) {
+        b.split("\n").forEach(function(line){
+          if (line.indexOf("*YOUR SECRET ROLE:*") === 0) {
+            out.roleHeader = line.replace("*YOUR SECRET ROLE:*", "").trim();
+          } else if (line.indexOf("*YOUR PRIVATE SMART-LOCK ID:*") === 0) {
+            var rest = line.replace("*YOUR PRIVATE SMART-LOCK ID:*", "").trim();
+            var m = rest.match(/^([^\s(]+)\s*(?:\*\(([^)]+)\)\*)?/);
+            if (m) {
+              out.lockId = m[1];
+              out.lockNote = m[2] || "Keep private unless you choose to reveal it";
+            } else {
+              out.lockId = rest;
+            }
+          }
+        });
+      } else if (b.indexOf("*IN ONE LINE:*") === 0 || b.indexOf("*WHAT YOU WANT:*") !== -1) {
+        b.split("\n").forEach(function(line){
+          if (line.indexOf("*IN ONE LINE:*") === 0) {
+            out.oneLine = line.replace("*IN ONE LINE:*", "").trim();
+          } else if (line.indexOf("*WHAT YOU WANT:*") === 0) {
+            out.objective = line.replace("*WHAT YOU WANT:*", "").trim();
+          }
+        });
+      } else if (b.indexOf("*WHAT YOU KNOW:*") === 0) {
+        out.knows = b.split("\n").slice(1).map(stripBullet).filter(Boolean);
+      } else if (b.indexOf("*WHAT YOU DID:*") === 0) {
+        out.did = b.split("\n").slice(1).map(stripBullet).filter(Boolean);
+      } else if (b.indexOf("*YOUR SECRET:*") === 0) {
+        out.secret = b.split("\n").slice(1).map(stripBullet).filter(Boolean);
+      } else if (b.indexOf("*YOUR ABILITIES:*") === 0) {
+        out.abilities = b.split("\n").slice(1).map(stripBullet).filter(Boolean);
+      } else if (b.indexOf("*HOW YOU SCORE:*") === 0) {
+        var scoreBody = b.replace("*HOW YOU SCORE:*", "").trim();
+        out.scoring = scoreBody.split("|").map(function(part){
+          var p = part.trim().replace(/\.$/, "");
+          var m = p.match(/^(\+\d+)\s+(.+)$/);
+          return m ? { pts: m[1], desc: m[2] } : { pts: "PTS", desc: p };
+        }).filter(function(x){ return x.desc; });
+      } else if (b.indexOf("the Archivist") !== -1 || b.indexOf("Treat their word") !== -1) {
+        out.archivistNote = b;
+      }
+    });
+
+    return out;
+  }
+
+  function renderDossierCards(d){
+    var src = d && d.dossier ? d.dossier : null;
+    var parsed = src ? {
+      roleHeader: src.is_killer ? "THE KILLER" : ((src.role_name || "") + (src.category ? " (" + src.category + ")" : "")),
+      lockId: src.lockId || src.lock_id || "",
+      lockNote: src.lockNote || src.lock_note || "Keep private unless you choose to reveal it",
+      oneLine: src.oneline || "",
+      objective: src.objective || "",
+      knows: src.knows || [],
+      did: src.did || [],
+      secret: src.secret || [],
+      abilities: src.abilities || [],
+      archivistNote: src.archivistNote || src.archivist_note || "",
+      scoring: (src.scoring || []).map(function(x){ return { pts: x.pts, desc: x.label || x.desc }; }),
+      rawFallback: d.text || ""
+    } : parseDossierText(d.text);
+
+    var isKiller = !!(src ? src.is_killer : /KILLER/i.test(parsed.roleHeader || d.role_name || ""));
+    var catMatch = parsed.roleHeader.match(/\(([^)]+)\)/);
+    var category = isKiller ? "KILLER" : ((src && src.category) || (catMatch ? catMatch[1] : "")).toUpperCase();
+
+    var badge = $("dossierCategoryBadge");
+    if (category) {
+      badge.textContent = category;
+      badge.className = "pill " + (isKiller ? "pill-danger" : "pill-neutral");
+      badge.hidden = false;
+    } else {
+      badge.hidden = true;
+    }
+
+    if (!parsed.objective && !parsed.did.length && !parsed.knows.length) {
+      $("dossierStructured").innerHTML = '<div class="body-block">' + esc(d.text || "") + '</div>';
+      return;
+    }
+
+    var html = [];
+
+    html.push(
+      '<section class="card dossier-hero ' + (isKiller ? 'is-killer' : '') + '">' +
+        (parsed.lockId
+          ? '<div class="lock-strip">' +
+              '<div><div class="eyebrow">PRIVATE SMART-LOCK ID</div><div class="muted small">' + esc(parsed.lockNote) + '</div></div>' +
+              '<div class="lock-id-box">' + esc(parsed.lockId) + '</div>' +
+            '</div>'
+          : '') +
+        (parsed.oneLine ? '<p class="dossier-hook">' + formatInline(parsed.oneLine) + '</p>' : '') +
+        (parsed.objective
+          ? '<div class="objective-box">' +
+              '<div class="eyebrow red">YOUR OBJECTIVE</div>' +
+              '<div class="objective-text">' + formatInline(parsed.objective) + '</div>' +
+            '</div>'
+          : '') +
+      '</section>'
+    );
+
+    if (parsed.secret.length) {
+      html.push(
+        '<section class="card secret-card" id="secretBox" data-revealed="0">' +
+          '<div class="row-between">' +
+            '<div><div class="eyebrow red">YOUR SECRET</div><h2 class="card-title">Personal Liability</h2></div>' +
+            '<button type="button" class="btn ghost small-btn" id="btnToggleSecret">Reveal</button>' +
+          '</div>' +
+          '<div id="secretMask" class="secret-mask">Hidden to prevent table peeking. Tap <strong>Reveal</strong> to view.</div>' +
+          '<ul id="secretContent" class="dossier-list" hidden>' +
+            parsed.secret.map(function(item){ return '<li>' + formatInline(item) + '</li>'; }).join("") +
+          '</ul>' +
+        '</section>'
+      );
+    }
+
+    if (parsed.knows.length) {
+      html.push(
+        '<section class="card">' +
+          '<div class="eyebrow">INTEL &amp; CLUES</div>' +
+          '<h2 class="card-title">What you know</h2>' +
+          '<ul class="dossier-list">' +
+            parsed.knows.map(function(item){ return '<li>' + formatInline(item) + '</li>'; }).join("") +
+          '</ul>' +
+        '</section>'
+      );
+    }
+
+    if (parsed.did.length) {
+      html.push(
+        '<section class="card">' +
+          '<div class="eyebrow">YOUR MOVEMENTS</div>' +
+          '<h2 class="card-title">What you did</h2>' +
+          '<ul class="dossier-timeline">' +
+            parsed.did.map(function(item){ return '<li>' + formatInline(item) + '</li>'; }).join("") +
+          '</ul>' +
+        '</section>'
+      );
+    }
+
+    if (parsed.abilities.length) {
+      html.push(
+        '<section class="card">' +
+          '<div class="row-between">' +
+            '<div><div class="eyebrow">ACTIVE POWERS (FROM DAY 2)</div><h2 class="card-title">Your abilities</h2></div>' +
+            '<button type="button" class="btn ghost small-btn" data-go-dossier="abilities">Open tab</button>' +
+          '</div>' +
+          '<ul class="dossier-list">' +
+            parsed.abilities.map(function(item){ return '<li>' + formatInline(item) + '</li>'; }).join("") +
+          '</ul>' +
+        '</section>'
+      );
+    }
+
+    if (parsed.scoring.length) {
+      html.push(
+        '<section class="card">' +
+          '<div class="eyebrow">ENDGAME</div>' +
+          '<h2 class="card-title">How you score</h2>' +
+          '<div class="score-grid">' +
+            parsed.scoring.map(function(s){
+              return '<div class="score-item"><span class="score-pts">' + esc(s.pts) + '</span><span>' + esc(s.desc) + '</span></div>';
+            }).join("") +
+          '</div>' +
+        '</section>'
+      );
+    }
+
+    if (parsed.archivistNote) {
+      html.push(
+        '<div class="archivist-note">' +
+          '<strong>Archivist Caution:</strong> ' + esc(parsed.archivistNote) +
+        '</div>'
+      );
+    }
+
+    if (d.text) {
+      html.push(
+        '<details class="card raw-sheet-details">' +
+          '<summary class="muted small">View unformatted sheet</summary>' +
+          '<div class="body-block">' + esc(d.text) + '</div>' +
+        '</details>'
+      );
+    }
+
+    $("dossierStructured").innerHTML = html.join("");
+
+    var toggleBtn = $("btnToggleSecret");
+    if (toggleBtn) {
+      toggleBtn.addEventListener("click", function(){
+        var box = $("secretBox");
+        var revealed = box.getAttribute("data-revealed") === "1";
+        box.setAttribute("data-revealed", revealed ? "0" : "1");
+        $("secretMask").hidden = !revealed;
+        $("secretContent").hidden = revealed;
+        toggleBtn.textContent = revealed ? "Reveal" : "Hide";
+      });
+    }
+
+    var abBtn = $("dossierStructured").querySelector("[data-go-dossier]");
+    if (abBtn) {
+      abBtn.addEventListener("click", function(){ tab("abilities"); });
+    }
   }
 
   function showJoin(err){
@@ -125,64 +366,102 @@
   async function loadHome(){
     try {
       var data = await api("/api/public/today");
+      var dayNum = data.current_day || 1;
       var total = data.total_days || 5;
-      $("homeDay").textContent = "Day " + (data.current_day || 1) + " of " + total;
+      $("homeDay").textContent = "Day " + dayNum + " of " + total;
+      $("homeDayBadge").textContent = "DAY " + dayNum + "/" + total;
       $("homeSub").textContent = (data.case_name || "") + (data.date ? " · " + data.date : "");
       var actions = [];
-      actions.push({ title: "Review your private dossier", sub: "Role, secret, and what only you know", tab: "dossier" });
-      actions.push({ title: "Open the evidence board", sub: "Public facts the group shares", tab: "evidence" });
+      actions.push({ tag: "PRIVATE", title: "Review your dossier", sub: "Role, objective, secret & timeline", tab: "dossier" });
+      actions.push({ tag: "SHARED", title: "Evidence board", sub: "Public facts the group shares", tab: "evidence" });
       if ((data.office_hours_left || 0) > 0) {
-        actions.push({ title: "Ask the Archivist", sub: data.office_hours_left + " question(s) left today", tab: "ask" });
+        actions.push({ tag: "INTEL", title: "Ask the Archivist", sub: data.office_hours_left + " question(s) left today", tab: "ask" });
       }
-      actions.push({ title: "Role abilities", sub: "Preview or spend a power", tab: "abilities" });
-      actions.push({ title: "Group moments", sub: data.moments_hint || "Day 3 suspects · Day 4 challenge", tab: "moments" });
+      actions.push({ tag: "POWER", title: "Role abilities", sub: "Preview or spend a power", tab: "abilities" });
+      actions.push({ tag: "VOTE", title: "Group moments", sub: data.moments_hint || "Day 3 suspects · Day 4 challenge", tab: "moments" });
       $("homeActions").innerHTML = actions.map(function(a){
-        return '<div class="card action"><div><strong>'+esc(a.title)+'</strong><div class="muted small">'+esc(a.sub)+'</div></div>'+
-          '<button class="btn" data-go="'+a.tab+'">Open</button></div>';
+        return '<div class="card action" data-go="'+a.tab+'">' +
+          '<div><span class="pill pill-neutral" style="margin-bottom:.3rem">'+esc(a.tag)+'</span>' +
+          '<div><strong>'+esc(a.title)+'</strong></div><div class="muted small">'+esc(a.sub)+'</div></div>' +
+          '<span class="action-arrow">→</span></div>';
       }).join("");
       $("homeFeed").innerHTML = (data.public_items || []).map(function(i){
-        return '<article class="feed-card"><div class="meta">'+esc(i.time||"")+'</div><h3>'+esc(i.title)+'</h3><p>'+esc(i.preview||"")+'</p></article>';
-      }).join("") || '<p class="muted">No public updates for this day yet.</p>';
+        return '<article class="feed-card">' +
+          '<div class="row-between"><span class="pill pill-neutral">DISPATCH</span><span class="meta">'+esc(i.time||"")+'</span></div>' +
+          '<h3>'+esc(i.title)+'</h3><p>'+formatInline(i.preview||"")+'</p></article>';
+      }).join("") || '<div class="card muted">No public updates for this day yet.</div>';
     } catch (e) {
-      $("homeFeed").innerHTML = '<p class="error">'+esc(e.message)+'</p>';
+      $("homeFeed").innerHTML = '<div class="card error">'+esc(e.message)+'</div>';
     }
   }
 
   async function loadDossier(){
-    $("dossierBody").textContent = "Loading…";
+    $("dossierStructured").innerHTML = '<div class="card muted">Loading file…</div>';
     try {
       var d = await api("/api/me/dossier");
       $("dossierTitle").textContent = d.role_name || "Your dossier";
       $("dossierRole").textContent = d.name || "";
-      $("dossierBody").textContent = d.text || "";
+      renderDossierCards(d);
     } catch (e) {
-      $("dossierBody").textContent = e.message;
+      $("dossierStructured").innerHTML = '<div class="card error">' + esc(e.message) + '</div>';
     }
   }
 
+  function renderFilteredEvidence(){
+    var filtered = evidenceCache.filter(function(e){
+      if (evidenceFilter === "all") return true;
+      return String(e.reliability || "").toLowerCase() === evidenceFilter;
+    });
+    $("evidenceCountBadge").textContent = filtered.length + (filtered.length === 1 ? " ITEM" : " ITEMS");
+    if (!filtered.length) {
+      $("evidenceList").innerHTML = '<div class="card muted">No evidence matches this filter yet. Check back as the case develops.</div>';
+      return;
+    }
+    $("evidenceList").innerHTML = filtered.map(function(e){
+      var rel = String(e.reliability || "").toLowerCase();
+      var relPill = rel
+        ? '<span class="pill ' + (rel === "solid" ? "pill-accent" : "pill-neutral") + '">' + esc(e.reliability) + '</span>'
+        : '';
+      return '<article class="card evidence-card">' +
+        '<div class="ev-header">' +
+          '<div class="evidence-title"><span class="ev-no">E'+esc(e.no)+'</span> '+esc(e.title)+'</div>' +
+          '<div style="display:flex;gap:.35rem;flex-shrink:0"><span class="pill pill-neutral">DAY '+esc(e.day)+'</span>'+relPill+'</div>' +
+        '</div>' +
+        '<p class="evidence-body">'+formatInline(e.text||"")+'</p>' +
+      '</article>';
+    }).join("");
+  }
+
   async function loadEvidence(){
-    $("evidenceList").innerHTML = '<p class="muted">Loading…</p>';
+    $("evidenceList").innerHTML = '<div class="card muted">Loading…</div>';
     try {
-      var list = await api("/api/public/evidence");
-      $("evidenceList").innerHTML = list.map(function(e){
-        return '<details class="card"><summary><strong>E'+e.no+' · '+esc(e.title)+'</strong> <span class="muted small">'+(e.reliability?esc(e.reliability)+' · ':'')+'Day '+e.day+'</span></summary>'+
-          '<p style="margin:.6rem 0 0;line-height:1.45">'+esc(e.text||"")+'</p></details>';
-      }).join("") || '<p class="muted">No evidence has been released for today yet. Check back as the case develops.</p>';
+      evidenceCache = await api("/api/public/evidence");
+      renderFilteredEvidence();
     } catch (e) {
-      $("evidenceList").innerHTML = '<p class="error">'+esc(e.message)+'</p>';
+      $("evidenceCountBadge").textContent = "0 ITEMS";
+      $("evidenceList").innerHTML = '<div class="card error">'+esc(e.message)+'</div>';
     }
   }
 
   async function loadAsk(){
     try {
       var s = await api("/api/me/office-hours");
-      $("askLeft").textContent = s.remaining + " of " + s.max + " questions left today";
+      var rem = s.remaining || 0;
+      var max = s.max || 0;
+      $("askLeft").textContent = rem + " of " + max + " questions left today";
+      $("askQuotaBadge").textContent = rem + "/" + max + " LEFT";
+      $("askQuotaBadge").className = "pill " + (rem > 0 ? "pill-accent" : "pill-neutral");
       $("askHistory").innerHTML = (s.history || []).slice().reverse().map(function(h){
-        return '<div class="card"><div class="meta">'+esc(h.at||"")+' · '+esc(h.status||"")+'</div><p>'+esc(h.question||"")+'</p>'+
-          (h.answer ? '<p class="muted">'+esc(h.answer)+'</p>' : '') + '</div>';
-      }).join("") || '<p class="muted">No questions yet.</p>';
+        var st = String(h.status || "logged");
+        return '<div class="card">' +
+          '<div class="row-between"><span class="meta">'+esc(h.at||"")+'</span><span class="pill pill-neutral">'+esc(st)+'</span></div>' +
+          '<p style="margin:.45rem 0 0;font-weight:500">'+esc(h.question||"")+'</p>' +
+          (h.answer ? '<div class="answer-box"><div class="eyebrow" style="margin-bottom:.2rem">ARCHIVIST REPLY</div>'+formatInline(h.answer)+'</div>' : '') +
+        '</div>';
+      }).join("") || '<div class="card muted">No questions yet.</div>';
     } catch (e) {
       $("askLeft").textContent = e.message;
+      $("askQuotaBadge").textContent = "—";
     }
   }
 
@@ -203,18 +482,29 @@
   }
 
   async function loadAbilities(){
-    $("abilityList").innerHTML = '<p class="muted">Loading…</p>';
+    $("abilityList").innerHTML = '<div class="card muted">Loading…</div>';
     $("abilityRunner").hidden = true;
     selectedAbility = null;
     try {
       var r = await api("/api/me/abilities");
-      $("abilityList").innerHTML = (r.abilities || []).map(function(a){
-        return '<div class="ability-row"><div><b>'+esc(a.name)+'</b><small>'+esc(a.blurb||"")+'</small>'+
-          '<small>'+(a.used ? "Already used" : ("Limit: " + a.limit))+'</small></div>'+
-          '<button class="btn secondary" data-ability="'+esc(a.key)+'" data-name="'+esc(a.name)+'" data-blurb="'+esc(a.blurb||"")+'" '+(a.used?"disabled":"")+'>Select</button></div>';
-      }).join("") || '<p class="muted">This role has no active abilities — your edge is private knowledge.</p>';
+      var list = r.abilities || [];
+      var avail = list.filter(function(a){ return !a.used; }).length;
+      $("abilityCountBadge").textContent = avail + " OF " + list.length + " READY";
+      $("abilityList").innerHTML = list.map(function(a){
+        return '<div class="ability-row '+(a.used?'is-used':'')+'">' +
+          '<div>' +
+            '<div class="row-between" style="justify-content:flex-start;gap:.45rem;flex-wrap:wrap">' +
+              '<b>'+esc(a.name)+'</b>' +
+              '<span class="pill '+(a.used?'pill-neutral':'pill-accent')+'">'+(a.used ? "Used" : ("Limit: " + a.limit))+'</span>' +
+            '</div>' +
+            '<small>'+esc(a.blurb||"")+'</small>' +
+          '</div>' +
+          '<button class="btn secondary small-btn" data-ability="'+esc(a.key)+'" data-name="'+esc(a.name)+'" data-blurb="'+esc(a.blurb||"")+'" '+(a.used?"disabled":"")+'>Select</button>' +
+        '</div>';
+      }).join("") || '<div class="card muted">This role has no active abilities — your edge is private knowledge.</div>';
     } catch (e) {
-      $("abilityList").innerHTML = '<p class="error">'+esc(e.message)+'</p>';
+      $("abilityCountBadge").textContent = "0 POWERS";
+      $("abilityList").innerHTML = '<div class="card error">'+esc(e.message)+'</div>';
     }
   }
 
@@ -224,7 +514,9 @@
     $("abilityBlurb").textContent = btn.getAttribute("data-blurb");
     $("abilityArg").value = "";
     $("abilityResult").hidden = true;
+    $("abilityResult").innerHTML = "";
     $("abilityRunner").hidden = false;
+    $("abilityRunner").scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
 
   async function runAbility(preview){
@@ -234,16 +526,27 @@
         method: "POST",
         body: JSON.stringify({ key: selectedAbility, arg: $("abilityArg").value || null, preview: preview })
       });
-      var lines = [];
-      if (r.reply) lines.push("FOR YOU\n" + r.reply);
-      if (r.public) lines.push("PUBLIC (if GM posts)\n" + r.public);
-      (r.tips || []).forEach(function(t){ lines.push("TIP TO " + t.name + "\n" + t.message); });
-      $("abilityResult").textContent = (preview ? "PREVIEW — not spent\n\n" : "USED\n\n") + lines.join("\n\n");
+      var blocks = [];
+      if (r.reply) {
+        blocks.push('<div class="result-block"><div class="eyebrow red">FOR YOU</div><div class="result-body">' + formatInline(r.reply) + '</div></div>');
+      }
+      if (r.public) {
+        blocks.push('<div class="result-block"><div class="eyebrow">PUBLIC (IF GM POSTS)</div><div class="result-body">' + formatInline(r.public) + '</div></div>');
+      }
+      (r.tips || []).forEach(function(t){
+        blocks.push('<div class="result-block"><div class="eyebrow">TIP TO ' + esc(t.name) + '</div><div class="result-body">' + formatInline(t.message) + '</div></div>');
+      });
+      var headerPill = preview
+        ? '<span class="pill pill-accent">PREVIEW · NOT SPENT</span>'
+        : '<span class="pill pill-danger">SPENT &amp; RECORDED</span>';
+      $("abilityResult").innerHTML =
+        '<div class="row-between" style="margin-bottom:.45rem"><span class="eyebrow">OUTCOME</span>' + headerPill + '</div>' +
+        (blocks.join("") || '<div class="muted small">No additional output returned.</div>');
       $("abilityResult").hidden = false;
       if (!preview) loadAbilities();
       toast(preview ? "Preview ready" : "Ability used");
     } catch (e) {
-      $("abilityResult").textContent = e.message;
+      $("abilityResult").innerHTML = '<div class="error" style="margin-top:0">' + esc(e.message) + '</div>';
       $("abilityResult").hidden = false;
     }
   }
@@ -297,6 +600,15 @@
       var b = e.target.closest("[data-go]");
       if (b) tab(b.getAttribute("data-go"));
     });
+    document.querySelectorAll("[data-ev-filter]").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        evidenceFilter = btn.getAttribute("data-ev-filter") || "all";
+        document.querySelectorAll("[data-ev-filter]").forEach(function(x){
+          x.classList.toggle("active", x === btn);
+        });
+        renderFilteredEvidence();
+      });
+    });
     $("btnSuspects").addEventListener("click", submitSuspects);
     $("btnChallenge").addEventListener("click", submitChallenge);
     $("btnAsk").addEventListener("click", sendAsk);
@@ -316,7 +628,7 @@
     }
     if (token) {
       try { await bootApp(); return; }
-      catch (e) { logout(); }
+      catch (e) { logout(); return; }
     }
     showJoin();
     if (filled) {
