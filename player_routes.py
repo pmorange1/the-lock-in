@@ -32,6 +32,15 @@ class PlayerAbilityRequest(BaseModel):
     preview: bool = True
 
 
+class FinalVoteRequest(BaseModel):
+    vote: str = ""
+    exposed: list[str] = []
+    mentions_bonus: bool = False
+    rumour_influenced: bool = False
+    treated_plant_as_real: bool = False
+    lookout_path: Optional[str] = None
+
+
 def register_player_routes(app, load_json, require_scenario):
     def require_player(authorization: Optional[str] = None) -> dict:
         if not authorization:
@@ -51,7 +60,8 @@ def register_player_routes(app, load_json, require_scenario):
         except ValueError as e:
             raise HTTPException(400, str(e))
 
-    def _handle_magic(token: str):
+    @app.post("/api/auth/magic")
+    def auth_magic(token: str = Query(...)):
         try:
             from player_access import parse_token, issue_token
             p = parse_token(token)
@@ -68,14 +78,6 @@ def register_player_routes(app, load_json, require_scenario):
             }
         except ValueError as e:
             raise HTTPException(400, str(e))
-
-    @app.get("/api/auth/magic")
-    def auth_magic_get(token: str = Query(...)):
-        return _handle_magic(token)
-
-    @app.post("/api/auth/magic")
-    def auth_magic_post(token: str = Query(...)):
-        return _handle_magic(token)
 
     @app.get("/api/gm/player-invites")
     def player_invites():
@@ -119,15 +121,14 @@ def register_player_routes(app, load_json, require_scenario):
         if p["is_archivist"]:
             raise HTTPException(400, "Archivists use the GM Companion master file, not a player dossier.")
         s = require_scenario()
-        role_key = p["role_key"]
-        from abilities import ability_lines
         from dossiers import SCORE_KILLER, SCORE_LINE, render_dossier, role_parts, secret_text
-        from roles import CATEGORY, ROLE
+        from roles import ROLE
+        from abilities import ability_lines
         from skin import sk
 
+        role_key = p["role_key"]
         role_meta = ROLE.get(role_key, {})
-        tl, secret_bullets, clue_bullets = role_parts(role_key, s)
-        raw_secret = secret_text(role_key, s)
+        oneline, secret_bullets, did_bullets, knows_bullets = role_parts(role_key, s)
         ab_lines = ability_lines(role_key)
 
         def clean_bullets(items):
@@ -136,46 +137,36 @@ def register_player_routes(app, load_json, require_scenario):
         score_raw = (SCORE_KILLER if role_key == "killer" else SCORE_LINE).replace("*HOW YOU SCORE:*", "").strip()
         scoring = []
         for chunk in score_raw.split("|"):
-            item = chunk.strip().rstrip(".")
-            if not item:
+            bit = chunk.strip()
+            if not bit:
                 continue
-            parts = item.split(" ", 1)
-            if len(parts) == 2 and parts[0].startswith(("+", "-")):
-                scoring.append({"pts": parts[0], "label": parts[1].strip()})
+            if " — " in bit:
+                pts, desc = bit.split(" — ", 1)
             else:
-                scoring.append({"pts": "PTS", "label": item})
+                pts, desc = "", bit
+            scoring.append({"pts": pts.strip(), "desc": sk(desc.strip(), s)})
 
-        arch_name = (s.get("archivist") or {}).get("name") or "The Archivist"
+        raw_secret = secret_text(role_key, s)
         arch_note = sk(
-            f"{arch_name} (the Archivist) holds the full file but may be loyal, corrupt, chaotic, "
-            "self-interested or vengeful. Treat their word as testimony, not evidence.",
+            "Do not show this file to anyone. Your private knowledge is not public evidence.",
             s,
         )
-
-        is_killer = role_key == "killer"
-        structured = {
-            "role_key": role_key,
-            "role_name": "The Killer" if is_killer else role_meta.get("name", role_key),
-            "category": "killer" if is_killer else CATEGORY.get(role_key, ""),
-            "is_killer": is_killer,
-            "lock_id": sk((s.get("ids") or {}).get(role_key, ""), s),
-            "lock_note": "Keep private unless you choose to reveal it",
-            "oneline": sk(role_meta.get("oneline", ""), s),
-            "objective": sk(role_meta.get("objective", ""), s),
-            "knows": clean_bullets(clue_bullets) or ["Nothing beyond what you saw."],
-            "did": clean_bullets(tl),
-            "secret": [sk(raw_secret, s)] if raw_secret else clean_bullets(secret_bullets),
-            "abilities": [sk(x.lstrip("•").strip(), s) for x in ab_lines],
-            "archivist_note": arch_note,
-            "scoring": scoring,
-        }
 
         return {
             "name": p["name"],
             "role_key": role_key,
             "role_name": role_meta.get("name", role_key),
+            "category": role_meta.get("category"),
+            "lock_id": sk((s.get("ids") or {}).get(role_key, ""), s),
             "text": render_dossier(role_key, s),
-            "dossier": structured,
+            "oneline": sk(role_meta.get("oneline", ""), s),
+            "objective": sk(role_meta.get("objective", ""), s),
+            "knows": clean_bullets(knows_bullets),
+            "did": clean_bullets(did_bullets),
+            "secret": [sk(raw_secret, s)] if raw_secret else clean_bullets(secret_bullets),
+            "abilities": [sk(x.lstrip("•").strip(), s) for x in ab_lines],
+            "scoring": scoring,
+            "archivist_note": arch_note,
         }
 
     @app.get("/api/public/evidence")
@@ -185,26 +176,24 @@ def register_player_routes(app, load_json, require_scenario):
         s = require_scenario()
         sched = load_json("master_schedule.json") or []
         from game_day import day_info
+        from skin import sk
         day = day_info(sched)["current_day"]
-        # Map internal reliability to player-safe labels (never planted / red herring).
         safe_rel = {
             "reliable": "solid",
             "ambiguous": "unclear",
         }
-        from skin import sk   # fills case words and puts times on this game's clock
         out = []
         for e in s.get("evidence", []):
             eday = int(e.get("day") or 99)
             if eday > day:
-                continue  # not released yet
+                continue
             rel = (e.get("reliability") or "").lower().strip()
             out.append({
                 "no": e.get("no"),
                 "day": eday,
                 "title": sk(e.get("title") or "", s),
-                "reliability": safe_rel.get(rel),  # None if GM-only class
+                "reliability": safe_rel.get(rel),
                 "text": sk(e.get("text", ""), s),
-                # truth intentionally omitted
             })
         out.sort(key=lambda x: (x.get("day") or 0, x.get("no") or 0))
         return out
@@ -245,7 +234,7 @@ def register_player_routes(app, load_json, require_scenario):
             "public_items": public[:12],
             "office_hours_left": 0 if p["is_archivist"] else left,
             "office_hours_max": OHQ,
-            "moments_hint": "Day 3: top two suspects · Day 4: evidence challenge" if day in (3, 4) else None,
+            "moments_hint": "Day 3: top two suspects · Day 4: evidence challenge · Day 5: final vote" if day >= 3 else None,
         }
 
     @app.post("/api/me/suspects")
@@ -338,5 +327,36 @@ def register_player_routes(app, load_json, require_scenario):
                 "public": result.get("public"),
                 "tips": [{"name": n, "message": m} for n, _ph, m in result.get("tips", [])],
             }
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+
+    @app.get("/api/me/final-vote")
+    def me_final_vote_status(authorization: Optional[str] = Header(default=None)):
+        p = require_player(authorization)
+        if p["is_archivist"]:
+            raise HTTPException(400, "The Archivist does not submit a Day 5 vote.")
+        from score import player_final_status
+        try:
+            return player_final_status(require_scenario(), p["name"])
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+
+    @app.post("/api/me/final-vote")
+    def me_final_vote(body: FinalVoteRequest, authorization: Optional[str] = Header(default=None)):
+        p = require_player(authorization)
+        if p["is_archivist"]:
+            raise HTTPException(400, "The Archivist does not submit a Day 5 vote.")
+        from score import submit_player_final
+        try:
+            return submit_player_final(
+                require_scenario(),
+                p["name"],
+                vote=body.vote,
+                exposed=body.exposed or [],
+                mentions_bonus=body.mentions_bonus,
+                rumour_influenced=body.rumour_influenced,
+                treated_plant_as_real=body.treated_plant_as_real,
+                lookout_path=body.lookout_path,
+            )
         except ValueError as e:
             raise HTTPException(400, str(e))
