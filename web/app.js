@@ -8,12 +8,27 @@ function toast(msg){var n=$("notice");n.textContent=msg;n.hidden=false;clearTime
 async function api(path,opts){var r=await fetch(path,Object.assign({headers:{"Content-Type":"application/json"}},opts||{}));var j;try{j=await r.json();}catch(e){j={detail:"Server returned an unreadable response"};}if(!r.ok)throw new Error(j.detail||j.message||("Request failed ("+r.status+")"));return j;}
 function players(){return (DATA&&DATA.players)||[];}
 function playerOptions(){return players().map(function(p){return '<option value="'+esc(p.name)+'">'+esc(p.name)+(p.is_archivist?' · Archivist':'')+'</option>';}).join("");}
-function setPlayerSelects(){["dossierPlayer","spPlayer","chPlayer","abilityPlayer"].forEach(function(id){$(id).innerHTML=playerOptions();});["spA","spB"].forEach(function(id){$(id).innerHTML='<option value="">Choose a suspect…</option>'+players().map(function(p){return '<option value="'+esc(p.name)+'">'+esc(p.name)+'</option>';}).join("");});}
-function view(name){document.querySelectorAll("main section[id^=view-]").forEach(function(s){s.hidden=s.id!=="view-"+name;});document.querySelectorAll(".nav-item").forEach(function(b){b.classList.toggle("active",b.dataset.view===name);});closeDrawer();if(name==="cast")renderCast();if(name==="evidence")renderEvidence();if(name==="settings")renderSettings();if(name==="journey")renderJourney();if(name==="soft")refreshPressure();if(name==="inbox")loadInbox();if(name==="newcase")loadCases();}
+function setPlayerSelects(){["dossierPlayer","spPlayer","chPlayer","abilityPlayer"].forEach(function(id){if($(id))$(id).innerHTML=playerOptions();});["spA","spB"].forEach(function(id){if($(id))$(id).innerHTML='<option value="">Choose a suspect…</option>'+players().map(function(p){return '<option value="'+esc(p.name)+'">'+esc(p.name)+'</option>';}).join("");});}
+function view(name){document.querySelectorAll("main section[id^=view-]").forEach(function(s){s.hidden=s.id!=="view-"+name;});document.querySelectorAll(".nav-item").forEach(function(b){b.classList.toggle("active",b.dataset.view===name);});closeDrawer();if(name==="cast")renderCast();if(name==="evidence")renderEvidence();if(name==="settings")renderSettings();if(name==="journey")renderJourney();if(name==="soft")refreshPressure();if(name==="inbox")loadInbox();if(name==="newcase")loadCases();if(name==="blast")loadBlast();}
 function openDrawer(){$("drawer").classList.add("show");$("backdrop").classList.add("show");}
 function closeDrawer(){$("drawer").classList.remove("show");$("backdrop").classList.remove("show");}
 function itemsForDay(d){var date=(DATA.dates||[])[d-1];return (DATA.items||[]).filter(function(x){return x.date===date;}).sort(function(a,b){return (a.time||"").localeCompare(b.time||"");});}
-function itemCard(i){var done=!!(sent[i.id]||i.sent);return '<article class="message-card"><div class="meta"><span>'+(i.target_type==="group"?"GROUP":"DM · "+esc(i.recipient||""))+'</span><span>'+esc(i.time||"")+'</span></div><h3 data-open="'+esc(i.id)+'">'+esc(i.title||"Scheduled message")+'</h3><p>'+esc((i.body||"").replace(/[*_]/g,"").slice(0,190))+'</p><div class="button-row"><button class="btn secondary" data-copy="'+esc(i.id)+'">Copy</button><button class="btn secondary" data-wa="'+esc(i.id)+'">WhatsApp</button><button class="btn '+(done?'secondary':'')+'" data-sent="'+esc(i.id)+'">'+(done?'Marked sent':'Mark sent')+'</button></div></article>';}
+function itemCard(i){
+  var done=!!(sent[i.id]||i.sent);
+  var isDm=(i.target_type||"")!=="group";
+  var who=isDm?("DM → "+esc(i.recipient||"unknown player")):"GROUP";
+  var phoneHint=isDm&&i.phone?('<span class="muted small"> · '+esc(i.phone)+'</span>'):'';
+  return '<article class="message-card'+(isDm?' is-dm':'')+'">'+
+    '<div class="meta"><span>'+who+'</span><span>'+esc(i.time||"")+'</span></div>'+
+    '<h3 data-open="'+esc(i.id)+'">'+esc(i.title||"Scheduled message")+'</h3>'+
+    '<p>'+esc((i.body||"").replace(/[*_]/g,"").slice(0,190))+'</p>'+
+    (isDm?'<p class="muted small">Send only to <b>'+esc(i.recipient||"")+'</b>'+phoneHint+'</p>':'')+
+    '<div class="button-row">'+
+    '<button class="btn secondary" data-copy="'+esc(i.id)+'">Copy</button>'+
+    '<button class="btn secondary" data-wa="'+esc(i.id)+'">WhatsApp'+(isDm?' to player':'')+'</button>'+
+    '<button class="btn '+(done?'secondary':'')+'" data-sent="'+esc(i.id)+'">'+(done?'Marked sent':'Mark sent')+'</button>'+
+    '</div></article>';
+}
 function renderToday(){if(!DATA)return;var max=(DATA.dates||[]).length;currentDay=Math.max(1,Math.min(currentDay,max||1));$("dayTitle").textContent="Day "+currentDay+" of 5";$("caseSub").textContent=DATA.case_name||"";$("bannerTitle").textContent=DATA.case_name||"No active case";$("bannerMeta").textContent=(DATA.total||"?")+" players · "+(DATA.archivist_variant||"Archivist agenda");$("dateLabel").textContent=(DATA.dates||[])[currentDay-1]||"";$("sideMeta").textContent=(DATA.case_id||"No case")+" · "+(DATA.archivist_name||"Archivist");$("motiveLine").textContent=DATA.motive_short?"Motive: "+DATA.motive_short:"";
 $("dayPills").innerHTML=[1,2,3,4,5].map(function(n){return '<button class="day-pill '+(n===currentDay?'active':'')+'" data-day="'+n+'" '+(n>max?'disabled':'')+'>DAY '+n+'</button>';}).join("");
 var all=itemsForDay(currentDay),due=all.filter(function(i){return !(sent[i.id]||i.sent);}),done=all.filter(function(i){return sent[i.id]||i.sent;});$("dueCount").textContent=due.length;$("dueList").innerHTML=due.length?due.map(itemCard).join(""):'<p class="empty">Nothing due for this day.</p>';$("sentSummary").textContent="Sent today ("+done.length+")";$("sentList").innerHTML=done.map(itemCard).join("")||'<p class="muted small">No messages marked sent.</p>';
@@ -24,8 +39,8 @@ function renderEvidence(){$("evidenceList").innerHTML=((DATA&&DATA.evidence)||[]
 async function loadInbox(){
   try{
     var oh=await api("/api/gm/office-hours");
-    $("ohQuota").textContent=(oh.players||[]).map(function(p){return p.name+": "+p.remaining+" left";}).join(" · ")||"No cast yet.";
-    $("ohList").innerHTML=(oh.questions||[]).map(function(q){
+    if($("ohQuota"))$("ohQuota").textContent=(oh.players||[]).map(function(p){return p.name+": "+p.remaining+" left";}).join(" · ")||"No cast yet.";
+    if($("ohList"))$("ohList").innerHTML=(oh.questions||[]).map(function(q){
       var pending=q.status!=="answered";
       return '<article class="message-card" style="margin-bottom:.6rem">'
         +'<div class="meta"><span>'+esc(q.player||"")+'</span><span>'+esc((q.at||"").replace("T"," ").replace("Z",""))+' · '+esc(q.status||"")+'</span></div>'
@@ -35,20 +50,19 @@ async function loadInbox(){
           +'<button class="btn" data-oh-send="'+q.id+'">Send answer</button>':'')
         +'</article>';
     }).join("")||'<p class="empty">No questions yet from the player app.</p>';
-  }catch(e){$("ohList").innerHTML='<p class="error">'+esc(e.message)+'</p>';}
+  }catch(e){if($("ohList"))$("ohList").innerHTML='<p class="error">'+esc(e.message)+'</p>';}
   try{
     var al=await api("/api/gm/ability-log");
-    $("abilityLogList").innerHTML=(al.uses||[]).map(function(u){
+    if($("abilityLogList"))$("abilityLogList").innerHTML=(al.uses||[]).map(function(u){
       return '<article class="message-card" style="margin-bottom:.6rem">'
         +'<div class="meta"><span>'+esc(u.player||"")+' · '+esc(u.name||u.key||"")+'</span><span>'+esc(u.date||"")+'</span></div>'
         +(u.arg?'<p class="muted small">Arg: '+esc(u.arg)+'</p>':'')
         +(u.reply?'<p><b>To player:</b> '+esc(u.reply)+'</p>':'')
         +(u.public?'<p><b>Public:</b> '+esc(u.public)+'</p>':'')
         +(u.gm_note?'<p class="truth"><b>GM note:</b> '+esc(u.gm_note)+'</p>':'')
-        +((u.tips||[]).map(function(t){return '<p class="muted small">Tip → '+esc(t.name)+': '+esc(t.message)+'</p>';}).join(""))
         +'</article>';
     }).join("")||'<p class="empty">No spent abilities yet.</p>';
-  }catch(e){$("abilityLogList").innerHTML='<p class="error">'+esc(e.message)+'</p>';}
+  }catch(e){if($("abilityLogList"))$("abilityLogList").innerHTML='<p class="error">'+esc(e.message)+'</p>';}
 }
 async function sendOhAnswer(id){
   var ta=document.querySelector('textarea[data-oh-answer="'+id+'"]');
@@ -78,76 +92,115 @@ async function loadRoster(){
       }).join("");
     }
     var nc=$("rosterListNc");
-    if(nc){
-      nc.textContent="Roster ("+r.count+"): "+(r.players||[]).map(function(p){return p.name;}).join(", ")+" · Archivist: "+r.archivist_name;
-    }
-    if($("rosterStatus")) $("rosterStatus").textContent=r.count+" players (need 5–8)";
+    if(nc) nc.textContent=(r.players||[]).map(function(p){return p.name;}).join(", ")||"No roster yet";
   }catch(e){if($("rosterStatus"))$("rosterStatus").textContent=e.message;}
 }
-async function rosterAdd(){
-  var name=($("rosterNewName")&&$("rosterNewName").value||"").trim();
-  if(!name)return;
+async function loadInvites(){
   try{
-    await api("/api/roster/players",{method:"POST",body:JSON.stringify({name:name})});
-    $("rosterNewName").value="";
-    toast("Added "+name);
-    loadRoster();
-  }catch(e){if($("rosterStatus"))$("rosterStatus").textContent=e.message;toast(e.message);}
+    var inv=await api("/api/gm/player-invites");
+    if($("inviteCase"))$("inviteCase").textContent="Case code: "+(inv.case_code||"—");
+    if($("playerInvites")){
+      $("playerInvites").innerHTML=(inv.players||[]).map(function(p){
+        var link=p.magic_link||p.link||"";
+        return '<div class="panel" style="margin:.4rem 0;padding:.65rem"><b>'+esc(p.name||"")+'</b>'
+          +'<div class="muted small" style="word-break:break-all;margin:.35rem 0">'+esc(link)+'</div>'
+          +'<button class="btn secondary" data-copy-link="'+esc(link)+'">Copy link</button></div>';
+      }).join("")||'<p class="empty">No invites yet.</p>';
+    }
+  }catch(e){if($("playerInvites"))$("playerInvites").innerHTML='<p class="error">'+esc(e.message)+'</p>';}
 }
-async function rosterRemove(name){
-  try{
-    await api("/api/roster/players/"+encodeURIComponent(name),{method:"DELETE"});
-    toast("Removed "+name);
-    loadRoster();
-  }catch(e){toast(e.message);}
-}
-async function rosterSetArch(){
-  var name=$("rosterArchivist").value;
-  try{
-    await api("/api/roster",{method:"PUT",body:JSON.stringify({archivist_name:name})});
-    toast("Archivist set to "+name);
-    loadRoster();
-  }catch(e){toast(e.message);}
-}
-async function loadInvites(){try{var r=await api("/api/gm/player-invites");$("inviteCase").textContent="Case code: "+(r.case_code||"—")+" · "+(r.case_name||"");var origin=location.origin;$("playerInvites").innerHTML=(r.players||[]).map(function(p){var link=origin+(p.magic_path||("/player?token="));return '<div class="panel" style="margin:.5rem 0;padding:.75rem"><b>'+esc(p.name)+(p.is_archivist?' · Archivist':'')+'</b><div class="muted small">PIN '+esc(p.pin)+'</div><div class="button-row" style="margin-top:.4rem"><button class="btn" data-copy-link="'+esc(link)+'">Copy invite link</button><button class="btn secondary" data-copy-invite="'+esc(p.pin)+'">Copy PIN</button></div></div>';}).join("")||'<p class="muted">Generate a case to create magic links.</p>';}catch(e){if($("inviteCase"))$("inviteCase").textContent=e.message;if($("playerInvites"))$("playerInvites").innerHTML="";}}
-function renderSettings(){loadRoster();loadInvites();var rows=[["Case",DATA&&DATA.case_name],["Case pack ID",DATA&&DATA.case_id],["Players",DATA&&DATA.total],["Voters",DATA&&DATA.voters],["Majority required",DATA&&DATA.majority],["Archivist",DATA&&DATA.archivist_name],["Agenda",DATA&&DATA.archivist_variant],["Motive",DATA&&DATA.motive_short],["Scheduled messages",DATA&&(DATA.items||[]).length]];$("settingsGrid").innerHTML=rows.map(function(r){return '<div><small>'+esc(r[0])+'</small><b>'+esc(r[1]==null?"—":r[1])+'</b></div>';}).join("");}
+function renderSettings(){loadRoster();loadInvites();var rows=[["Case",DATA&&DATA.case_name],["Case pack ID",DATA&&DATA.case_id],["Players",DATA&&DATA.total],["Voters",DATA&&DATA.voters],["Majority required",DATA&&DATA.majority],["Archivist",DATA&&DATA.archivist_name],["Agenda",DATA&&DATA.archivist_variant],["Motive",DATA&&DATA.motive_short],["Scheduled messages",DATA&&(DATA.items||[]).length]];if($("settingsGrid"))$("settingsGrid").innerHTML=rows.map(function(r){return '<div><small>'+esc(r[0])+'</small><b>'+esc(r[1]==null?"—":r[1])+'</b></div>';}).join("");}
 function findItem(id){return (DATA.items||[]).find(function(i){return i.id===id;});}
-function openMessage(id){var i=findItem(id);if(!i)return;$("msgModalTitle").textContent=i.title||"Message";$("msgModalBody").textContent=i.body||"";window.currentMessage=i.body||"";$("msgModal").hidden=false;}
+function openMessage(id){var i=findItem(id);if(!i)return;$("msgModalTitle").textContent=i.title||"Message";$("msgModalBody").textContent=i.body||"";$("msgModal").hidden=false;}
 function openMaster(){if(!DATA)return toast("Start a case first.");$("masterBody").textContent=DATA.master_file||"Master file unavailable.";$("masterModal").hidden=false;closeDrawer();}
-function closeModal(which){$(which==="master"?"masterModal":"msgModal").hidden=true;}
-function wa(text){window.open("https://wa.me/?text="+encodeURIComponent(text||""),"_blank","noopener");}
 async function copy(text){try{await navigator.clipboard.writeText(text||"");toast("Copied to clipboard.");}catch(e){toast("Clipboard access was blocked by the browser.");}}
-function handleItems(e){var t=e.target.closest("[data-open],[data-copy],[data-wa],[data-sent]");if(!t)return;var id=t.dataset.open||t.dataset.copy||t.dataset.wa||t.dataset.sent;var i=findItem(id);if(t.dataset.open!==undefined){openMessage(id);return;}if(t.dataset.copy!==undefined){copy(i&&i.body);return;}if(t.dataset.wa!==undefined){wa(i&&i.body);return;}if(t.dataset.sent!==undefined){sent[id]=1;try{localStorage.setItem("lockin_sent",JSON.stringify(Object.keys(sent)));}catch(x){}renderToday();if(!$("view-journey").hidden)renderJourney();toast("Marked as sent on this device.");}}
-async function loadCases(){loadRoster();try{cases=await api("/api/cases");$("caseSelect").innerHTML=cases.map(function(c){return '<option value="'+esc(c.id)+'">'+esc(c.name||c.id)+'</option>';}).join("");updateCaseBlurb();}catch(e){$("caseBlurb").textContent="Could not load case packs: "+e.message;}}
-function updateCaseBlurb(){var c=cases.find(function(x){return x.id===$("caseSelect").value;});$("caseBlurb").textContent=c?c.blurb||"":"Select a case pack.";}
-async function startGame(){var btn=$("btnNewGame");btn.disabled=true;$("ncStatus").textContent="Building a new run…";try{var payload={case_id:$("caseSelect").value};var ag=$("agendaSelect").value;if(ag)payload.archivist_variant=ag;if($("startDate").value)payload.start_date=$("startDate").value;var started=await api("/api/games",{method:"POST",body:JSON.stringify(payload)});sent={};try{localStorage.removeItem("lockin_sent");}catch(e){}if(started&&started.player_invites){$("ncStatus").textContent="Case code "+started.player_invites.case_code+" — open Settings for magic invite links.";}else{$("ncStatus").textContent="Case created. Loading the new dashboard…";}await loadData();try{loadInvites();}catch(x){}view("today");toast("New case generated. Copy magic links from Case settings.");}catch(e){$("ncStatus").textContent="Could not start case: "+e.message;}finally{btn.disabled=false;}}
-async function loadData(){DATA=await api("/data.json");currentDay=DATA.current_day||1;(DATA.items||[]).forEach(function(i){if(i.sent)sent[i.id]=1;});renderToday();setPlayerSelects();}
-async function dossier(){var name=$("dossierPlayer").value;if(!name)return;try{var r=await api("/api/games/current/dossier/"+encodeURIComponent(name));$("dossierBody").textContent=r.text;$("dossierBody").hidden=false;}catch(e){$("dossierBody").textContent=e.message;$("dossierBody").hidden=false;}}
-async function saveSuspects(){var a=$("spA").value,b=$("spB").value;if(!a||!b||a===b){$("spStatus").textContent="Choose two different suspects.";return;}try{var r=await api("/api/games/current/soft-pressure/suspects",{method:"POST",body:JSON.stringify({player:$("spPlayer").value,suspect_a:a,suspect_b:b})});$("spStatus").textContent=r.message||"Recorded.";refreshPressure();}catch(e){$("spStatus").textContent=e.message;}}
-async function saveChallenge(){try{var r=await api("/api/games/current/soft-pressure/challenge",{method:"POST",body:JSON.stringify({player:$("chPlayer").value,evidence_no:Number($("chEvidence").value)})});$("chStatus").textContent=r.message||"Recorded.";refreshPressure();}catch(e){$("chStatus").textContent=e.message;}}
-async function refreshPressure(){try{var a=await api("/api/games/current/soft-pressure/suspects/recap"),b=await api("/api/games/current/soft-pressure/challenge/result");$("suspectRecap").textContent=a.text||"No suspect picks recorded.";$("challengeRecap").textContent=b.text||"No challenge recorded.";}catch(e){$("suspectRecap").textContent=e.message;$("challengeRecap").textContent=e.message;}}
-async function loadAbilities(){var name=$("abilityPlayer").value;if(!name)return;selectedPlayer=name;$("abilityList").innerHTML='<p class="muted">Loading…</p>';$("abilityRunner").hidden=true;try{var r=await api("/api/games/current/abilities/"+encodeURIComponent(name));$("abilityList").innerHTML='<p class="muted small">Role: '+esc(r.role)+'</p>'+(r.abilities||[]).map(function(a){return '<div class="ability-row"><div><b>'+esc(a.name)+'</b><small>'+esc(a.blurb||"")+'</small><small>Uses: '+a.used+' / '+(a.limit==="day"?"daily":a.limit)+'</small></div><button class="btn secondary" data-ability="'+esc(a.key)+'" data-name="'+esc(a.name)+'" data-blurb="'+esc(a.blurb||"")+'">Select</button></div>';}).join("")||'<p class="empty">This role has no abilities.</p>';}catch(e){$("abilityList").innerHTML='<p class="error">'+esc(e.message)+'</p>';}}
-function selectAbility(btn){selectedAbility=btn.dataset.ability;$("abilityTitle").textContent=btn.dataset.name;$("abilityBlurb").textContent=btn.dataset.blurb;$("abilityArg").value="";$("abilityResult").hidden=true;$("abilityRunner").hidden=false;}
-async function runAbility(preview){if(!selectedAbility||!selectedPlayer)return;var payload={player:selectedPlayer,key:selectedAbility,arg:$("abilityArg").value||null,preview:preview};try{var r=await api("/api/games/current/abilities/use",{method:"POST",body:JSON.stringify(payload)});var lines=[];if(r.reply)lines.push("REPLY TO PLAYER\n"+r.reply);if(r.public)lines.push("PUBLIC MESSAGE\n"+r.public);(r.tips||[]).forEach(function(t){lines.push("EXTRA MESSAGE TO "+t.name+"\n"+t.message);});if(r.gm_note)lines.push("GM NOTE\n"+r.gm_note);$("abilityResult").textContent=(preview?"PREVIEW — NOT SPENT\n\n":"RESOLVED — USE LOGGED\n\n")+lines.join("\n\n");$("abilityResult").hidden=false;if(!preview)loadAbilities();}catch(e){$("abilityResult").textContent=e.message;$("abilityResult").hidden=false;}}
-async function reveal(){try{var r=await api("/api/games/current/day5/reveal",{method:"POST",body:"{}"});$("revealBody").textContent=r.reveal_preview||"Reveal generated."; $("revealBody").hidden=false;}catch(e){$("revealBody").textContent=e.message;$("revealBody").hidden=false;}}
-function bind(){
-$("menuBtn").addEventListener("click",openDrawer);$("closeDrawer").addEventListener("click",closeDrawer);$("backdrop").addEventListener("click",closeDrawer);
-document.querySelectorAll(".nav-item").forEach(function(b){b.addEventListener("click",function(){var v=b.dataset.view;if(v==="master"){openMaster();return;}view(v);});});
-document.querySelectorAll("[data-close]").forEach(function(b){b.addEventListener("click",function(){closeModal(b.dataset.close);});});
-$("dayPills").addEventListener("click",function(e){var b=e.target.closest("[data-day]");if(b&&!b.disabled){currentDay=Number(b.dataset.day);renderToday();}});
-$("dueList").addEventListener("click",handleItems);$("sentList").addEventListener("click",handleItems);$("journeyList").addEventListener("click",handleItems);$("upNextList").addEventListener("click",handleItems);
-$("copyMsg").addEventListener("click",function(){copy(window.currentMessage);});$("waMsg").addEventListener("click",function(){wa(window.currentMessage);});
-$("caseSelect").addEventListener("change",updateCaseBlurb);$("btnNewGame").addEventListener("click",startGame);
-$("loadDossier").addEventListener("click",dossier);$("saveSuspects").addEventListener("click",saveSuspects);$("saveChallenge").addEventListener("click",saveChallenge);$("refreshPressure").addEventListener("click",refreshPressure);
-$("loadAbilities").addEventListener("click",loadAbilities);$("abilityList").addEventListener("click",function(e){var b=e.target.closest("[data-ability]");if(b)selectAbility(b);});$("previewAbility").addEventListener("click",function(){runAbility(true);});$("useAbility").addEventListener("click",function(){runAbility(false);});$("buildReveal").addEventListener("click",reveal);
-if($("refreshInvites"))$("refreshInvites").addEventListener("click",async function(){try{await api("/api/gm/player-invites/refresh",{method:"POST",body:"{}"});}catch(e){}loadInvites();toast("Invite links updated");});
-if($("refreshInbox"))$("refreshInbox").addEventListener("click",loadInbox);
-if($("ohList"))$("ohList").addEventListener("click",function(e){var b=e.target.closest("[data-oh-send]");if(b)sendOhAnswer(Number(b.getAttribute("data-oh-send")));});
-if($("rosterAddBtn"))$("rosterAddBtn").addEventListener("click",rosterAdd);
-if($("rosterSaveArch"))$("rosterSaveArch").addEventListener("click",rosterSetArch);
-if($("rosterList"))$("rosterList").addEventListener("click",function(e){var b=e.target.closest("[data-roster-remove]");if(b)rosterRemove(b.getAttribute("data-roster-remove"));});
-if($("playerInvites"))$("playerInvites").addEventListener("click",function(e){var a=e.target.closest("[data-copy-invite]");if(a){copy(a.getAttribute("data-copy-invite"));return;}var b=e.target.closest("[data-copy-link]");if(b){copy(b.getAttribute("data-copy-link"));}});
+function wa(text, phone){
+  var num = String(phone||"").replace(/[^0-9+]/g,"");
+  var base = num ? ("https://wa.me/"+num.replace(/^\+/,"")+"?text=") : "https://wa.me/?text=";
+  window.open(base+encodeURIComponent(text||""),"_blank","noopener");
 }
-async function init(){bind();$("startDate").value=new Date().toISOString().slice(0,10);await loadCases();try{await loadData();}catch(e){$("dayTitle").textContent="No active case";$("caseSub").textContent="Create a new case to begin."; $("dueList").innerHTML='<p class="empty">No active game. Open New case to generate one.</p>';$("sideMeta").textContent="No active case";}}
+function handleItems(e){var t=e.target.closest("[data-open],[data-copy],[data-wa],[data-sent],[data-oh-send],[data-roster-remove],[data-copy-link]");if(!t)return;
+if(t.dataset.ohSend!==undefined){sendOhAnswer(t.dataset.ohSend);return;}
+if(t.dataset.rosterRemove!==undefined){api("/api/roster/players/"+encodeURIComponent(t.dataset.rosterRemove),{method:"DELETE"}).then(loadRoster).catch(function(err){toast(err.message);});return;}
+if(t.dataset.copyLink!==undefined){copy(t.dataset.copyLink);return;}
+var id=t.dataset.open||t.dataset.copy||t.dataset.wa||t.dataset.sent;var i=findItem(id);if(t.dataset.open!==undefined){openMessage(id);return;}if(t.dataset.copy!==undefined){copy(i&&i.body);return;}if(t.dataset.wa!==undefined){wa(i&&i.body,i&&i.phone);return;}if(t.dataset.sent!==undefined){sent[id]=1;try{localStorage.setItem("lockin_sent",JSON.stringify(Object.keys(sent)));}catch(x){}renderToday();if($("view-journey")&&!$("view-journey").hidden)renderJourney();toast("Marked as sent on this device.");}}
+async function loadCases(){try{cases=await api("/api/cases");$("caseSelect").innerHTML=cases.map(function(c){return '<option value="'+esc(c.id)+'">'+esc(c.name||c.id)+'</option>';}).join("");}catch(e){$("ncStatus").textContent=e.message;}}
+async function startGame(){var btn=$("btnNewGame");btn.disabled=true;$("ncStatus").textContent="Building a new run…";try{var payload={case_id:$("caseSelect").value};var ag=$("agendaSelect").value;if(ag)payload.archivist_variant=ag;if($("startDate").value)payload.start_date=$("startDate").value;var started=await api("/api/games",{method:"POST",body:JSON.stringify(payload)});sent={};try{localStorage.removeItem("lockin_sent");}catch(e){}if(started&&started.player_invites){$("ncStatus").textContent="Case code "+started.player_invites.case_code+" — open Roster & invites for magic links.";}else{$("ncStatus").textContent="Case created. Loading the new dashboard…";}await loadData();try{loadInvites();}catch(x){}view("blast");toast("New case generated. Send the WhatsApp blast, then magic links.");}catch(e){$("ncStatus").textContent="Could not start case: "+e.message;}finally{btn.disabled=false;}}
+async function refreshPressure(){try{var a=await api("/api/games/current/soft-pressure/suspects/recap");var b=await api("/api/games/current/soft-pressure/challenge/result");$("suspectRecap").textContent=a.text||"";$("challengeRecap").textContent=b.text||"";}catch(e){$("suspectRecap").textContent=e.message;}}
+function buildBlastText(){
+  var caseName=(DATA&&DATA.case_name)||"the house";
+  var arch=(DATA&&DATA.archivist_name)||"the Archivist";
+  return (
+    "THE LOCK-IN IS LIVE 🔒\n\n"+
+    "Right. The doors are shut, the playlist is questionable, and the polite phase of the weekend is over.\n\n"+
+    "You are officially in the mosh — five days of whispers, receipts, and people who swear they were upstairs the whole time.\n\n"+
+    "• Your *private case file* is ready (magic link from "+arch+" — do not share it)\n"+
+    "• Public evidence lands on the board when we say so\n"+
+    "• Talk to each other. The app is a torch, not a substitute for gossip\n\n"+
+    "Case: "+caseName+"\n"+
+    "Rule one: nobody is as innocent as their group chat voice.\n\n"+
+    "See you in the pile. 🕶️"
+  );
+}
+async function loadBlast(){
+  var body=$("blastBody");
+  if(body) body.textContent=buildBlastText();
+  try{
+    var inv=await api("/api/gm/player-invites");
+    var list=$("blastInviteList");
+    if(!list) return;
+    var players=(inv.players||[]);
+    list.innerHTML=players.map(function(p){
+      var link=p.magic_link||p.link||"";
+      return '<div class="panel" style="margin:.4rem 0;padding:.65rem">'+
+        '<b>'+esc(p.name||"")+'</b>'+
+        (p.is_archivist?' <span class="tag">ARCHIVIST</span>':'')+
+        '<div class="muted small" style="margin:.35rem 0;word-break:break-all">'+esc(link||"No link — refresh invites under Roster")+'</div>'+
+        '<div class="button-row">'+
+        '<button class="btn secondary" data-blast-copy="'+esc(link)+'">Copy link</button>'+
+        '<button class="btn secondary" data-blast-wa="'+esc(link)+'" data-blast-name="'+esc(p.name||'')+'">WhatsApp</button>'+
+        '</div></div>';
+    }).join("")||'<p class="empty">Generate a case and refresh invites first.</p>';
+  }catch(e){
+    if($("blastInviteList")) $("blastInviteList").innerHTML='<p class="error">'+esc(e.message)+'</p>';
+  }
+}
+async function loadData(){DATA=await api("/data.json");currentDay=DATA.current_day||1;(DATA.items||[]).forEach(function(i){if(i.sent)sent[i.id]=1;});renderToday();setPlayerSelects();}
+function init(){
+  $("menuBtn").addEventListener("click",openDrawer);
+  $("closeDrawer").addEventListener("click",closeDrawer);
+  $("backdrop").addEventListener("click",closeDrawer);
+  document.querySelectorAll(".nav-item").forEach(function(b){b.addEventListener("click",function(){view(b.dataset.view);});});
+  document.body.addEventListener("click",handleItems);
+  $("dayPills").addEventListener("click",function(e){var b=e.target.closest("[data-day]");if(!b||b.disabled)return;currentDay=Number(b.dataset.day);renderToday();});
+  if($("btnNewGame"))$("btnNewGame").addEventListener("click",startGame);
+  if($("refreshInbox"))$("refreshInbox").addEventListener("click",loadInbox);
+  if($("btnCopyBlast"))$("btnCopyBlast").addEventListener("click",async function(){try{await navigator.clipboard.writeText(buildBlastText());toast("Blast copied.");}catch(e){toast("Could not copy");}});
+  if($("btnWaBlast"))$("btnWaBlast").addEventListener("click",function(){wa(buildBlastText());});
+  if($("btnRefreshBlast"))$("btnRefreshBlast").addEventListener("click",loadBlast);
+  document.body.addEventListener("click",function(e){
+    var c=e.target.closest("[data-blast-copy]");
+    if(c){navigator.clipboard.writeText(c.getAttribute("data-blast-copy")||"").then(function(){toast("Link copied");}).catch(function(){toast("Copy failed");});return;}
+    var w=e.target.closest("[data-blast-wa]");
+    if(w){
+      var link=w.getAttribute("data-blast-wa")||"";
+      var name=w.getAttribute("data-blast-name")||"you";
+      var msg="Hey "+name+" — your private Lock-In file is ready. Open this when you are alone:\n\n"+link+"\n\nDo not forward it. The mosh has standards.";
+      wa(msg);
+    }
+  });
+  if($("refreshInvites"))$("refreshInvites").addEventListener("click",function(){api("/api/gm/player-invites/refresh",{method:"POST",body:"{}"}).then(loadInvites).catch(function(e){toast(e.message);});});
+  if($("rosterAddBtn"))$("rosterAddBtn").addEventListener("click",function(){var n=$("rosterNewName").value;api("/api/roster/players",{method:"POST",body:JSON.stringify({name:n})}).then(function(){$("rosterNewName").value="";loadRoster();}).catch(function(e){toast(e.message);});});
+  if($("rosterSaveArch"))$("rosterSaveArch").addEventListener("click",function(){api("/api/roster",{method:"PUT",body:JSON.stringify({archivist_name:$("rosterArchivist").value})}).then(loadRoster).catch(function(e){toast(e.message);});});
+  if($("saveSuspects"))$("saveSuspects").addEventListener("click",function(){api("/api/games/current/soft-pressure/suspects",{method:"POST",body:JSON.stringify({player:$("spPlayer").value,suspect_a:$("spA").value,suspect_b:$("spB").value})}).then(function(r){$("spStatus").textContent=r.message;refreshPressure();}).catch(function(e){$("spStatus").textContent=e.message;});});
+  if($("saveChallenge"))$("saveChallenge").addEventListener("click",function(){api("/api/games/current/soft-pressure/challenge",{method:"POST",body:JSON.stringify({player:$("chPlayer").value,evidence_no:Number($("chEvidence").value)})}).then(function(r){$("chStatus").textContent=r.message;refreshPressure();}).catch(function(e){$("chStatus").textContent=e.message;});});
+  if($("refreshPressure"))$("refreshPressure").addEventListener("click",refreshPressure);
+  if($("buildReveal"))$("buildReveal").addEventListener("click",function(){api("/api/games/current/day5/reveal",{method:"POST",body:"{}"}).then(function(r){$("revealBody").hidden=false;$("revealBody").textContent=r.reveal_preview||"";}).catch(function(e){toast(e.message);});});
+  document.querySelectorAll("[data-close]").forEach(function(b){b.addEventListener("click",function(){$("masterModal").hidden=true;$("msgModal").hidden=true;});});
+  if($("copyMsg"))$("copyMsg").addEventListener("click",function(){copy($("msgModalBody").textContent);});
+  if($("waMsg"))$("waMsg").addEventListener("click",function(){wa($("msgModalBody").textContent);});
+  document.querySelector('.nav-item[data-view="master"]')&&document.querySelector('.nav-item[data-view="master"]').addEventListener("click",function(e){e.preventDefault();openMaster();});
+  loadData().catch(function(e){toast(e.message);});
+}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
 })();
