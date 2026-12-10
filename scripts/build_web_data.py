@@ -7,6 +7,7 @@ ROOT = Path(__file__).resolve().parent.parent
 
 def build():
     from roles import ROLE
+    from skin import sk
 
     s_path = ROOT / "scenario.json"
     if not s_path.exists():
@@ -74,10 +75,10 @@ def build():
             {
                 "no": e["no"],
                 "day": e["day"],
-                "title": e["title"],
+                "title": sk(e["title"], s),
                 "reliability": e["reliability"],
-                "text": e.get("text", ""),
-                "truth": e.get("truth", ""),
+                "text": sk(e.get("text", ""), s),
+                "truth": sk(e.get("truth", ""), s),
             }
             for e in s.get("evidence", [])
         ],

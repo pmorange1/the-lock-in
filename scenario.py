@@ -6,10 +6,12 @@ from evidence import build_door1, build_evidence
 from motives import MOTIVES
 from roles import ELIGIBLE_ARCHIVIST
 from skin import load_case, sk  # noqa: F401  (sk re-exported for callers)
+import variations
 
 ARCHIVIST_VARIANTS = ["loyal", "corrupt", "chaotic", "self_interested", "vengeful"]
 FALLBACK_BONUS = {"key": "door2_method", "requires": [],
                   "text": "+1 if the group correctly explains how the Killer got through Door 2."}
+VARIATION_KEYS = {"murder_method", "clock_offset", "release_plan", "red_herring"}
 KNOWS = ["skimmer", "kitty_thief", "blackmailer", "fraud_partner", "keyholder", "router", "lock_specialist"]
 
 
@@ -82,7 +84,9 @@ def build_scenario(players, archivist_name, rng=None, archivist_variant=None, fo
     pbr[ar] = archivist
     players_by_role = {r: {"name": pbr[r]["name"], "phone": pbr[r].get("phone", "")} for r in roles}
     pr = set(roles)
-    v = _plan(rng, pr, forced)
+    # Variation keys are handled by variations.choose; _plan only sees its own forced keys.
+    plan_forced = {k: val for k, val in forced.items() if k not in VARIATION_KEYS}
+    v = _plan(rng, pr, plan_forced)
     # Fresh 3-digit PINs every run, so regular groups cannot memorise them.
     host_pin, inner_pin = forced.get("pins") or rng.sample(range(100, 1000), 2)
     case = {**case, "tokens": {**case["tokens"], "pin_host_code": str(host_pin), "pin_inner_code": str(inner_pin)}}
@@ -113,5 +117,10 @@ def build_scenario(players, archivist_name, rng=None, archivist_variant=None, fo
          "motive": dict(MOTIVES[mk], key=mk), "archivist": {"name": archivist_name, "variant": variant, "role": ar},
          "door1_log": log, "door_passes": passes, "voters": total - 1, "majority": (total - 1) // 2 + 1,
          "twist": rng.choice(twists), "total": total}
+    method, offset, plan, rh = variations.choose(rng, s, forced)
+    v["murder_method"] = method
+    s["case"] = {**s["case"], "clock_offset": offset}
+    s["release_plan"] = plan
+    s["red_herring"] = rh
     s["evidence"] = build_evidence(s)
     return s

@@ -134,6 +134,7 @@ def register_player_routes(app, load_json, require_scenario):
             "reliable": "solid",
             "ambiguous": "unclear",
         }
+        from skin import sk   # fills case words and puts times on this game's clock
         out = []
         for e in s.get("evidence", []):
             eday = int(e.get("day") or 99)
@@ -143,9 +144,9 @@ def register_player_routes(app, load_json, require_scenario):
             out.append({
                 "no": e.get("no"),
                 "day": eday,
-                "title": e.get("title"),
+                "title": sk(e.get("title") or "", s),
                 "reliability": safe_rel.get(rel),  # None if GM-only class
-                "text": e.get("text", ""),
+                "text": sk(e.get("text", ""), s),
                 # truth intentionally omitted
             })
         out.sort(key=lambda x: (x.get("day") or 0, x.get("no") or 0))
@@ -251,12 +252,14 @@ def register_player_routes(app, load_json, require_scenario):
             raise HTTPException(400, "Archivist has no investigator abilities")
         from abilities import status_for
         try:
-            role, rows = status_for(require_scenario(), p["name"])
+            from skin import sk
+            s = require_scenario()
+            role, rows = status_for(s, p["name"])
             return {
                 "player": p["name"],
                 "role": role,
                 "abilities": [
-                    {"key": ab["key"], "name": ab["name"], "limit": ab["limit"], "used": used, "blurb": ab["blurb"]}
+                    {"key": ab["key"], "name": ab["name"], "limit": ab["limit"], "used": used, "blurb": sk(ab["blurb"], s)}
                     for ab, used in rows
                 ],
             }

@@ -197,7 +197,10 @@ def archivist_file():
 
 @app.get("/api/games/current/evidence")
 def evidence():
-    return require_scenario().get("evidence", [])
+    from skin import sk   # fills case words and puts times on this game's clock
+    s = require_scenario()
+    return [{**e, **{k: sk(e[k], s) for k in ("title", "text", "summary", "truth") if isinstance(e.get(k), str)}}
+            for e in s.get("evidence", [])]
 
 
 @app.get("/api/games/current/schedule")
@@ -249,12 +252,13 @@ def ability_status(player_name: str):
     from abilities import status_for
     s = require_scenario()
     try:
+        from skin import sk
         role, rows = status_for(s, player_name)
         return {
             "player": player_name,
             "role": role,
             "abilities": [
-                {"key": ab["key"], "name": ab["name"], "limit": ab["limit"], "used": used, "blurb": ab["blurb"]}
+                {"key": ab["key"], "name": ab["name"], "limit": ab["limit"], "used": used, "blurb": sk(ab["blurb"], s)}
                 for ab, used in rows
             ],
         }

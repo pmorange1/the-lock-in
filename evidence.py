@@ -2,6 +2,7 @@
 import re
 
 from roles import ROLE
+from variations import METHODS, apply_release_plan, herring_item, method_of
 
 WIFI_WINDOWS = {"killer": ("23:01", "23:21"), "lock_specialist": ("23:07", "23:14"), "skimmer": ("23:06", "23:15"),
                 "kitty_thief": ("23:05", "23:21"), "router": ("23:03", "23:19")}
@@ -106,8 +107,7 @@ def twist_text(s):
 
 def build_evidence(s):
     """Public evidence items: key, day (2-4), title, text, summary, reliability, truth (for the reveal)."""
-    I, v, pr, case = s["ids"], s["variants"], set(s["ids"]), s["case"]
-    switch = bool(case.get("vessel_switch"))
+    I, v, pr = s["ids"], s["variants"], set(s["ids"])
     zn = len(zero_tap_roles(s))
     items = []
 
@@ -133,15 +133,9 @@ def build_evidence(s):
         "The inner door opened " + ("twice" if "lock_specialist" in pr and v["door2_method"] == "pin" else "once") +
         ", and the cameras were down from 23:05 to 23:17.", "reliable",
         "Door 2 method this run: " + ("both PINs at 23:14" if v["door2_method"] == "pin" else "the latch was left ajar from the 23:10 opening"))
-    if switch:
-        tox = ("• *Toxin:* Concentrated *<<poison>>* was found in the glass beside <<victim>>.\n"
-               "• *Vessel:* That glass does not match the glass <<victim>> was seen pouring at `22:58` (the upstairs batch <<vessel>> was clean).")
-    else:
-        tox = ("• *Toxin:* Concentrated *<<poison>>* dropped directly into <<victim>>'s <<drink_plain>> glass at `23:14` "
-               "(upstairs batch <<vessel>> from `22:58` was clean).")
-    add("tox", 2, "19:30", "Toxicology and scene trace", "*EVIDENCE — TOXICOLOGY & SCENE TRACE*\n\n" + tox,
-        "The poison was in the glass beside <<victim>>, and it was not the glass <<victim>> poured." if switch else "The poison went into the glass at 23:14.",
-        "reliable", "The glass was switched for a pre-dosed one." if switch else "The poison went into the glass at 23:14.")
+    M = METHODS[method_of(s)]
+    add("tox", 2, "19:30", "Toxicology and scene trace", "*EVIDENCE — TOXICOLOGY & SCENE TRACE*\n\n" + M["tox"],
+        M["tox_summary"], "reliable", M["tox_summary"])
     cr = v["coaster_owner"]
     add("coaster", 3, "09:30", "Silicone coaster",
         "*EVIDENCE — DOOR 1 TRACE*\n\nA folded *black silicone coaster* with door-frame compression marks was found near Door 1.",
@@ -163,12 +157,17 @@ def build_evidence(s):
     chime = "Door 2's chime" if v["door2_method"] == "pin" else "a soft latch click"
     add("wifi", 4, "09:30", "Phone mic and Wi-Fi logs",
         "*EVIDENCE — PHONE MIC & WI-FI LOGS*\n\n• *<<victim>>'s phone:* Call ended at `23:12`; ambient mic captured " + chime +
-        " at `23:14`, one light set of footsteps, and a glass clink.\n• *Upstairs Wi-Fi:* One player's phone left the upstairs Wi-Fi between `23:01` and `23:21`.",
+        " at `23:14`, one light set of footsteps, and " + M["mic"] + ".\n• *Upstairs Wi-Fi:* One player's phone left the upstairs Wi-Fi between `23:01` and `23:21`.",
         "One phone left the upstairs Wi-Fi between 23:01 and 23:21; the call ended at 23:12.", "ambiguous", f"The Wi-Fi gap is {I[v['wifi_owner']]} ({v['wifi_owner']}).")
     m = s["motive"]
     add("draft", 4, "14:00", "Unsent draft",
         "*EVIDENCE — <<victim|upper>>'S UNSENT DRAFT*\n\nFound on <<victim>>'s phone, never sent, recipient blank:\n\n_\"" + m["draft"] + "\"_",
         "<<victim>> left an unsent message about someone's secret.", "reliable", f"The draft points at the Killer's motive ({m['short']}).")
+    rh = herring_item(s)
+    if rh:
+        add("herring", 3, "16:00", rh["title"], rh["text"], rh["summary"], "red herring", rh["truth"])
+    if s.get("release_plan"):
+        return apply_release_plan(items, s["release_plan"], s["twist"])
     for k, it in enumerate([i for i in items if i["day"] <= 4], 1):
         it["no"] = k
     return items

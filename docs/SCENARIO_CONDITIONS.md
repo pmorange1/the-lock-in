@@ -13,4 +13,4 @@ Each case pack announces one bonus on Day 1. If it is achieved every player scor
 If the required role cannot fit the player count (Kitty Thief and Fraud Partner at 5 players), the run uses: *+1 if the group correctly explains how the Killer got through Door 2.* It is resolved by `mentions_bonus` and the Archivist file says so.
 
 ## Adding a case
-Add `"bonus": {"key": ..., "requires": [roles], "text": ...}` to the case JSON. Keys `kitty_identified`, `blackout_creator` and `fraud_partner_identified` resolve from secret exposure; any other key resolves from `mentions_bonus`. Set `"vessel_switch": true` for a glass-swap method.
+Add `"bonus": {"key": ..., "requires": [roles], "text": ...}` to the case JSON. Keys `kitty_identified`, `blackout_creator` and `fraud_partner_identified` resolve from secret exposure; any other key resolves from `mentions_bonus`. Set `"vessel_switch": true` to force the switched-glass method every game; otherwise the method varies (docs/REPLAYABILITY.md).

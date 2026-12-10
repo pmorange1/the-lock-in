@@ -29,6 +29,9 @@ Nothing major is hard-coded across runs. `scenario.py` draws roles, then derives
 - With no Kitty Thief and no Lock Specialist the Killer must use the coaster (nobody else to follow).
 - Without a Router the blackout is a power flicker. Without a Kitty Thief the missing money is the Skimmer's.
 
+## 3b. Replayability variations (`variations.py`, see REPLAYABILITY.md)
+Drawn after everything above: a night clock (−45 to +15 minutes), a murder method (dosed glass, switched glass, poisoned rim, poisoned ice), an evidence release plan (Classic, Physical first, Digital first, Slow burn) and one innocent red herring with its own evidence item.
+
 ## 4. Evidence rules
 - Door 1 log is built tap by tap; extra people on one tap never appear in it.
 - A public item exists only if its source exists (no glove or envelope without a Kitty Thief; no Router line without a Router).

@@ -6,6 +6,7 @@ from evidence import log_lines, twist_text
 from game_config import EXPOSURE_THRESHOLD
 from roles import ROLE
 from skin import sk
+from variations import HERRINGS, METHODS, RELEASE_PLANS, method_of
 
 COMMON = ("You have complete access to every private file, every timeline, and the true solution of the weekend. "
           "The others know you hold this information. What they do not know is ")
@@ -64,6 +65,9 @@ def suspicion_scores(s):
         sc["router"] += 1
     if v["decoy"] != "none":
         sc[v["decoy"]] += 1
+    rh = s.get("red_herring")
+    if rh and rh["role"] in sc:
+        sc[rh["role"]] += 1
     return sc
 
 
@@ -113,16 +117,24 @@ def render_archivist_file(s):
           f"Roles in play ({s['total']} players): " + ", ".join(ROLE[r]["name"] for r in I) + f". You hold the {ROLE[ar]['name']} role.",
           f"Door 1 untapped entry at {v['entry_time']}: {method} ({how}). Exit: {v['exit_mode'].replace('_', ' ')}.",
           "Door 2: " + door2,
-          "Poison: " + ("the Killer swapped the victim's glass for a pre-dosed one." if s["case"].get("vessel_switch") else "dropped into the glass at 23:14.")
+          f"Poison ({METHODS[method_of(s)]['name'].lower()}): " + METHODS[method_of(s)]["gm"]
           + " Call ended 23:12; blackout 23:05–23:17 (" + ("Router reset" if "router" in I else "power flicker") + ").",
           f"The Killer's private notes are about {I[X['killer']['knows']]} ({X['killer']['knows']})."]
+    rh = s.get("red_herring")
+    if rh:
+        L.append(f"Red herring: {I[rh['role']]} ({ROLE[rh['role']]['name']}) carries the '{HERRINGS[rh['kind']]['title']}' footprint. It is innocent.")
+    off = s["case"].get("clock_offset", 0)
+    L.append("This game's clock: the night runs " + (f"{abs(off)} minutes {'later' if off > 0 else 'earlier'} than the classic night"
+             if off else "on the classic times") + ". Every time in this file is already on this game's clock.")
+    if s.get("release_plan"):
+        L.append(f"Evidence release plan: {RELEASE_PLANS[s['release_plan']]['name']} (see the evidence list below for days).")
     L += ["", "=== CAST (ID, role, player, secret) ==="]
     for r in I:
         L.append(f"{I[r]:6} {ROLE[r]['name']:16} {P[r]['name']}{'  [YOU]' if r == ar else ''} | {role_parts(r, s)[1][0][2:]}")
     L += ["", "=== EXTRAS ==="] + [f"{r}: " + "; ".join(f"{k} = {', '.join(map(str, val)) if isinstance(val, (list, tuple)) else val}" for k, val in d.items()) for r, d in X.items() if r != "killer"]
     L += ["", "=== PUBLIC EVIDENCE (no. / day / reliability / truth) ==="]
     for it in s["evidence"]:
-        L.append(f"E{it['no']} day {it['day']} {it['reliability'].upper():12} {it['title']}: {it['truth']}")
+        L.append(f"E{it['no']} day {it['day']} {it['hour']} {it['reliability'].upper():12} {it['title']}: {it['truth']}")
     wa, wb = wifi_window(s)
     L += [f"Wi-Fi gap window: {wa}–{wb} ({WIFI_REASON[v['wifi_owner']]}).", "", "=== DOOR 1 LOG (as published) ==="] + log_lines(s)
     L += ["", "=== WHO KNOWS WHAT (private knowledge) ==="]
@@ -134,7 +146,7 @@ def render_archivist_file(s):
         if r in ABILITIES and r != ar:
             L.append(f"{I[r]} {P[r]['name']}: " + "; ".join(f"{x['key']} ({'daily' if x['limit'] == 'day' else 'once'})" for x in ABILITIES[r]))
     L += ['Resolve: python ability.py use "Name" <key> [ID, time or text]   (add --preview to test)',
-          "", "=== DAY 3 TWIST (20:00, public, true) ===", twist_text(s),
+          "", "=== TWIST (Day {day} {hour}, public, true) ===".format(**next((dict(day=e["day"], hour=e["hour"]) for e in s["evidence"] if e["key"] == "twist"), dict(day=3, hour="20:00"))), twist_text(s),
           "", "=== SCENARIO BONUS ===", s["bonus"]["text"] + (" (fallback: the case bonus needed a role this player count cannot hold)" if s["bonus"].get("fallback") else ""),
           "", "=== SOFT PRESSURE ===",
           'Day 3: record top-two suspects:   python soft_pressure.py suspects "Name" "A" "B"',
