@@ -133,13 +133,13 @@ function buildBlastText(){
   return (
     "THE LOCK-IN IS LIVE 🔒\n\n"+
     "Right. The doors are shut, the playlist is questionable, and the polite phase of the weekend is over.\n\n"+
-    "You are officially in the mosh — five days of whispers, receipts, and people who swear they were upstairs the whole time.\n\n"+
+    "Five days of whispers, receipts, and people who swear they were upstairs the whole time.\n\n"+
     "• Your *private case file* is ready (magic link from "+arch+" — do not share it)\n"+
     "• Public evidence lands on the board when we say so\n"+
     "• Talk to each other. The app is a torch, not a substitute for gossip\n\n"+
     "Case: "+caseName+"\n"+
     "Rule one: nobody is as innocent as their group chat voice.\n\n"+
-    "See you in the pile. 🕶️"
+    "See you inside. 🕶️"
   );
 }
 async function loadBlast(){
@@ -185,7 +185,7 @@ function init(){
     if(w){
       var link=w.getAttribute("data-blast-wa")||"";
       var name=w.getAttribute("data-blast-name")||"you";
-      var msg="Hey "+name+" — your private Lock-In file is ready. Open this when you are alone:\n\n"+link+"\n\nDo not forward it. The mosh has standards.";
+      var msg="Hey "+name+" — your private Lock-In file is ready. Open this when you are alone:\n\n"+link+"\n\nDo not forward it. Keep it private.";
       wa(msg);
     }
   });
