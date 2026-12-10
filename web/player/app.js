@@ -149,15 +149,33 @@ function renderDossierCards(d){
         '<h2 class="card-title">Your abilities</h2></div>'+
         '<button type="button" class="btn ghost small-btn" data-go-dossier="abilities">Open tab</button>'+
         '</div><div class="ability-mini-stack">'+
-        parsed.abilities.map(function(item){
-          var t=cleanPlayerText(item).replace(/^[•\-\*]\s*/,"");
-          var m=t.match(/^\*?([^*:(]+)\*?\s*(\([^)]+\))?\s*:?\s*(.*)$/);
-          var name=m?(m[1]||"").trim():"Ability";
-          var rest=m?((m[2]||"")+" "+(m[3]||"")).trim():t;
-          return '<div class="ability-mini"><div class="ability-mini-name">'+
-            esc(name)+'</div><div class="ability-mini-body">'+
-            formatInline(rest||t)+'</div></div>';
-        }).join("")+
+        parsed.abilityHistory.map(function(item){
+  return '<div class="ability-mini">'+
+    '<div class="ability-mini-name">'+
+    esc(item.name || "Ability used")+
+    '</div>'+
+
+    (item.date
+      ? '<div class="muted small">Used: '+esc(item.date)+'</div>'
+      : '')+
+
+    (item.reply
+      ? '<div class="ability-mini-body">'+formatInline(item.reply)+'</div>'
+      : '')+
+
+    (item.public
+      ? '<div class="ability-mini-body"><strong>Public outcome</strong><br>'+
+        formatInline(item.public)+'</div>'
+      : '')+
+
+    (item.planted
+      ? '<div class="ability-mini-body"><strong>Evidence addendum</strong><br>'+
+        formatInline(item.planted.text || "An item was planted.")+
+        '</div>'
+      : '')+
+
+    '</div>';
+}).join("")
         '</div></section>');
     }
 
