@@ -241,17 +241,21 @@ def use_ability(s, player_name, key, arg=None, day=None, preview=False, rng=None
     res["tips"] = [(n, p, sk(m, s)) for n, p, m in res.get("tips", [])]
     res["player"], res["phone"] = s["players"][role]["name"], s["players"][role]["phone"]
     if not preview and res.get("spent", True):
-        st["uses"].append({
-            "date": day,
-            "player": res["player"],
-            "key": key,
-            "arg": arg or "",
-            "name": a["name"],
-            "reply": res.get("reply"),
-            "public": res.get("public"),
-            "gm_note": res.get("gm_note"),
-            "tips": [{"name": n, "message": m} for n, _p, m in res.get("tips", [])],
-        })
+       st["uses"].append({
+    "date": day,
+    "player": res["player"],
+    "key": key,
+    "arg": arg or "",
+    "name": a["name"],
+    "reply": res.get("reply"),
+    "public": res.get("public"),
+    "planted": res.get("planted"),
+    "gm_note": res.get("gm_note"),
+    "tips": [
+        {"name": n, "message": m}
+        for n, _p, m in res.get("tips", [])
+    ],
+})
         if res.get("planted"):
             st.setdefault("planted", []).append(res["planted"])
     if not preview:
