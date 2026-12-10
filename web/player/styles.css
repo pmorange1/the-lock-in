@@ -435,3 +435,262 @@ textarea:focus:not(:focus-visible){outline:none}
 @media (max-width:380px){
   .tab{padding:.6rem .65rem;font-size:.78rem}
 }
+
+/* =====================================================
+   PLAYER APP — MOBILE FIRST NAVIGATION & INTERACTION
+   Pass 1
+   ===================================================== */
+
+:root {
+  --dock-height: 70px;
+  --dock-bg: rgba(15, 13, 11, .97);
+  --dock-border: rgba(201, 162, 39, .22);
+}
+
+/* Keep the header compact and visible */
+.chrome-sticky {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: rgba(12, 11, 10, .96);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+.chrome-sticky .top {
+  min-height: 64px;
+  padding-top: max(.65rem, env(safe-area-inset-top));
+}
+
+/* Fixed bottom navigation */
+.tabs {
+  position: fixed;
+  z-index: 100;
+  left: 0;
+  right: 0;
+  bottom: 0;
+
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 2px;
+
+  padding:
+    7px
+    max(5px, env(safe-area-inset-right))
+    max(7px, env(safe-area-inset-bottom))
+    max(5px, env(safe-area-inset-left));
+
+  min-height: var(--dock-height);
+  background: var(--dock-bg);
+  border-top: 1px solid var(--dock-border);
+  box-shadow: 0 -12px 35px rgba(0, 0, 0, .42);
+  overflow: visible;
+}
+
+.tab {
+  min-width: 0;
+  min-height: 52px;
+  padding: 7px 1px 5px;
+  margin: 0;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+
+  color: #92877a;
+  font-size: 9px;
+  line-height: 1.1;
+  font-weight: 700;
+  letter-spacing: .015em;
+  white-space: nowrap;
+
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    color .18s ease,
+    background .18s ease,
+    border-color .18s ease;
+}
+
+/* Distinct navigation symbols */
+.tab::before {
+  display: block;
+  font-size: 17px;
+  line-height: 1;
+  opacity: .8;
+}
+
+.tab[data-tab="home"]::before { content: "⌂"; }
+.tab[data-tab="dossier"]::before { content: "▤"; }
+.tab[data-tab="evidence"]::before { content: "⌕"; }
+.tab[data-tab="ask"]::before { content: "✉"; }
+.tab[data-tab="abilities"]::before { content: "✦"; }
+.tab[data-tab="moments"]::before { content: "◈"; }
+
+.tab.active {
+  color: #f5dfbd;
+  background: linear-gradient(
+    180deg,
+    rgba(212, 84, 60, .20),
+    rgba(212, 84, 60, .07)
+  );
+  border-color: rgba(212, 84, 60, .32);
+  box-shadow: inset 0 1px rgba(255,255,255,.04);
+}
+
+.tab.active::before {
+  opacity: 1;
+  color: var(--accent-2);
+}
+
+/* Reserve space for the dock */
+.main {
+  padding-bottom: calc(
+    var(--dock-height) + 35px + env(safe-area-inset-bottom)
+  );
+}
+
+/* More comfortable mobile interaction */
+button,
+select,
+input,
+textarea {
+  touch-action: manipulation;
+}
+
+.btn {
+  min-height: 46px;
+  border-radius: 11px;
+}
+
+input,
+select,
+textarea {
+  min-height: 46px;
+  font-size: 16px;
+}
+
+textarea {
+  min-height: 105px;
+}
+
+/* More breathing room between interactive cards */
+.stack {
+  gap: 12px;
+}
+
+.card,
+.feed-card,
+.evidence-card,
+.moment-card {
+  border-radius: 13px;
+}
+
+/* Make interactive rows easier to use */
+.ability-row {
+  align-items: center;
+  gap: 12px;
+}
+
+.ability-row .btn {
+  flex: 0 0 auto;
+  width: auto;
+  min-width: 82px;
+}
+
+/* Improve private message readability */
+.private-card {
+  border-color: rgba(201, 162, 39, .32);
+  background:
+    linear-gradient(
+      135deg,
+      rgba(201, 162, 39, .08),
+      transparent 65%
+    ),
+    var(--card);
+}
+
+.private-body {
+  margin-top: 12px;
+  padding: 13px;
+  border-radius: 9px;
+  background: rgba(0, 0, 0, .25);
+  border: 1px solid var(--line);
+  color: #eee4d5;
+  font-size: .9rem;
+  line-height: 1.65;
+  white-space: pre-wrap;
+}
+
+/* Prevent long content breaking the mobile layout */
+.main,
+.tab-panel,
+.card,
+.feed-card {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Desktop: restore conventional top navigation */
+@media (min-width: 720px) {
+  .tabs {
+    position: relative;
+    left: auto;
+    right: auto;
+    bottom: auto;
+
+    display: flex;
+    justify-content: center;
+    min-height: auto;
+
+    padding: .5rem;
+    background: transparent;
+    border-top: 0;
+    box-shadow: none;
+  }
+
+  .tab {
+    flex-direction: row;
+    min-height: 42px;
+    padding: .65rem .9rem;
+    font-size: .86rem;
+    gap: 0;
+  }
+
+  .tab::before {
+    display: none;
+  }
+
+  .main {
+    padding-bottom: 3.5rem;
+  }
+}
+
+/* Very narrow phones */
+@media (max-width: 360px) {
+  .tab {
+    font-size: 8px;
+    letter-spacing: -.02em;
+  }
+
+  .tab::before {
+    font-size: 16px;
+  }
+
+  .main {
+    padding-left: .8rem;
+    padding-right: .8rem;
+  }
+}
+
+/* Respect accessibility preferences */
+@media (prefers-reduced-motion: reduce) {
+  .tab {
+    transition: none;
+  }
+}
