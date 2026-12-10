@@ -121,15 +121,23 @@ def register_player_routes(app, load_json, require_scenario):
         if p["is_archivist"]:
             raise HTTPException(400, "Archivists use the GM Companion master file, not a player dossier.")
         s = require_scenario()
-        from dossiers import SCORE_KILLER, SCORE_LINE, render_dossier, role_parts, secret_text
-        from roles import ROLE
+        role_key = p["role_key"]
         from abilities import ability_lines
+        from dossiers import SCORE_KILLER, SCORE_LINE, render_dossier, role_parts, secret_text
+        from roles import CATEGORY, ROLE
         from skin import sk
 
-        role_key = p["role_key"]
         role_meta = ROLE.get(role_key, {})
-        oneline, secret_bullets, did_bullets, knows_bullets = role_parts(role_key, s)
-        ab_lines = ability_lines(role_key)
+        # role_parts returns (timeline, secret_bullets, clues) — three values only
+        tl, secret_bullets, clue_bullets = role_parts(role_key, s)
+        try:
+            raw_secret = secret_text(role_key, s)
+        except Exception:
+            raw_secret = ""
+        try:
+            ab_lines = ability_lines(role_key) or []
+        except Exception:
+            ab_lines = []
 
         def clean_bullets(items):
             return [sk(x.lstrip("•").strip(), s) for x in (items or []) if x and x.strip()]
@@ -137,36 +145,56 @@ def register_player_routes(app, load_json, require_scenario):
         score_raw = (SCORE_KILLER if role_key == "killer" else SCORE_LINE).replace("*HOW YOU SCORE:*", "").strip()
         scoring = []
         for chunk in score_raw.split("|"):
-            bit = chunk.strip()
-            if not bit:
+            item = chunk.strip().rstrip(".")
+            if not item:
                 continue
-            if " — " in bit:
-                pts, desc = bit.split(" — ", 1)
+            parts = item.split(" ", 1)
+            if len(parts) == 2 and parts[0].startswith(("+", "-")):
+                scoring.append({"pts": parts[0], "label": parts[1].strip()})
             else:
-                pts, desc = "", bit
-            scoring.append({"pts": pts.strip(), "desc": sk(desc.strip(), s)})
+                scoring.append({"pts": "PTS", "label": item})
 
-        raw_secret = secret_text(role_key, s)
+        arch_name = (s.get("archivist") or {}).get("name") or "The Archivist"
         arch_note = sk(
-            "Do not show this file to anyone. Your private knowledge is not public evidence.",
+            f"{arch_name} (the Archivist) holds the full file but may be loyal, corrupt, chaotic, "
+            "self-interested or vengeful. Treat their word as testimony, not evidence.",
             s,
         )
+
+        is_killer = role_key == "killer"
+        structured = {
+            "role_key": role_key,
+            "role_name": "The Killer" if is_killer else role_meta.get("name", role_key),
+            "category": "killer" if is_killer else CATEGORY.get(role_key, ""),
+            "is_killer": is_killer,
+            "lock_id": sk(str((s.get("ids") or {}).get(role_key, "")), s),
+            "lock_note": "Keep private unless you choose to reveal it",
+            "oneline": sk(role_meta.get("oneline", "") or "", s),
+            "objective": sk(role_meta.get("objective", "") or "", s),
+            "knows": clean_bullets(clue_bullets) or ["Nothing beyond what you saw."],
+            "did": clean_bullets(tl),
+            "secret": [sk(raw_secret, s)] if raw_secret else clean_bullets(secret_bullets),
+            "abilities": [sk(str(x).lstrip("•").strip(), s) for x in ab_lines],
+            "archivist_note": arch_note,
+            "scoring": scoring,
+        }
 
         return {
             "name": p["name"],
             "role_key": role_key,
-            "role_name": role_meta.get("name", role_key),
-            "category": role_meta.get("category"),
-            "lock_id": sk((s.get("ids") or {}).get(role_key, ""), s),
+            "role_name": structured["role_name"],
+            "category": structured.get("category"),
+            "lock_id": structured.get("lock_id"),
             "text": render_dossier(role_key, s),
-            "oneline": sk(role_meta.get("oneline", ""), s),
-            "objective": sk(role_meta.get("objective", ""), s),
-            "knows": clean_bullets(knows_bullets),
-            "did": clean_bullets(did_bullets),
-            "secret": [sk(raw_secret, s)] if raw_secret else clean_bullets(secret_bullets),
-            "abilities": [sk(x.lstrip("•").strip(), s) for x in ab_lines],
-            "scoring": scoring,
-            "archivist_note": arch_note,
+            "oneline": structured.get("oneline"),
+            "objective": structured.get("objective"),
+            "knows": structured.get("knows"),
+            "did": structured.get("did"),
+            "secret": structured.get("secret"),
+            "abilities": structured.get("abilities"),
+            "scoring": structured.get("scoring"),
+            "archivist_note": structured.get("archivist_note"),
+            "dossier": structured,
         }
 
     @app.get("/api/public/evidence")
