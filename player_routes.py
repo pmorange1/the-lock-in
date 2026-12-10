@@ -175,16 +175,18 @@ def register_player_routes(app, load_json, require_scenario):
                 else {"uses": []}
             )
 
-            ability_history = [
-                {
-                    "date": item.get("date", ""),
-                    "name": item.get("name", "Ability"),
-                    "reply": item.get("reply", ""),
-                }
-                for item in log.get("uses", [])
-                if item.get("player", "").strip().lower()
-                == p["name"].strip().lower()
-            ]
+          ability_history = [
+    {
+        "date": item.get("date", ""),
+        "name": item.get("name", "Ability"),
+        "reply": item.get("reply", ""),
+        "public": item.get("public", ""),
+        "planted": item.get("planted"),
+    }
+    for item in log.get("uses", [])
+    if item.get("player", "").strip().lower()
+    == p["name"].strip().lower()
+]
         except Exception:
             ability_history = []
 
