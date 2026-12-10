@@ -5,20 +5,34 @@ def norm_name(n: str) -> str:
     return (n or "").strip().lower()
 
 
-def player_private_items(sched, player_name: str, current_date: str | None):
-    """DM schedule rows for this player only, day-gated by send date."""
+def player_private_items(sched, player_name: str, current_date: str | None, released_ids: set | None = None):
+    """DM schedule rows for this player only.
+
+    Prefer GM-released items. Dossiers can still appear by day-gate.
+    """
+    try:
+        from message_releases import list_released
+        if released_ids is None:
+            released_ids = set(list_released())
+    except Exception:
+        released_ids = released_ids or set()
+
     out = []
     for e in sched or []:
         if (e.get("target_type") or "").lower() != "dm":
             continue
         if norm_name(e.get("recipient_name")) != norm_name(player_name):
             continue
+        eid = e.get("id") or ""
         send_at = e.get("send_at") or ""
         send_date = send_at[:10] if len(send_at) >= 10 else ""
-        if current_date and send_date and send_date > current_date:
+        if eid in released_ids:
+            pass
+        elif current_date and send_date and send_date > current_date:
+            continue
+        elif released_ids and eid not in released_ids and not eid.startswith("priv_dossier_"):
             continue
         msg = e.get("message") or ""
-        eid = e.get("id") or ""
         is_dossier = eid.startswith("priv_dossier_") or "SECRET ROLE" in msg.upper()[:80]
         first = msg.strip().splitlines()[0] if msg.strip() else ""
         title_line = first.replace("*", "").replace("_", "").strip()[:70]
@@ -43,6 +57,7 @@ def player_private_items(sched, player_name: str, current_date: str | None):
             "preview": preview,
             "body": body,
             "recipient_name": e.get("recipient_name") or player_name,
+            "released": eid in released_ids,
         })
     out.sort(key=lambda x: x.get("send_at") or "", reverse=True)
     return out
