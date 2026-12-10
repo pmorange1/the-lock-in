@@ -21,8 +21,58 @@ var next=[];for(var d=currentDay+1;d<=max;d++)next=next.concat(itemsForDay(d).sl
 function renderJourney(){var html="";(DATA.dates||[]).forEach(function(date,i){var items=itemsForDay(i+1);html+='<div class="journey-day"><div class="journey-day-head"><span>DAY '+(i+1)+'</span><b>'+esc(date)+'</b><small>'+items.length+' scheduled items</small></div>'+(items.map(itemCard).join("")||'<p class="muted small">No scheduled messages.</p>')+'</div>';});$("journeyList").innerHTML=html||'<p class="empty">Start a case to build the journey.</p>';}
 function renderCast(){$("castBody").innerHTML=players().map(function(p){return '<tr><td>'+esc(p.id)+'</td><td>'+esc(p.name)+(p.is_archivist?' <span class="tag">ARCHIVIST</span>':'')+'</td><td>'+esc(p.role_name)+'</td></tr>';}).join("")||'<tr><td colspan="3">No active cast.</td></tr>';setPlayerSelects();}
 function renderEvidence(){$("evidenceList").innerHTML=((DATA&&DATA.evidence)||[]).map(function(e){return '<details class="evidence-card"><summary><b>E'+e.no+' · '+esc(e.title)+'</b><small>'+esc(e.reliability||"")+' · Day '+esc(e.day)+'</small></summary><p>'+esc(e.text)+'</p>'+(e.truth?'<p class="truth"><b>GM truth:</b> '+esc(e.truth)+'</p>':'')+'</details>';}).join("")||'<p class="empty">No evidence available.</p>';}
-async function loadInvites(){try{var r=await api("/api/gm/player-invites");$("inviteCase").textContent="Case code: "+(r.case_code||"—")+" · "+(r.case_name||"");var origin=location.origin;$("playerInvites").innerHTML=(r.players||[]).map(function(p){var link=origin+(p.magic_path||("/player?token="));return '<div class="panel" style="margin:.5rem 0;padding:.75rem"><b>'+esc(p.name)+(p.is_archivist?' · Archivist':'')+'</b><div class="muted small">PIN '+esc(p.pin)+'</div><div class="button-row" style="margin-top:.4rem"><button class="btn secondary" data-copy-invite="'+esc(p.pin)+'">Copy PIN</button><button class="btn secondary" data-copy-link="'+esc(link)+'">Copy magic link</button></div></div>';}).join("")||'<p class="muted">Start a case to generate invites.</p>';}catch(e){if($("inviteCase"))$("inviteCase").textContent=e.message;if($("playerInvites"))$("playerInvites").innerHTML="";}}
-function renderSettings(){loadInvites();var rows=[["Case",DATA.case_name],["Case pack ID",DATA.case_id],["Players",DATA.total],["Voters",DATA.voters],["Majority required",DATA.majority],["Archivist",DATA.archivist_name],["Agenda",DATA.archivist_variant],["Motive",DATA.motive_short],["Scheduled messages",(DATA.items||[]).length]];$("settingsGrid").innerHTML=rows.map(function(r){return '<div><small>'+esc(r[0])+'</small><b>'+esc(r[1]==null?"—":r[1])+'</b></div>';}).join("");}
+async function loadRoster(){
+  try{
+    var r=await api("/api/roster");
+    var list=$("rosterList");
+    if(list){
+      list.innerHTML=(r.players||[]).map(function(p){
+        var isArch=p.name===r.archivist_name;
+        return '<div class="panel" style="margin:.4rem 0;padding:.65rem;display:flex;justify-content:space-between;align-items:center;gap:.5rem">'
+          +'<div><b>'+esc(p.name)+'</b>'+(isArch?' <span class="tag">ARCHIVIST</span>':'')+'</div>'
+          +'<button class="btn secondary" data-roster-remove="'+esc(p.name)+'" '+(r.count<=5?'disabled':'')+'>Remove</button></div>';
+      }).join("");
+    }
+    var sel=$("rosterArchivist");
+    if(sel){
+      sel.innerHTML=(r.players||[]).map(function(p){
+        return '<option value="'+esc(p.name)+'" '+(p.name===r.archivist_name?'selected':'')+'>'+esc(p.name)+'</option>';
+      }).join("");
+    }
+    var nc=$("rosterListNc");
+    if(nc){
+      nc.textContent="Roster ("+r.count+"): "+(r.players||[]).map(function(p){return p.name;}).join(", ")+" · Archivist: "+r.archivist_name;
+    }
+    if($("rosterStatus")) $("rosterStatus").textContent=r.count+" players (need 5–8)";
+  }catch(e){if($("rosterStatus"))$("rosterStatus").textContent=e.message;}
+}
+async function rosterAdd(){
+  var name=($("rosterNewName")&&$("rosterNewName").value||"").trim();
+  if(!name)return;
+  try{
+    await api("/api/roster/players",{method:"POST",body:JSON.stringify({name:name})});
+    $("rosterNewName").value="";
+    toast("Added "+name);
+    loadRoster();
+  }catch(e){if($("rosterStatus"))$("rosterStatus").textContent=e.message;toast(e.message);}
+}
+async function rosterRemove(name){
+  try{
+    await api("/api/roster/players/"+encodeURIComponent(name),{method:"DELETE"});
+    toast("Removed "+name);
+    loadRoster();
+  }catch(e){toast(e.message);}
+}
+async function rosterSetArch(){
+  var name=$("rosterArchivist").value;
+  try{
+    await api("/api/roster",{method:"PUT",body:JSON.stringify({archivist_name:name})});
+    toast("Archivist set to "+name);
+    loadRoster();
+  }catch(e){toast(e.message);}
+}
+async function loadInvites(){try{var r=await api("/api/gm/player-invites");$("inviteCase").textContent="Case code: "+(r.case_code||"—")+" · "+(r.case_name||"");var origin=location.origin;$("playerInvites").innerHTML=(r.players||[]).map(function(p){var link=origin+(p.magic_path||("/player?token="));return '<div class="panel" style="margin:.5rem 0;padding:.75rem"><b>'+esc(p.name)+(p.is_archivist?' · Archivist':'')+'</b><div class="muted small">PIN '+esc(p.pin)+'</div><div class="button-row" style="margin-top:.4rem"><button class="btn" data-copy-link="'+esc(link)+'">Copy invite link</button><button class="btn secondary" data-copy-invite="'+esc(p.pin)+'">Copy PIN</button></div></div>';}).join("")||'<p class="muted">Generate a case to create magic links.</p>';}catch(e){if($("inviteCase"))$("inviteCase").textContent=e.message;if($("playerInvites"))$("playerInvites").innerHTML="";}}
+function renderSettings(){loadRoster();loadInvites();var rows=[["Case",DATA&&DATA.case_name],["Case pack ID",DATA&&DATA.case_id],["Players",DATA&&DATA.total],["Voters",DATA&&DATA.voters],["Majority required",DATA&&DATA.majority],["Archivist",DATA&&DATA.archivist_name],["Agenda",DATA&&DATA.archivist_variant],["Motive",DATA&&DATA.motive_short],["Scheduled messages",DATA&&(DATA.items||[]).length]];$("settingsGrid").innerHTML=rows.map(function(r){return '<div><small>'+esc(r[0])+'</small><b>'+esc(r[1]==null?"—":r[1])+'</b></div>';}).join("");}
 function findItem(id){return (DATA.items||[]).find(function(i){return i.id===id;});}
 function openMessage(id){var i=findItem(id);if(!i)return;$("msgModalTitle").textContent=i.title||"Message";$("msgModalBody").textContent=i.body||"";window.currentMessage=i.body||"";$("msgModal").hidden=false;}
 function openMaster(){if(!DATA)return toast("Start a case first.");$("masterBody").textContent=DATA.master_file||"Master file unavailable.";$("masterModal").hidden=false;closeDrawer();}
@@ -30,9 +80,9 @@ function closeModal(which){$(which==="master"?"masterModal":"msgModal").hidden=t
 function wa(text){window.open("https://wa.me/?text="+encodeURIComponent(text||""),"_blank","noopener");}
 async function copy(text){try{await navigator.clipboard.writeText(text||"");toast("Copied to clipboard.");}catch(e){toast("Clipboard access was blocked by the browser.");}}
 function handleItems(e){var t=e.target.closest("[data-open],[data-copy],[data-wa],[data-sent]");if(!t)return;var id=t.dataset.open||t.dataset.copy||t.dataset.wa||t.dataset.sent;var i=findItem(id);if(t.dataset.open!==undefined){openMessage(id);return;}if(t.dataset.copy!==undefined){copy(i&&i.body);return;}if(t.dataset.wa!==undefined){wa(i&&i.body);return;}if(t.dataset.sent!==undefined){sent[id]=1;try{localStorage.setItem("lockin_sent",JSON.stringify(Object.keys(sent)));}catch(x){}renderToday();if(!$("view-journey").hidden)renderJourney();toast("Marked as sent on this device.");}}
-async function loadCases(){try{cases=await api("/api/cases");$("caseSelect").innerHTML=cases.map(function(c){return '<option value="'+esc(c.id)+'">'+esc(c.name||c.id)+'</option>';}).join("");updateCaseBlurb();}catch(e){$("caseBlurb").textContent="Could not load case packs: "+e.message;}}
+async function loadCases(){loadRoster();try{cases=await api("/api/cases");$("caseSelect").innerHTML=cases.map(function(c){return '<option value="'+esc(c.id)+'">'+esc(c.name||c.id)+'</option>';}).join("");updateCaseBlurb();}catch(e){$("caseBlurb").textContent="Could not load case packs: "+e.message;}}
 function updateCaseBlurb(){var c=cases.find(function(x){return x.id===$("caseSelect").value;});$("caseBlurb").textContent=c?c.blurb||"":"Select a case pack.";}
-async function startGame(){var btn=$("btnNewGame");btn.disabled=true;$("ncStatus").textContent="Building a new run…";try{var payload={case_id:$("caseSelect").value};var ag=$("agendaSelect").value;if(ag)payload.archivist_variant=ag;if($("startDate").value)payload.start_date=$("startDate").value;var started=await api("/api/games",{method:"POST",body:JSON.stringify(payload)});sent={};try{localStorage.removeItem("lockin_sent");}catch(e){}if(started&&started.player_invites){$("ncStatus").textContent="Case code "+started.player_invites.case_code+" — open Settings for PINs & magic links.";}else{$("ncStatus").textContent="Case created. Loading the new dashboard…";}await loadData();try{loadInvites();}catch(x){}view("today");toast("New case generated. Roles and Archivist agenda were drawn automatically.");}catch(e){$("ncStatus").textContent="Could not start case: "+e.message;}finally{btn.disabled=false;}}
+async function startGame(){var btn=$("btnNewGame");btn.disabled=true;$("ncStatus").textContent="Building a new run…";try{var payload={case_id:$("caseSelect").value};var ag=$("agendaSelect").value;if(ag)payload.archivist_variant=ag;if($("startDate").value)payload.start_date=$("startDate").value;var started=await api("/api/games",{method:"POST",body:JSON.stringify(payload)});sent={};try{localStorage.removeItem("lockin_sent");}catch(e){}if(started&&started.player_invites){$("ncStatus").textContent="Case code "+started.player_invites.case_code+" — open Settings for magic invite links.";}else{$("ncStatus").textContent="Case created. Loading the new dashboard…";}await loadData();try{loadInvites();}catch(x){}view("today");toast("New case generated. Copy magic links from Case settings.");}catch(e){$("ncStatus").textContent="Could not start case: "+e.message;}finally{btn.disabled=false;}}
 async function loadData(){DATA=await api("/data.json");currentDay=DATA.current_day||1;(DATA.items||[]).forEach(function(i){if(i.sent)sent[i.id]=1;});renderToday();setPlayerSelects();}
 async function dossier(){var name=$("dossierPlayer").value;if(!name)return;try{var r=await api("/api/games/current/dossier/"+encodeURIComponent(name));$("dossierBody").textContent=r.text;$("dossierBody").hidden=false;}catch(e){$("dossierBody").textContent=e.message;$("dossierBody").hidden=false;}}
 async function saveSuspects(){var a=$("spA").value,b=$("spB").value;if(!a||!b||a===b){$("spStatus").textContent="Choose two different suspects.";return;}try{var r=await api("/api/games/current/soft-pressure/suspects",{method:"POST",body:JSON.stringify({player:$("spPlayer").value,suspect_a:a,suspect_b:b})});$("spStatus").textContent=r.message||"Recorded.";refreshPressure();}catch(e){$("spStatus").textContent=e.message;}}
@@ -52,7 +102,10 @@ $("copyMsg").addEventListener("click",function(){copy(window.currentMessage);});
 $("caseSelect").addEventListener("change",updateCaseBlurb);$("btnNewGame").addEventListener("click",startGame);
 $("loadDossier").addEventListener("click",dossier);$("saveSuspects").addEventListener("click",saveSuspects);$("saveChallenge").addEventListener("click",saveChallenge);$("refreshPressure").addEventListener("click",refreshPressure);
 $("loadAbilities").addEventListener("click",loadAbilities);$("abilityList").addEventListener("click",function(e){var b=e.target.closest("[data-ability]");if(b)selectAbility(b);});$("previewAbility").addEventListener("click",function(){runAbility(true);});$("useAbility").addEventListener("click",function(){runAbility(false);});$("buildReveal").addEventListener("click",reveal);
-if($("refreshInvites"))$("refreshInvites").addEventListener("click",loadInvites);
+if($("refreshInvites"))$("refreshInvites").addEventListener("click",async function(){try{await api("/api/gm/player-invites/refresh",{method:"POST",body:"{}"});}catch(e){}loadInvites();toast("Invite links updated");});
+if($("rosterAddBtn"))$("rosterAddBtn").addEventListener("click",rosterAdd);
+if($("rosterSaveArch"))$("rosterSaveArch").addEventListener("click",rosterSetArch);
+if($("rosterList"))$("rosterList").addEventListener("click",function(e){var b=e.target.closest("[data-roster-remove]");if(b)rosterRemove(b.getAttribute("data-roster-remove"));});
 if($("playerInvites"))$("playerInvites").addEventListener("click",function(e){var a=e.target.closest("[data-copy-invite]");if(a){copy(a.getAttribute("data-copy-invite"));return;}var b=e.target.closest("[data-copy-link]");if(b){copy(b.getAttribute("data-copy-link"));}});
 }
 async function init(){bind();$("startDate").value=new Date().toISOString().slice(0,10);await loadCases();try{await loadData();}catch(e){$("dayTitle").textContent="No active case";$("caseSub").textContent="Create a new case to begin."; $("dueList").innerHTML='<p class="empty">No active game. Open New case to generate one.</p>';$("sideMeta").textContent="No active case";}}
