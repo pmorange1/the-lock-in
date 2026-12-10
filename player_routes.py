@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Optional
 
-from fastapi import Header, HTTPException, Query
+from fastapi import Header, HTTPException, Query, Request
 from pydantic import BaseModel
 
 
@@ -80,9 +80,10 @@ def register_player_routes(app, load_json, require_scenario):
             raise HTTPException(400, str(e))
 
     @app.get("/api/gm/player-invites")
-    def player_invites():
+    def player_invites(request: Request):
         from player_access import invite_links
-        data = invite_links("")
+        base = str(request.base_url).rstrip("/")
+        data = invite_links(base)
         if not data:
             raise HTTPException(404, "No player access yet — start a game first")
         return data
@@ -229,19 +230,28 @@ def register_player_routes(app, load_json, require_scenario):
         from game_day import day_info
         info = day_info(sched)
         day, date = info["current_day"], info["date"]
+        try:
+            from message_releases import list_released
+            released = set(list_released())
+        except Exception:
+            released = set()
         public = []
         for e in sched:
             if e.get("target_type") != "group":
                 continue
-            if date and not (e.get("send_at") or "").startswith(date):
-                continue
+            eid = e.get("id") or ""
+            send_at = e.get("send_at") or ""
+            if eid not in released:
+                if date and not send_at.startswith(date):
+                    continue
             msg = e.get("message") or ""
             title = msg.strip().split("\n")[0].replace("*", "").replace("_", "").strip()[:70]
             public.append({
-                "id": e.get("id"),
-                "time": (e.get("send_at") or "")[11:16],
-                "title": title or e.get("id"),
+                "id": eid,
+                "time": send_at[11:16] if len(send_at) >= 16 else "",
+                "title": title or eid,
                 "preview": msg.replace("*", "").replace("_", "").strip()[:180],
+                "released": eid in released,
             })
         from office_hours import remaining
         from game_config import OFFICE_HOURS_QUESTIONS as OHQ
@@ -371,6 +381,20 @@ def register_player_routes(app, load_json, require_scenario):
         info = day_info(sched)
         items = player_private_items(sched, p["name"], info.get("date"))
         return {"items": items, "count": len(items), "current_day": info.get("current_day"), "date": info.get("date")}
+
+    @app.post("/api/gm/messages/{msg_id}/release")
+    def gm_release_message(msg_id: str):
+        """Post a scheduled message into the player app (group or private)."""
+        from message_releases import release
+        sched = load_json("master_schedule.json") or []
+        if not any((e.get("id") == msg_id) for e in sched):
+            raise HTTPException(404, "Message not in schedule")
+        return release(msg_id)
+
+    @app.get("/api/gm/messages/released")
+    def gm_released_list():
+        from message_releases import list_released
+        return {"ids": list_released()}
 
     from lock_routes import register_player_lock_routes
     register_player_lock_routes(app, require_scenario, require_player)
