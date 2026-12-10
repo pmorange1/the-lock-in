@@ -66,7 +66,7 @@ def build():
         "bonus": s.get("bonus", {}).get("text"),
         "dates": dates,
         "day_map": {d: i + 1 for i, d in enumerate(dates)},
-        "current_day": min(3, len(dates)) if dates else 1,
+        "current_day": 1,
         "items": items,
         "players": players,
         "master_file": arch,
