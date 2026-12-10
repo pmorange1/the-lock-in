@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#12110f">
 <title>The Lock-In — Player</title>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/player/styles.css?v=7">
+<link rel="stylesheet" href="/player/styles.css?v=8">
 </head>
 <body>
 <div id="toast" class="toast" hidden></div>
@@ -145,10 +145,10 @@
       <div class="panel-head">
         <div class="row-between">
           <p class="eyebrow red">GROUP MOMENTS</p>
-          <span class="pill pill-neutral">DAYS 3 & 4</span>
+          <span class="pill pill-neutral">DAYS 3–5</span>
         </div>
-        <h1 class="serif">Moments</h1>
-        <p class="muted">Use these when the group is ready — usually Day 3 (suspects) and Day 4 (challenge).</p>
+        <h1 class="serif">Votes</h1>
+        <p class="muted">Day 3 suspects, Day 4 challenge, and the Day 5 final Killer vote.</p>
       </div>
       <div class="stack">
         <div class="card moment-card">
@@ -172,11 +172,38 @@
           <button id="btnChallenge" class="btn">Submit challenge</button>
           <p id="chStatus" class="muted small" style="margin:.55rem 0 0"></p>
         </div>
+        <div class="card moment-card" id="finalVoteCard">
+          <div class="row-between">
+            <span class="eyebrow">DAY 5 · FINAL</span>
+            <span class="pill pill-accent">VOTE</span>
+          </div>
+          <h2 class="card-title">Final vote</h2>
+          <p class="muted small" id="finalVoteHelp">Name who you think is the Killer. Optional: mark secrets you can prove, and whether the group hit the scenario bonus.</p>
+          <label>Who is the Killer?<select id="finalVote"></select></label>
+          <label>Secrets you can correctly name (hold Ctrl/Cmd to pick several)
+            <select id="finalExposed" multiple size="5"></select>
+          </label>
+          <label class="check-row"><input type="checkbox" id="finalBonus"> I am answering the scenario bonus</label>
+          <label class="check-row"><input type="checkbox" id="finalRumour"> A rumour swayed me</label>
+          <label class="check-row"><input type="checkbox" id="finalPlant"> I treated a planted item as real</label>
+          <div id="lookoutPathWrap" hidden>
+            <label>Lookout path
+              <select id="finalLookoutPath">
+                <option value="">Choose…</option>
+                <option value="private">PRIVATE — keep my secret safe</option>
+                <option value="shared">SHARED — help name the Killer</option>
+              </select>
+            </label>
+          </div>
+          <p class="muted small" id="finalBonusText" style="margin-top:.5rem"></p>
+          <button id="btnFinalVote" class="btn">Submit final vote</button>
+          <p id="finalStatus" class="muted small" style="margin:.55rem 0 0"></p>
+        </div>
       </div>
     </div>
   </main>
 </section>
 
-<script src="/player/app.js?v=7"></script>
+<script src="/player/app.js?v=8"></script>
 </body>
 </html>
