@@ -74,109 +74,97 @@
             var m = rest.match(/^([^\s(]+)\s*(?:\*\(([^)]+)\)\*)?/);
             if (m) {
               out.lockId = m[1];
-              out.lockNote = m[2] || "Keep private unless you choose to reveal it";
+              out.lockNote = m[2] || "";
             } else {
               out.lockId = rest;
             }
           }
         });
-      } else if (b.indexOf("*IN ONE LINE:*") === 0 || b.indexOf("*WHAT YOU WANT:*") !== -1) {
-        b.split("\n").forEach(function(line){
-          if (line.indexOf("*IN ONE LINE:*") === 0) {
-            out.oneLine = line.replace("*IN ONE LINE:*", "").trim();
-          } else if (line.indexOf("*WHAT YOU WANT:*") === 0) {
-            out.objective = line.replace("*WHAT YOU WANT:*", "").trim();
-          }
-        });
-      } else if (b.indexOf("*WHAT YOU KNOW:*") === 0) {
+        return;
+      }
+
+      if (b.indexOf("*IN ONE LINE:*") === 0) {
+        out.oneLine = b.replace("*IN ONE LINE:*", "").trim();
+        return;
+      }
+      if (b.indexOf("*YOUR OBJECTIVE:*") === 0) {
+        out.objective = b.replace("*YOUR OBJECTIVE:*", "").trim();
+        return;
+      }
+      if (b.indexOf("*WHAT YOU KNOW:*") === 0) {
         out.knows = b.split("\n").slice(1).map(stripBullet).filter(Boolean);
-      } else if (b.indexOf("*WHAT YOU DID:*") === 0) {
+        return;
+      }
+      if (b.indexOf("*WHAT YOU DID:*") === 0) {
         out.did = b.split("\n").slice(1).map(stripBullet).filter(Boolean);
-      } else if (b.indexOf("*YOUR SECRET:*") === 0) {
+        return;
+      }
+      if (b.indexOf("*YOUR SECRET:*") === 0) {
         out.secret = b.split("\n").slice(1).map(stripBullet).filter(Boolean);
-      } else if (b.indexOf("*YOUR ABILITIES:*") === 0) {
+        if (!out.secret.length) out.secret = [b.replace("*YOUR SECRET:*", "").trim()].filter(Boolean);
+        return;
+      }
+      if (b.indexOf("*YOUR ABILITIES:*") === 0 || b.indexOf("*ABILITIES:*") === 0) {
         out.abilities = b.split("\n").slice(1).map(stripBullet).filter(Boolean);
-      } else if (b.indexOf("*HOW YOU SCORE:*") === 0) {
-        var scoreBody = b.replace("*HOW YOU SCORE:*", "").trim();
-        out.scoring = scoreBody.split("|").map(function(part){
-          var p = part.trim().replace(/\.$/, "");
-          var m = p.match(/^(\+\d+)\s+(.+)$/);
-          return m ? { pts: m[1], desc: m[2] } : { pts: "PTS", desc: p };
-        }).filter(function(x){ return x.desc; });
-      } else if (b.indexOf("the Archivist") !== -1 || b.indexOf("Treat their word") !== -1) {
-        out.archivistNote = b;
+        return;
+      }
+      if (b.indexOf("*HOW YOU SCORE:*") === 0 || b.indexOf("*SCORING:*") === 0) {
+        b.split("\n").slice(1).forEach(function(line){
+          var s = stripBullet(line);
+          var mm = s.match(/^([+−\-]?\d+)\s*[—\-:]\s*(.+)$/);
+          if (mm) out.scoring.push({ pts: mm[1], desc: mm[2] });
+          else if (s) out.scoring.push({ pts: "", desc: s });
+        });
+        return;
+      }
+      if (/archivist/i.test(b) && /note|caution|warning/i.test(b)) {
+        out.archivistNote = b.replace(/^\*?[^*]*\*:?\s*/, "").trim() || b;
       }
     });
-
     return out;
   }
 
   function renderDossierCards(d){
-    var src = d && d.dossier ? d.dossier : null;
-    var parsed = src ? {
-      roleHeader: src.is_killer ? "THE KILLER" : ((src.role_name || "") + (src.category ? " (" + src.category + ")" : "")),
-      lockId: src.lockId || src.lock_id || "",
-      lockNote: src.lockNote || src.lock_note || "Keep private unless you choose to reveal it",
-      oneLine: src.oneline || "",
-      objective: src.objective || "",
-      knows: src.knows || [],
-      did: src.did || [],
-      secret: src.secret || [],
-      abilities: src.abilities || [],
-      archivistNote: src.archivistNote || src.archivist_note || "",
-      scoring: (src.scoring || []).map(function(x){ return { pts: x.pts, desc: x.label || x.desc }; }),
-      rawFallback: d.text || ""
-    } : parseDossierText(d.text);
-
-    var isKiller = !!(src ? src.is_killer : /KILLER/i.test(parsed.roleHeader || d.role_name || ""));
-    var catMatch = parsed.roleHeader.match(/\(([^)]+)\)/);
-    var category = isKiller ? "KILLER" : ((src && src.category) || (catMatch ? catMatch[1] : "")).toUpperCase();
-
-    var badge = $("dossierCategoryBadge");
-    if (category) {
-      badge.textContent = category;
-      badge.className = "pill " + (isKiller ? "pill-danger" : "pill-neutral");
-      badge.hidden = false;
-    } else {
-      badge.hidden = true;
-    }
-
-    if (!parsed.objective && !parsed.did.length && !parsed.knows.length) {
-      $("dossierStructured").innerHTML = '<div class="body-block">' + esc(d.text || "") + '</div>';
-      return;
-    }
+    var parsed = parseDossierText(d.text || "");
+    if (d.lock_id && !parsed.lockId) parsed.lockId = d.lock_id;
+    if (d.secret && d.secret.length && !parsed.secret.length) parsed.secret = d.secret;
+    if (d.objective && !parsed.objective) parsed.objective = d.objective;
+    if (d.oneline && !parsed.oneLine) parsed.oneLine = d.oneline;
 
     var html = [];
-
     html.push(
-      '<section class="card dossier-hero ' + (isKiller ? 'is-killer' : '') + '">' +
-        (parsed.lockId
-          ? '<div class="lock-strip">' +
-              '<div><div class="eyebrow">PRIVATE SMART-LOCK ID</div><div class="muted small">' + esc(parsed.lockNote) + '</div></div>' +
-              '<div class="lock-id-box">' + esc(parsed.lockId) + '</div>' +
-            '</div>'
-          : '') +
-        (parsed.oneLine ? '<p class="dossier-hook">' + formatInline(parsed.oneLine) + '</p>' : '') +
-        (parsed.objective
-          ? '<div class="objective-box">' +
-              '<div class="eyebrow red">YOUR OBJECTIVE</div>' +
-              '<div class="objective-text">' + formatInline(parsed.objective) + '</div>' +
-            '</div>'
-          : '') +
+      '<section class="card">' +
+        '<div class="eyebrow">IDENTITY</div>' +
+        '<h2 class="card-title">' + esc(d.role_name || parsed.roleHeader || "Your role") + '</h2>' +
+        (parsed.oneLine ? '<p class="muted">' + formatInline(parsed.oneLine) + '</p>' : '') +
+        (parsed.lockId ? '<div style="margin-top:.75rem"><div class="eyebrow">SMART-LOCK ID</div><div class="lock-id">' + esc(parsed.lockId) + '</div>' +
+          (parsed.lockNote ? '<div class="muted small">' + esc(parsed.lockNote) + '</div>' : '') + '</div>' : '') +
       '</section>'
     );
 
+    if (parsed.objective) {
+      html.push(
+        '<section class="card">' +
+          '<div class="eyebrow red">OBJECTIVE</div>' +
+          '<h2 class="card-title">What you are trying to do</h2>' +
+          '<p style="margin:0;line-height:1.45">' + formatInline(parsed.objective) + '</p>' +
+        '</section>'
+      );
+    }
+
     if (parsed.secret.length) {
       html.push(
-        '<section class="card secret-card" id="secretBox" data-revealed="0">' +
+        '<section class="card secret-card">' +
           '<div class="row-between">' +
-            '<div><div class="eyebrow red">YOUR SECRET</div><h2 class="card-title">Personal Liability</h2></div>' +
+            '<div class="eyebrow red">PRIVATE SECRET</div>' +
             '<button type="button" class="btn ghost small-btn" id="btnToggleSecret">Reveal</button>' +
           '</div>' +
-          '<div id="secretMask" class="secret-mask">Hidden to prevent table peeking. Tap <strong>Reveal</strong> to view.</div>' +
-          '<ul id="secretContent" class="dossier-list" hidden>' +
-            parsed.secret.map(function(item){ return '<li>' + formatInline(item) + '</li>'; }).join("") +
-          '</ul>' +
+          '<div id="secretBox" data-revealed="0">' +
+            '<div id="secretMask" class="secret-mask">••••••••••••••••</div>' +
+            '<div id="secretContent" class="secret-content" hidden>' +
+              parsed.secret.map(function(s){ return '<p style="margin:.35rem 0">' + formatInline(s) + '</p>'; }).join("") +
+            '</div>' +
+          '</div>' +
         '</section>'
       );
     }
@@ -184,7 +172,6 @@
     if (parsed.knows.length) {
       html.push(
         '<section class="card">' +
-          '<div class="eyebrow">INTEL &amp; CLUES</div>' +
           '<h2 class="card-title">What you know</h2>' +
           '<ul class="dossier-list">' +
             parsed.knows.map(function(item){ return '<li>' + formatInline(item) + '</li>'; }).join("") +
@@ -196,7 +183,6 @@
     if (parsed.did.length) {
       html.push(
         '<section class="card">' +
-          '<div class="eyebrow">YOUR MOVEMENTS</div>' +
           '<h2 class="card-title">What you did</h2>' +
           '<ul class="dossier-timeline">' +
             parsed.did.map(function(item){ return '<li>' + formatInline(item) + '</li>'; }).join("") +
@@ -236,7 +222,7 @@
     if (parsed.archivistNote) {
       html.push(
         '<div class="archivist-note">' +
-          '<strong>Archivist Caution:</strong> ' + esc(parsed.archivistNote) +
+          '<strong>Archivist caution:</strong> ' + esc(parsed.archivistNote) +
         '</div>'
       );
     }
@@ -312,14 +298,11 @@
     if (!t) return false;
     try {
       var res = await api("/api/auth/magic?token=" + encodeURIComponent(t));
-      if (!res || !res.token) throw new Error("Invalid magic link response");
       token = res.token;
       localStorage.setItem(TOKEN_KEY, token);
       history.replaceState({}, "", "/player");
       return true;
     } catch (e) {
-      token = "";
-      localStorage.removeItem(TOKEN_KEY);
       showJoin(e.message);
       return false;
     }
@@ -336,13 +319,11 @@
           pin: $("joinPin").value.trim()
         })
       });
-      if (!res || !res.token) throw new Error("Missing session token");
       token = res.token;
       localStorage.setItem(TOKEN_KEY, token);
       history.replaceState({}, "", "/player");
       await bootApp();
-      var who = (res.player && res.player.name) || $("joinName").value.trim();
-      if (who) toast("Welcome, " + who);
+      toast("Welcome, " + res.player.name);
     } catch (e) {
       $("joinErr").hidden = false;
       $("joinErr").textContent = e.message;
@@ -366,30 +347,48 @@
   async function loadHome(){
     try {
       var data = await api("/api/public/today");
-      var dayNum = data.current_day || 1;
+      var day = data.current_day || 1;
       var total = data.total_days || 5;
-      $("homeDay").textContent = "Day " + dayNum + " of " + total;
-      $("homeDayBadge").textContent = "DAY " + dayNum + "/" + total;
+      $("homeDay").textContent = "Day " + day + " of " + total;
+      $("homeDayBadge").textContent = "DAY " + day;
       $("homeSub").textContent = (data.case_name || "") + (data.date ? " · " + data.date : "");
-      var actions = [];
-      actions.push({ tag: "PRIVATE", title: "Review your dossier", sub: "Role, objective, secret & timeline", tab: "dossier" });
-      actions.push({ tag: "SHARED", title: "Evidence board", sub: "Public facts the group shares", tab: "evidence" });
-      if ((data.office_hours_left || 0) > 0) {
-        actions.push({ tag: "INTEL", title: "Ask the Archivist", sub: data.office_hours_left + " question(s) left today", tab: "ask" });
+
+      var track = [];
+      for (var d = 1; d <= total; d++) {
+        var cls = "day-step" + (d < day ? " done" : (d === day ? " now" : ""));
+        track.push('<div class="'+cls+'">D'+d+'</div>');
       }
-      actions.push({ tag: "POWER", title: "Role abilities", sub: "Preview or spend a power", tab: "abilities" });
-      actions.push({ tag: "VOTE", title: "Group moments", sub: data.moments_hint || "Day 3 suspects · Day 4 challenge", tab: "moments" });
+      if ($("homeDayTrack")) $("homeDayTrack").innerHTML = track.join("");
+
+      var guides = {
+        1: "Start with My file. Learn your role and secret. Public evidence usually begins on Day 2.",
+        2: "Check Evidence for new public items. Talk to the group. Ask the Archivist only if you are stuck.",
+        3: "More evidence lands. When the group is ready, open Votes and submit your top two suspects.",
+        4: "Late evidence and the challenge. Name one evidence item you want pressure on.",
+        5: "Final day. Compare notes, then follow the GM for the group vote and reveal."
+      };
+      if ($("homeGuide")) {
+        $("homeGuide").hidden = false;
+        $("homeGuide").textContent = guides[day] || guides[1];
+      }
+
+      var actions = [];
+      actions.push({ title: "Read your private file", sub: "Role, secret, and what only you know", tab: "dossier" });
+      actions.push({ title: "Open the evidence board", sub: day < 2 ? "Usually empty until Day 2" : "Public facts released so far", tab: "evidence" });
+      if ((data.office_hours_left || 0) > 0) {
+        actions.push({ title: "Ask the Archivist", sub: data.office_hours_left + " question(s) left today", tab: "ask" });
+      }
+      actions.push({ title: "Role powers", sub: "Preview safely, then spend if you need to", tab: "abilities" });
+      if (day >= 3) {
+        actions.push({ title: "Group votes", sub: data.moments_hint || "Day 3 suspects · Day 4 challenge", tab: "moments" });
+      }
       $("homeActions").innerHTML = actions.map(function(a){
-        return '<div class="card action" data-go="'+a.tab+'">' +
-          '<div><span class="pill pill-neutral" style="margin-bottom:.3rem">'+esc(a.tag)+'</span>' +
-          '<div><strong>'+esc(a.title)+'</strong></div><div class="muted small">'+esc(a.sub)+'</div></div>' +
-          '<span class="action-arrow">→</span></div>';
+        return '<div class="card action"><div><strong>'+esc(a.title)+'</strong><div class="muted small">'+esc(a.sub)+'</div></div>'+
+          '<button class="btn" data-go="'+a.tab+'">Open</button></div>';
       }).join("");
       $("homeFeed").innerHTML = (data.public_items || []).map(function(i){
-        return '<article class="feed-card">' +
-          '<div class="row-between"><span class="pill pill-neutral">DISPATCH</span><span class="meta">'+esc(i.time||"")+'</span></div>' +
-          '<h3>'+esc(i.title)+'</h3><p>'+formatInline(i.preview||"")+'</p></article>';
-      }).join("") || '<div class="card muted">No public updates for this day yet.</div>';
+        return '<article class="feed-card"><div class="meta">'+esc(i.time||"")+'</div><h3>'+esc(i.title)+'</h3><p>'+formatInline(i.preview||"")+'</p></article>';
+      }).join("") || '<div class="card muted">Nothing posted to the group for this day yet. Check again after the GM sends updates.</div>';
     } catch (e) {
       $("homeFeed").innerHTML = '<div class="card error">'+esc(e.message)+'</div>';
     }
@@ -449,19 +448,13 @@
       var rem = s.remaining || 0;
       var max = s.max || 0;
       $("askLeft").textContent = rem + " of " + max + " questions left today";
-      $("askQuotaBadge").textContent = rem + "/" + max + " LEFT";
-      $("askQuotaBadge").className = "pill " + (rem > 0 ? "pill-accent" : "pill-neutral");
+      if ($("askQuotaBadge")) $("askQuotaBadge").textContent = rem + " LEFT";
       $("askHistory").innerHTML = (s.history || []).slice().reverse().map(function(h){
-        var st = String(h.status || "logged");
-        return '<div class="card">' +
-          '<div class="row-between"><span class="meta">'+esc(h.at||"")+'</span><span class="pill pill-neutral">'+esc(st)+'</span></div>' +
-          '<p style="margin:.45rem 0 0;font-weight:500">'+esc(h.question||"")+'</p>' +
-          (h.answer ? '<div class="answer-box"><div class="eyebrow" style="margin-bottom:.2rem">ARCHIVIST REPLY</div>'+formatInline(h.answer)+'</div>' : '') +
-        '</div>';
+        return '<div class="card"><div class="meta">'+esc(h.at||"")+' · '+esc(h.status||"")+'</div><p>'+esc(h.question||"")+'</p>'+
+          (h.answer ? '<p class="muted"><b>Answer:</b> '+esc(h.answer)+'</p>' : '<p class="muted small">Waiting for the Archivist…</p>') + '</div>';
       }).join("") || '<div class="card muted">No questions yet.</div>';
     } catch (e) {
       $("askLeft").textContent = e.message;
-      $("askQuotaBadge").textContent = "—";
     }
   }
 
@@ -488,22 +481,13 @@
     try {
       var r = await api("/api/me/abilities");
       var list = r.abilities || [];
-      var avail = list.filter(function(a){ return !a.used; }).length;
-      $("abilityCountBadge").textContent = avail + " OF " + list.length + " READY";
+      if ($("abilityCountBadge")) $("abilityCountBadge").textContent = list.length + (list.length === 1 ? " POWER" : " POWERS");
       $("abilityList").innerHTML = list.map(function(a){
-        return '<div class="ability-row '+(a.used?'is-used':'')+'">' +
-          '<div>' +
-            '<div class="row-between" style="justify-content:flex-start;gap:.45rem;flex-wrap:wrap">' +
-              '<b>'+esc(a.name)+'</b>' +
-              '<span class="pill '+(a.used?'pill-neutral':'pill-accent')+'">'+(a.used ? "Used" : ("Limit: " + a.limit))+'</span>' +
-            '</div>' +
-            '<small>'+esc(a.blurb||"")+'</small>' +
-          '</div>' +
-          '<button class="btn secondary small-btn" data-ability="'+esc(a.key)+'" data-name="'+esc(a.name)+'" data-blurb="'+esc(a.blurb||"")+'" '+(a.used?"disabled":"")+'>Select</button>' +
-        '</div>';
+        return '<div class="ability-row"><div><b>'+esc(a.name)+'</b><small>'+esc(a.blurb||"")+'</small>'+
+          '<small>'+(a.used ? "Already used" : ("Limit: " + a.limit))+'</small></div>'+
+          '<button class="btn secondary" data-ability="'+esc(a.key)+'" data-name="'+esc(a.name)+'" data-blurb="'+esc(a.blurb||"")+'" '+(a.used?"disabled":"")+'>Select</button></div>';
       }).join("") || '<div class="card muted">This role has no active abilities — your edge is private knowledge.</div>';
     } catch (e) {
-      $("abilityCountBadge").textContent = "0 POWERS";
       $("abilityList").innerHTML = '<div class="card error">'+esc(e.message)+'</div>';
     }
   }
@@ -514,9 +498,7 @@
     $("abilityBlurb").textContent = btn.getAttribute("data-blurb");
     $("abilityArg").value = "";
     $("abilityResult").hidden = true;
-    $("abilityResult").innerHTML = "";
     $("abilityRunner").hidden = false;
-    $("abilityRunner").scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
 
   async function runAbility(preview){
@@ -526,27 +508,16 @@
         method: "POST",
         body: JSON.stringify({ key: selectedAbility, arg: $("abilityArg").value || null, preview: preview })
       });
-      var blocks = [];
-      if (r.reply) {
-        blocks.push('<div class="result-block"><div class="eyebrow red">FOR YOU</div><div class="result-body">' + formatInline(r.reply) + '</div></div>');
-      }
-      if (r.public) {
-        blocks.push('<div class="result-block"><div class="eyebrow">PUBLIC (IF GM POSTS)</div><div class="result-body">' + formatInline(r.public) + '</div></div>');
-      }
-      (r.tips || []).forEach(function(t){
-        blocks.push('<div class="result-block"><div class="eyebrow">TIP TO ' + esc(t.name) + '</div><div class="result-body">' + formatInline(t.message) + '</div></div>');
-      });
-      var headerPill = preview
-        ? '<span class="pill pill-accent">PREVIEW · NOT SPENT</span>'
-        : '<span class="pill pill-danger">SPENT &amp; RECORDED</span>';
-      $("abilityResult").innerHTML =
-        '<div class="row-between" style="margin-bottom:.45rem"><span class="eyebrow">OUTCOME</span>' + headerPill + '</div>' +
-        (blocks.join("") || '<div class="muted small">No additional output returned.</div>');
+      var lines = [];
+      if (r.reply) lines.push("FOR YOU\n" + r.reply);
+      if (r.public) lines.push("PUBLIC (if GM posts)\n" + r.public);
+      (r.tips || []).forEach(function(t){ lines.push("TIP TO " + t.name + "\n" + t.message); });
+      $("abilityResult").textContent = (preview ? "PREVIEW — not spent\n\n" : "USED\n\n") + lines.join("\n\n");
       $("abilityResult").hidden = false;
       if (!preview) loadAbilities();
       toast(preview ? "Preview ready" : "Ability used");
     } catch (e) {
-      $("abilityResult").innerHTML = '<div class="error" style="margin-top:0">' + esc(e.message) + '</div>';
+      $("abilityResult").textContent = e.message;
       $("abilityResult").hidden = false;
     }
   }
