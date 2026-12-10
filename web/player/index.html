@@ -3,26 +3,27 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#141311">
+<meta name="theme-color" content="#12110f">
 <title>The Lock-In — Player</title>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/player/styles.css?v=6">
+<link rel="stylesheet" href="/player/styles.css?v=7">
 </head>
 <body>
 <div id="toast" class="toast" hidden></div>
 
 <section id="view-join" class="view">
   <div class="join-card">
-    <div class="join-badge">RESTRICTED ACCESS</div>
+    <div class="join-badge">CASE FILE · PLAYERS ONLY</div>
     <h1 class="serif">The Lock-In</h1>
-    <p class="muted">Enter the case code and PIN from your GM — or open your magic invite link.</p>
+    <p class="muted">This is your private case file for the weekend. Use the invite link from your GM, or enter the details below.</p>
     <div class="card join-form">
       <label>Case code<input id="caseCode" autocomplete="off" autocapitalize="characters" placeholder="e.g. FERN-7K2"></label>
-      <label>Your name<input id="joinName" autocomplete="name" placeholder="Exact name on the cast"></label>
-      <label>PIN<input id="joinPin" inputmode="numeric" maxlength="6" placeholder="4-digit PIN"></label>
-      <button id="btnJoin" class="btn">Enter case</button>
+      <label>Your name (exactly as listed)<input id="joinName" autocomplete="name" placeholder="e.g. Sam Alexander"></label>
+      <label>PIN<input id="joinPin" inputmode="numeric" maxlength="6" placeholder="4 digits"></label>
+      <button id="btnJoin" class="btn">Open my file</button>
       <p id="joinErr" class="error" hidden></p>
     </div>
+    <p class="join-hint">Tip: a magic invite link fills these in and signs you in automatically.</p>
   </div>
 </section>
 
@@ -37,25 +38,28 @@
 
   <nav class="tabs" aria-label="Player navigation">
     <button data-tab="home" class="tab active">Today</button>
-    <button data-tab="dossier" class="tab">Dossier</button>
+    <button data-tab="dossier" class="tab">My file</button>
     <button data-tab="evidence" class="tab">Evidence</button>
     <button data-tab="ask" class="tab">Ask</button>
-    <button data-tab="abilities" class="tab">Abilities</button>
-    <button data-tab="moments" class="tab">Moments</button>
+    <button data-tab="abilities" class="tab">Powers</button>
+    <button data-tab="moments" class="tab">Votes</button>
   </nav>
 
   <main class="main">
     <div id="tab-home" class="tab-panel">
       <div class="panel-head">
         <div class="row-between">
-          <p class="eyebrow red">BRIEFING</p>
+          <p class="eyebrow red">TODAY'S BRIEFING</p>
           <span id="homeDayBadge" class="pill pill-neutral">DAY —</span>
         </div>
         <h1 class="serif" id="homeDay">Day —</h1>
         <p class="muted" id="homeSub"></p>
       </div>
+      <div id="homeDayTrack" class="day-track" aria-hidden="true"></div>
+      <div id="homeGuide" class="callout" hidden></div>
+      <h2 class="section">What to do</h2>
       <div id="homeActions" class="stack"></div>
-      <h2 class="section">Public updates</h2>
+      <h2 class="section">Public updates today</h2>
       <div id="homeFeed" class="stack"></div>
     </div>
 
@@ -80,7 +84,7 @@
           <span id="evidenceCountBadge" class="pill pill-neutral">0 ITEMS</span>
         </div>
         <h1 class="serif">Evidence board</h1>
-        <p class="muted">Verified public facts — no GM annotations.</p>
+        <p class="muted">Only items released so far. Tags like “solid” mean how clear the item looks — not whether it is true.</p>
       </div>
       <div id="evidenceFilters" class="filter-bar" role="group" aria-label="Filter evidence">
         <button type="button" class="filter-pill active" data-ev-filter="all">All</button>
@@ -99,11 +103,12 @@
         <h1 class="serif">Ask the Archivist</h1>
         <p class="muted" id="askLeft">—</p>
       </div>
+      <div class="callout" style="margin-bottom:.85rem">One or two careful questions beat a long list. Answers appear here when the Archivist replies.</div>
       <div class="card">
         <label style="margin-top:0">Your question
-          <textarea id="askQ" rows="3" placeholder="Ask one crisp, specific question…"></textarea>
+          <textarea id="askQ" rows="3" placeholder="e.g. Was anyone else near Door 1 at 23:10?"></textarea>
         </label>
-        <button id="btnAsk" class="btn">Send question</button>
+        <button id="btnAsk" class="btn">Send to Archivist</button>
         <p id="askStatus" class="muted small" style="margin:.55rem 0 0"></p>
       </div>
       <h2 class="section">Your recent questions</h2>
@@ -117,7 +122,7 @@
           <span id="abilityCountBadge" class="pill pill-neutral">0 POWERS</span>
         </div>
         <h1 class="serif">Abilities</h1>
-        <p class="muted">Preview first. Confirm only when you are ready to spend the use.</p>
+        <p class="muted">Preview shows the result without spending. “Use for real” spends the charge for today or for the game.</p>
       </div>
       <div id="abilityList" class="stack"></div>
       <div id="abilityRunner" class="card runner-card" hidden>
@@ -140,10 +145,10 @@
       <div class="panel-head">
         <div class="row-between">
           <p class="eyebrow red">GROUP MOMENTS</p>
-          <span class="pill pill-neutral">DAYS 3 &amp; 4</span>
+          <span class="pill pill-neutral">DAYS 3 & 4</span>
         </div>
         <h1 class="serif">Moments</h1>
-        <p class="muted">Locked-in group votes and evidence challenges.</p>
+        <p class="muted">Use these when the group is ready — usually Day 3 (suspects) and Day 4 (challenge).</p>
       </div>
       <div class="stack">
         <div class="card moment-card">
@@ -172,6 +177,6 @@
   </main>
 </section>
 
-<script src="/player/app.js?v=6"></script>
+<script src="/player/app.js?v=7"></script>
 </body>
 </html>
