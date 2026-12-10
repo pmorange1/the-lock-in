@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 from typing import Optional
 
-from fastapi import FastAPI, HTTPException, Query, Header
+from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
@@ -27,7 +27,7 @@ WEB = ROOT / "web"
 app = FastAPI(
     title="The Lock-In API",
     description="API + Archivist Companion + Player app for The Lock-In",
-    version="0.4.0",
+    version="0.5.0",
 )
 
 app.add_middleware(
@@ -87,21 +87,6 @@ class AbilityUseRequest(BaseModel):
     day: Optional[str] = None
 
 
-class JoinRequest(BaseModel):
-    case_code: str
-    name: str
-    pin: str
-
-
-class PlayerSuspectsRequest(BaseModel):
-    suspect_a: str
-    suspect_b: str
-
-
-class PlayerChallengeRequest(BaseModel):
-    evidence_no: int
-
-
 @app.get("/health")
 def health():
     return {
@@ -135,8 +120,8 @@ def start_game(body: StartGameRequest):
         s = require_scenario()
         invites = None
         try:
-            from player_access import gm_invite_list
-            invites = gm_invite_list()
+            from player_access import invite_links
+            invites = invite_links("")
         except Exception:
             pass
         return {
@@ -297,163 +282,8 @@ def artifacts():
     return {n: (ROOT / n).exists() for n in names}
 
 
-# --- Player app (login + private views) ---
-
-def require_player(authorization: Optional[str] = None) -> dict:
-    if not authorization:
-        raise HTTPException(401, "Login required")
-    token = authorization.replace("Bearer ", "").strip()
-    try:
-        from player_access import parse_token
-        return parse_token(token)
-    except ValueError as e:
-        raise HTTPException(401, str(e))
-
-
-@app.post("/api/auth/join")
-def auth_join(body: JoinRequest):
-    try:
-        from player_access import verify_join
-        return verify_join(body.case_code, body.name, body.pin)
-    except ValueError as e:
-        raise HTTPException(400, str(e))
-
-
-@app.get("/api/gm/player-invites")
-def player_invites():
-    """GM helper: case code + PINs to share with players."""
-    from player_access import gm_invite_list
-    data = gm_invite_list()
-    if not data:
-        raise HTTPException(404, "No player access yet — start a game first")
-    return data
-
-
-@app.get("/api/me")
-def me(authorization: Optional[str] = Header(default=None)):
-    p = require_player(authorization)
-    s = load_json("scenario.json") or {}
-    dates = []
-    sched = load_json("master_schedule.json") or []
-    for e in sched:
-        d = (e.get("send_at") or "")[:10]
-        if d and d not in dates:
-            dates.append(d)
-    dates.sort()
-    return {
-        "name": p["name"],
-        "is_archivist": p["is_archivist"],
-        "case_name": p.get("case_name") or (s.get("case") or {}).get("name"),
-        "case_code": p.get("case_code"),
-        "total": s.get("total"),
-        "dates": dates,
-        "current_day": 1,
-        "role_label": "Archivist" if p["is_archivist"] else "Investigator",
-    }
-
-
-@app.get("/api/me/dossier")
-def me_dossier(authorization: Optional[str] = Header(default=None)):
-    p = require_player(authorization)
-    if p["is_archivist"]:
-        raise HTTPException(400, "Archivists use the GM Companion master file, not a player dossier.")
-    s = require_scenario()
-    from dossiers import render_dossier
-    from roles import ROLE
-    text = render_dossier(p["role_key"], s)
-    return {
-        "name": p["name"],
-        "role_key": p["role_key"],
-        "role_name": ROLE.get(p["role_key"], {}).get("name", p["role_key"]),
-        "text": text,
-    }
-
-
-@app.get("/api/public/evidence")
-def public_evidence(authorization: Optional[str] = Header(default=None)):
-    require_player(authorization)
-    s = require_scenario()
-    out = []
-    for e in s.get("evidence", []):
-        out.append({
-            "no": e.get("no"),
-            "day": e.get("day"),
-            "title": e.get("title"),
-            "reliability": e.get("reliability"),
-            "text": e.get("text", ""),
-        })
-    return out
-
-
-@app.get("/api/public/today")
-def public_today(authorization: Optional[str] = Header(default=None)):
-    require_player(authorization)
-    s = load_json("scenario.json") or {}
-    sched = load_json("master_schedule.json") or []
-    dates = sorted({(e.get("send_at") or "")[:10] for e in sched if e.get("send_at")})
-    day = 1
-    date = dates[day - 1] if dates else None
-    public = []
-    for e in sched:
-        if e.get("target_type") != "group":
-            continue
-        if date and not (e.get("send_at") or "").startswith(date):
-            continue
-        msg = e.get("message") or ""
-        title = msg.strip().split("\n")[0].replace("*", "").replace("_", "").strip()[:70]
-        public.append({
-            "id": e.get("id"),
-            "time": (e.get("send_at") or "")[11:16],
-            "title": title or e.get("id"),
-            "preview": msg.replace("*", "").replace("_", "").strip()[:180],
-        })
-    return {
-        "case_name": (s.get("case") or {}).get("name"),
-        "current_day": day,
-        "date": date,
-        "public_items": public[:12],
-    }
-
-
-@app.post("/api/me/suspects")
-def me_suspects(body: PlayerSuspectsRequest, authorization: Optional[str] = Header(default=None)):
-    p = require_player(authorization)
-    if p["is_archivist"]:
-        raise HTTPException(400, "Archivist does not submit suspects")
-    from soft_pressure import record_suspects
-    s = require_scenario()
-    try:
-        msg = record_suspects(s, p["name"], body.suspect_a, body.suspect_b)
-        return {"ok": True, "message": msg}
-    except ValueError as e:
-        raise HTTPException(400, str(e))
-
-
-@app.post("/api/me/challenge")
-def me_challenge(body: PlayerChallengeRequest, authorization: Optional[str] = Header(default=None)):
-    p = require_player(authorization)
-    if p["is_archivist"]:
-        raise HTTPException(400, "Archivist does not submit the evidence challenge")
-    from soft_pressure import record_challenge
-    s = require_scenario()
-    try:
-        msg = record_challenge(s, p["name"], body.evidence_no)
-        return {"ok": True, "message": msg}
-    except ValueError as e:
-        raise HTTPException(400, str(e))
-
-
-@app.get("/api/me/players")
-def me_players(authorization: Optional[str] = Header(default=None)):
-    require_player(authorization)
-    s = require_scenario()
-    arch = s.get("archivist", {}).get("role")
-    names = []
-    for role, p in s.get("players", {}).items():
-        if role == arch:
-            continue
-        names.append(p["name"])
-    return {"players": sorted(names)}
+from player_routes import register_player_routes
+register_player_routes(app, load_json, require_scenario)
 
 
 @app.get("/")
