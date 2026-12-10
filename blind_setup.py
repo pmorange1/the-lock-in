@@ -3,7 +3,7 @@ import json
 import random
 from pathlib import Path
 
-from game_config import ARCHIVIST_NAME, PLAYERS
+from roster import validate_for_start
 from scenario import build_scenario
 from dossiers import render_dossier, role_parts
 from archivist import render_archivist_file
@@ -13,7 +13,8 @@ from player_access import build_player_access
 
 def build_blind_game(seed=None, archivist_variant=None, forced=None, case_id="cotswolds"):
     rng = random.Random(seed) if seed is not None else random.SystemRandom()
-    s = build_scenario(PLAYERS, ARCHIVIST_NAME, rng, archivist_variant, forced, case_id)
+    players, arch_name = validate_for_start()
+    s = build_scenario(players, arch_name, rng, archivist_variant, forced, case_id)
     packets = []
     for role in s["ids"]:
         p = s["players"][role]
@@ -33,8 +34,8 @@ def build_blind_game(seed=None, archivist_variant=None, forced=None, case_id="co
     }, indent=2), encoding="utf-8")
     Path("archivist_master_file.txt").write_text(render_archivist_file(s), encoding="utf-8")
     access = build_player_access(s)
-    print(f"Case: {s['case']['name']}. Game created: {s['voters']} players + Archivist ({s['archivist']['variant']}). Read archivist_master_file.txt.")
     print(f"Player app case code: {access['case_code']}")
+    print(f"Case: {s['case']['name']}. Game created: {s['voters']} players + Archivist ({s['archivist']['variant']}). Read archivist_master_file.txt.")
     return s
 
 
