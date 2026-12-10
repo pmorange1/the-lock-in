@@ -51,8 +51,7 @@ def register_player_routes(app, load_json, require_scenario):
         except ValueError as e:
             raise HTTPException(400, str(e))
 
-    @app.post("/api/auth/magic")
-    def auth_magic(token: str = Query(...)):
+    def _handle_magic(token: str):
         try:
             from player_access import parse_token, issue_token
             p = parse_token(token)
@@ -69,6 +68,14 @@ def register_player_routes(app, load_json, require_scenario):
             }
         except ValueError as e:
             raise HTTPException(400, str(e))
+
+    @app.get("/api/auth/magic")
+    def auth_magic_get(token: str = Query(...)):
+        return _handle_magic(token)
+
+    @app.post("/api/auth/magic")
+    def auth_magic_post(token: str = Query(...)):
+        return _handle_magic(token)
 
     @app.get("/api/gm/player-invites")
     def player_invites():
@@ -112,63 +119,13 @@ def register_player_routes(app, load_json, require_scenario):
         if p["is_archivist"]:
             raise HTTPException(400, "Archivists use the GM Companion master file, not a player dossier.")
         s = require_scenario()
-        role_key = p["role_key"]
-        from abilities import ability_lines
-        from dossiers import SCORE_KILLER, SCORE_LINE, render_dossier, role_parts, secret_text
-        from roles import CATEGORY, ROLE
-        from skin import sk
-
-        role_meta = ROLE.get(role_key, {})
-        tl, secret_bullets, clue_bullets = role_parts(role_key, s)
-        raw_secret = secret_text(role_key, s)
-        ab_lines = ability_lines(role_key)
-
-        def clean_bullets(items):
-            return [sk(x.lstrip("•").strip(), s) for x in (items or []) if x and x.strip()]
-
-        score_raw = (SCORE_KILLER if role_key == "killer" else SCORE_LINE).replace("*HOW YOU SCORE:*", "").strip()
-        scoring = []
-        for chunk in score_raw.split("|"):
-            item = chunk.strip().rstrip(".")
-            if not item:
-                continue
-            parts = item.split(" ", 1)
-            if len(parts) == 2 and parts[0].startswith(("+", "-")):
-                scoring.append({"pts": parts[0], "label": parts[1].strip()})
-            else:
-                scoring.append({"pts": "PTS", "label": item})
-
-        arch_name = (s.get("archivist") or {}).get("name") or "The Archivist"
-        arch_note = sk(
-            f"{arch_name} (the Archivist) holds the full file but may be loyal, corrupt, chaotic, "
-            "self-interested or vengeful. Treat their word as testimony, not evidence.",
-            s,
-        )
-
-        is_killer = role_key == "killer"
-        structured = {
-            "role_key": role_key,
-            "role_name": "The Killer" if is_killer else role_meta.get("name", role_key),
-            "category": "killer" if is_killer else CATEGORY.get(role_key, ""),
-            "is_killer": is_killer,
-            "lock_id": sk((s.get("ids") or {}).get(role_key, ""), s),
-            "lock_note": "Keep private unless you choose to reveal it",
-            "oneline": sk(role_meta.get("oneline", ""), s),
-            "objective": sk(role_meta.get("objective", ""), s),
-            "knows": clean_bullets(clue_bullets) or ["Nothing beyond what you saw."],
-            "did": clean_bullets(tl),
-            "secret": [sk(raw_secret, s)] if raw_secret else clean_bullets(secret_bullets),
-            "abilities": [sk(x.lstrip("•").strip(), s) for x in ab_lines],
-            "archivist_note": arch_note,
-            "scoring": scoring,
-        }
-
+        from dossiers import render_dossier
+        from roles import ROLE
         return {
             "name": p["name"],
-            "role_key": role_key,
-            "role_name": role_meta.get("name", role_key),
-            "text": render_dossier(role_key, s),
-            "dossier": structured,
+            "role_key": p["role_key"],
+            "role_name": ROLE.get(p["role_key"], {}).get("name", p["role_key"]),
+            "text": render_dossier(p["role_key"], s),
         }
 
     @app.get("/api/public/evidence")
