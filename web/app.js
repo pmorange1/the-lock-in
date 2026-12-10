@@ -43,15 +43,16 @@ function itemCard(i){
   var isDm=(i.target_type||"")!=="group";
   var who=isDm?("Private → "+esc(i.recipient||"player")):"Group · everyone";
   var dest=isDm?("Posts to <b>"+esc(i.recipient||"")+"</b> only (For you feed)"):"Posts to every player's Today feed";
-  return '<article class="message-card'+(isDm?' is-dm':'')+(done?' is-posted':'')+'">'+'
-    <div class="meta"><span>'+who+'</span><span>'+esc(i.time||"")+'</span></div>'+'
-    <h3 data-open="'+esc(i.id)+'">'+esc(i.title||"Scheduled message")+'</h3>'+'
-    <p>'+esc((i.body||"").replace(/[*_]/g,"").slice(0,190))+'</p>'+'
-    <p class="muted small">'+dest+'</p>'+'
-    <div class="button-row">'+'
-    <button class="btn" data-post="'+esc(i.id)+'">'+(done?'Posted to app':'Post to app')+'</button>'+'
-    <button class="btn secondary" data-copy="'+esc(i.id)+'">Copy</button>'+'
-    </div></article>';
+
+  return '<article class="message-card'+(isDm?' is-dm':'')+(done?' is-posted':'')+'">'+
+    '<div class="meta"><span>'+who+'</span><span>'+esc(i.time||"")+'</span></div>'+
+    '<h3 data-open="'+esc(i.id)+'">'+esc(i.title||"Scheduled message")+'</h3>'+
+    '<p>'+esc((i.body||"").replace(/[*_]/g,"").slice(0,190))+'</p>'+
+    '<p class="muted small">'+dest+'</p>'+
+    '<div class="button-row">'+
+    '<button class="btn" data-post="'+esc(i.id)+'">'+(done?'Posted to app':'Post to app')+'</button>'+
+    '<button class="btn secondary" data-copy="'+esc(i.id)+'">Copy</button>'+
+    '</div></article>';
 }
 function renderToday(){if(!DATA)return;var max=(DATA.dates||[]).length;currentDay=Math.max(1,Math.min(currentDay,max||1));if($("dayTitle"))$("dayTitle").textContent="Day "+currentDay+" of 5";if($("caseSub"))$("caseSub").textContent=DATA.case_name||"";if($("bannerTitle"))$("bannerTitle").textContent=DATA.case_name||"No active case";if($("bannerMeta"))$("bannerMeta").textContent=(DATA.total||"?")+" players · "+(DATA.archivist_variant||"Archivist agenda");if($("dateLabel"))$("dateLabel").textContent=(DATA.dates||[])[currentDay-1]||"";if($("sideMeta"))$("sideMeta").textContent=(DATA.case_id||"No case")+" · "+(DATA.archivist_name||"Archivist");if($("motiveLine"))$("motiveLine").textContent=DATA.motive_short?"Motive: "+DATA.motive_short:"";
 if($("dayPills"))$("dayPills").innerHTML=[1,2,3,4,5].map(function(n){return '<button class="day-pill '+(n===currentDay?'active':'')+'" data-day="'+n+'" '+(n>max?'disabled':'')+'>DAY '+n+'</button>';}).join("");
