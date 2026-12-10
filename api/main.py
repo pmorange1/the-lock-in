@@ -27,7 +27,7 @@ WEB = ROOT / "web"
 app = FastAPI(
     title="The Lock-In API",
     description="API + Archivist Companion + Player app for The Lock-In",
-    version="0.5.0",
+    version="0.5.1",
 )
 
 app.add_middleware(
@@ -85,6 +85,21 @@ class AbilityUseRequest(BaseModel):
     arg: Optional[str] = None
     preview: bool = True
     day: Optional[str] = None
+
+
+class RosterPlayer(BaseModel):
+    name: str
+    phone: Optional[str] = ""
+
+
+class RosterUpdate(BaseModel):
+    archivist_name: Optional[str] = None
+    players: Optional[list[RosterPlayer]] = None
+
+
+class RosterAddPlayer(BaseModel):
+    name: str
+    phone: Optional[str] = ""
 
 
 @app.get("/health")
@@ -284,6 +299,60 @@ def artifacts():
 
 from player_routes import register_player_routes
 register_player_routes(app, load_json, require_scenario)
+
+
+@app.get("/api/roster")
+def get_roster():
+    from roster import load_roster
+    r = load_roster()
+    return {**r, "count": len(r["players"]), "min": 5, "max": 8}
+
+
+@app.put("/api/roster")
+def put_roster(body: RosterUpdate):
+    from roster import load_roster, save_roster, set_archivist
+    r = load_roster()
+    if body.players is not None:
+        r["players"] = [{"name": p.name, "phone": p.phone or ""} for p in body.players]
+        r = save_roster(r)
+    if body.archivist_name:
+        try:
+            r = set_archivist(body.archivist_name)
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+    n = len(r["players"])
+    if n < 5 or n > 8:
+        raise HTTPException(400, f"Roster must have 5–8 players (currently {n})")
+    return {**r, "count": n}
+
+
+@app.post("/api/roster/players")
+def roster_add(body: RosterAddPlayer):
+    from roster import add_player
+    try:
+        r = add_player(body.name, body.phone or "")
+        return {**r, "count": len(r["players"])}
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
+@app.delete("/api/roster/players/{name}")
+def roster_remove(name: str):
+    from roster import remove_player
+    try:
+        r = remove_player(name)
+        return {**r, "count": len(r["players"])}
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
+@app.post("/api/gm/player-invites/refresh")
+def refresh_invites():
+    """Rebuild PINs + magic links for the current scenario cast."""
+    s = require_scenario()
+    from player_access import build_player_access, invite_links
+    build_player_access(s)
+    return invite_links("")
 
 
 @app.get("/")
