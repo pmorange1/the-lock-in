@@ -16,7 +16,7 @@ def infer_day5_date(schedule):
     return (base + timedelta(days=4)).strftime("%Y-%m-%d")
 
 
-def _soft_pressure(s, H):
+def _soft_pressure(s):
     p = Path("soft_pressure.json")
     if not p.exists():
         return ""
@@ -29,14 +29,14 @@ def _soft_pressure(s, H):
                    f". Named the Killer on Day 3: {', '.join(early) if early else 'nobody'}.")
     if st.get("challenge"):
         tally = Counter(st["challenge"].values())
-        no = tally.most_common(1)[0][0]
+        top = max(tally.values())
         items = {it["no"]: it for it in s["evidence"]}
-        n_ev = max(items)
-        if no in items:
-            it = items[no]
-            out.append(f"• *Day 4 Evidence Challenge:* the group challenged E{no} ({it['title']}): verdict *{it['reliability'].upper()}*. {it['truth']}")
-        else:
-            out.append(f"• *Day 4 Evidence Challenge:* the group challenged E{no}, a planted addendum: verdict *PLANTED*.")
+        for no in sorted(n for n, c in tally.items() if c == top):   # every tied item gets a verdict
+            if no in items:
+                it = items[no]
+                out.append(f"• *Day 4 Evidence Challenge:* the group challenged E{no} ({it['title']}): verdict *{it['reliability'].upper()}*. {it['truth']}")
+            else:
+                out.append(f"• *Day 4 Evidence Challenge:* the group challenged E{no}, a planted addendum: verdict *PLANTED*.")
     return "*6. SOFT PRESSURE RECAP*\n" + "\n".join(out) + "\n\n" if out else ""
 
 
@@ -110,7 +110,7 @@ def render_reveal(s):
         + "• Death followed within 3–4 minutes; <<victim>> was found at `23:40`.\n\n"
         "*4. THE EVIDENCE, EXPLAINED*\n" + "\n".join(ev) + "\n\n"
         f"*5. WHO WAS WHO*\n{roles}\n\n"
-        + _soft_pressure(s, H) +
+        + _soft_pressure(s) +
         f"*ARCHIVIST'S AGENDA:* {H(s['archivist']['role'])} was *{s['archivist']['variant'].replace('_', '-').upper()}*.\n\n"
         f"*SCENARIO BONUS:* {s['bonus']['text']}\n\n_Scores follow._")
     return sk(text, s)
