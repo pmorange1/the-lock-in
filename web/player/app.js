@@ -144,27 +144,69 @@ function renderDossierCards(d){
     }
 
     
-    if (parsed.abilities.length) {
+    
+    if (parsed.abilityHistory.length) {
       html.push(
-        '<section class="card"><div class="row-between"><div>' +
-        '<div class="eyebrow">ACTIVE POWERS</div>' +
-        '<h2 class="card-title">Your abilities</h2></div>' +
-        '<button type="button" class="btn ghost small-btn" data-go-dossier="abilities">Open tab</button>' +
-        '</div><div class="ability-mini-stack">' +
-        parsed.abilities.map(function(item) {
-          var t = cleanPlayerText(item).replace(/^[•\-\*]\s*/, "");
-          var m = t.match(/^\*?([^*:(]+)\*?\s*(\([^)]+\))?\s*:?\s*(.*)$/);
-          var name = m ? (m[1] || "").trim() : "Ability";
-          var rest = m ? ((m[2] || "") + " " + (m[3] || "")).trim() : t;
+        '<section class="card ability-history-card">' +
+        '<div class="eyebrow">PERSONAL ACTIVITY RECORD</div>' +
+        '<h2 class="card-title">Your power history</h2>' +
+        '<p class="muted small">A record of the abilities you have used during this case.</p>' +
+        '<div class="ability-mini-stack">' +
 
-          return '<div class="ability-mini">' +
-            '<div class="ability-mini-name">' + esc(name) + '</div>' +
-            '<div class="ability-mini-body">' + formatInline(rest || t) + '</div>' +
-            '</div>';
+        parsed.abilityHistory.slice().reverse().map(function(item) {
+          var plantedText = item.planted && item.planted.text
+            ? item.planted.text
+            : "";
+
+          return '<article class="ability-mini ability-history-item">' +
+
+            '<div class="ability-history-heading">' +
+              '<div class="ability-mini-name">' +
+                esc(item.name || "Ability used") +
+              '</div>' +
+              '<span class="pill pill-neutral">USED</span>' +
+            '</div>' +
+
+            (item.date
+              ? '<div class="ability-history-date">Recorded: ' +
+                  esc(item.date) +
+                '</div>'
+              : '') +
+
+            (item.reply
+              ? '<div class="ability-history-output">' +
+                  '<div class="eyebrow">PRIVATE RESULT</div>' +
+                  formatInline(item.reply) +
+                '</div>'
+              : '') +
+
+            (item.public
+              ? '<div class="ability-history-output public-output">' +
+                  '<div class="eyebrow">PUBLIC OUTPUT</div>' +
+                  formatInline(item.public) +
+                  '<p class="muted small">Check the shared board or group updates to see whether this has been released.</p>' +
+                '</div>'
+              : '') +
+
+            (plantedText
+              ? '<div class="ability-history-output planted-output">' +
+                  '<div class="eyebrow">PLANTED EVIDENCE</div>' +
+                  formatInline(plantedText) +
+                  '<p class="muted small">Check the shared evidence board for any released version.</p>' +
+                '</div>'
+              : '') +
+
+            (!item.reply && !item.public && !plantedText
+              ? '<div class="muted small">This ability has been recorded.</div>'
+              : '') +
+
+          '</article>';
         }).join("") +
+
         '</div></section>'
       );
     }
+
 
 
     if (parsed.abilityHistory.length) {
