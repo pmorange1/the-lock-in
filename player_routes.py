@@ -163,6 +163,7 @@ def register_player_routes(app, load_json, require_scenario):
 
         is_killer = role_key == "killer"
         
+
         # Only return ability history belonging to the authenticated player.
         try:
             import json
@@ -175,20 +176,21 @@ def register_player_routes(app, load_json, require_scenario):
                 else {"uses": []}
             )
 
-          ability_history = [
-    {
-        "date": item.get("date", ""),
-        "name": item.get("name", "Ability"),
-        "reply": item.get("reply", ""),
-        "public": item.get("public", ""),
-        "planted": item.get("planted"),
-    }
-    for item in log.get("uses", [])
-    if item.get("player", "").strip().lower()
-    == p["name"].strip().lower()
-]
+            ability_history = [
+                {
+                    "date": item.get("date", ""),
+                    "name": item.get("name", "Ability"),
+                    "reply": item.get("reply", ""),
+                    "public": item.get("public", ""),
+                    "planted": item.get("planted"),
+                }
+                for item in log.get("uses", [])
+                if item.get("player", "").strip().lower()
+                == p["name"].strip().lower()
+            ]
         except Exception:
             ability_history = []
+
 
         structured = {
             "role_key": role_key,
@@ -227,23 +229,28 @@ def register_player_routes(app, load_json, require_scenario):
             "ability_history": structured.get("ability_history", []),
         }
 
+    
     @app.get("/api/public/evidence")
     def public_evidence(authorization: Optional[str] = Header(default=None)):
         require_player(authorization)
         s = require_scenario()
         sched = load_json("master_schedule.json") or []
-from game_day import day_info
-from skin import sk
 
-info = day_info(sched)
-day = info["current_day"]
-current_date = info.get("date")
+        from game_day import day_info
+        from skin import sk
+
+        info = day_info(sched)
+        day = info["current_day"]
+        current_date = info.get("date")
+
         safe_rel = {"reliable": "solid", "ambiguous": "unclear"}
         out = []
+
         for e in s.get("evidence", []):
             eday = int(e.get("day") or 99)
             if eday > day:
                 continue
+
             rel = (e.get("reliability") or "").lower().strip()
             out.append({
                 "no": e.get("no"),
@@ -252,7 +259,8 @@ current_date = info.get("date")
                 "reliability": safe_rel.get(rel),
                 "text": sk(e.get("text", ""), s),
             })
-                # Add Frame Artist plants to the shared evidence board.
+
+        # Add Frame Artist plants to the shared evidence board.
         try:
             from abilities import planted_items
 
@@ -267,7 +275,6 @@ current_date = info.get("date")
             for plant in planted_items():
                 plant_date = str(plant.get("date") or "")
 
-                # Do not show an item before the date it was planted.
                 if current_date and plant_date and plant_date > current_date:
                     continue
 
@@ -287,10 +294,11 @@ current_date = info.get("date")
                 next_no += 1
 
         except Exception:
-            # The normal evidence board remains available if no plants exist.
             pass
-out.sort(key=lambda x: (x.get("day") or 0, x.get("no") or 0))
+
+        out.sort(key=lambda x: (x.get("day") or 0, x.get("no") or 0))
         return out
+
 
     @app.get("/api/public/today")
     def public_today(authorization: Optional[str] = Header(default=None)):
