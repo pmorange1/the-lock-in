@@ -1,7 +1,7 @@
 (function(){
   var TOKEN_KEY = "lockin_player_token";
   var token = localStorage.getItem(TOKEN_KEY) || "";
-  var me = null;
+  var selectedAbility = null;
 
   function $(id){ return document.getElementById(id); }
   function toast(msg){
@@ -21,6 +21,13 @@
     if (!r.ok) throw new Error(j.detail || j.message || ("Error " + r.status));
     return j;
   }
+  function esc(s){
+    return String(s == null ? "" : s)
+      .split("&").join("&"+"amp;")
+      .split("<").join("&"+"lt;")
+      .split(">").join("&"+"gt;")
+      .split('"').join("&"+"quot;");
+  }
 
   function showJoin(err){
     $("view-join").hidden = false;
@@ -32,15 +39,35 @@
     $("view-app").hidden = false;
   }
 
+  var TABS = ["home","dossier","evidence","ask","abilities","moments"];
   function tab(name){
-    ["home","dossier","evidence","moments"].forEach(function(t){
-      $( "tab-" + t).hidden = t !== name;
-      document.querySelector('.tab[data-tab="'+t+'"]').classList.toggle("active", t === name);
+    TABS.forEach(function(t){
+      $("tab-" + t).hidden = t !== name;
+      var b = document.querySelector('.tab[data-tab="'+t+'"]');
+      if (b) b.classList.toggle("active", t === name);
     });
     if (name === "dossier") loadDossier();
     if (name === "evidence") loadEvidence();
     if (name === "moments") loadPlayers();
     if (name === "home") loadHome();
+    if (name === "ask") loadAsk();
+    if (name === "abilities") loadAbilities();
+  }
+
+  async function consumeMagic(){
+    var params = new URLSearchParams(location.search);
+    var t = params.get("token") || params.get("t");
+    if (!t) return false;
+    try {
+      var res = await api("/api/auth/magic?token=" + encodeURIComponent(t));
+      token = res.token;
+      localStorage.setItem(TOKEN_KEY, token);
+      history.replaceState({}, "", "/player");
+      return true;
+    } catch (e) {
+      showJoin(e.message);
+      return false;
+    }
   }
 
   async function join(){
@@ -56,7 +83,6 @@
       });
       token = res.token;
       localStorage.setItem(TOKEN_KEY, token);
-      me = res;
       await bootApp();
       toast("Welcome, " + res.player.name);
     } catch (e) {
@@ -68,12 +94,11 @@
   function logout(){
     token = "";
     localStorage.removeItem(TOKEN_KEY);
-    me = null;
     showJoin();
   }
 
   async function bootApp(){
-    me = await api("/api/me");
+    var me = await api("/api/me");
     $("caseLabel").textContent = me.case_name || "CASE";
     $("whoLabel").textContent = me.name + (me.is_archivist ? " · Archivist" : "");
     showApp();
@@ -83,12 +108,17 @@
   async function loadHome(){
     try {
       var data = await api("/api/public/today");
-      $("homeDay").textContent = "Day " + (data.current_day || 1) + " of 5";
+      var total = data.total_days || 5;
+      $("homeDay").textContent = "Day " + (data.current_day || 1) + " of " + total;
       $("homeSub").textContent = (data.case_name || "") + (data.date ? " · " + data.date : "");
       var actions = [];
       actions.push({ title: "Review your private dossier", sub: "Role, secret, and what only you know", tab: "dossier" });
       actions.push({ title: "Open the evidence board", sub: "Public facts the group shares", tab: "evidence" });
-      actions.push({ title: "Group moments", sub: "Day 3 suspects · Day 4 challenge", tab: "moments" });
+      if ((data.office_hours_left || 0) > 0) {
+        actions.push({ title: "Ask the Archivist", sub: data.office_hours_left + " question(s) left today", tab: "ask" });
+      }
+      actions.push({ title: "Role abilities", sub: "Preview or spend a power", tab: "abilities" });
+      actions.push({ title: "Group moments", sub: data.moments_hint || "Day 3 suspects · Day 4 challenge", tab: "moments" });
       $("homeActions").innerHTML = actions.map(function(a){
         return '<div class="card action"><div><strong>'+esc(a.title)+'</strong><div class="muted small">'+esc(a.sub)+'</div></div>'+
           '<button class="btn" data-go="'+a.tab+'">Open</button></div>';
@@ -123,6 +153,82 @@
       }).join("") || '<p class="muted">No evidence published yet.</p>';
     } catch (e) {
       $("evidenceList").innerHTML = '<p class="error">'+esc(e.message)+'</p>';
+    }
+  }
+
+  async function loadAsk(){
+    try {
+      var s = await api("/api/me/office-hours");
+      $("askLeft").textContent = s.remaining + " of " + s.max + " questions left today";
+      $("askHistory").innerHTML = (s.history || []).slice().reverse().map(function(h){
+        return '<div class="card"><div class="meta">'+esc(h.at||"")+' · '+esc(h.status||"")+'</div><p>'+esc(h.question||"")+'</p>'+
+          (h.answer ? '<p class="muted">'+esc(h.answer)+'</p>' : '') + '</div>';
+      }).join("") || '<p class="muted">No questions yet.</p>';
+    } catch (e) {
+      $("askLeft").textContent = e.message;
+    }
+  }
+
+  async function sendAsk(){
+    $("askStatus").textContent = "Sending…";
+    try {
+      var r = await api("/api/me/office-hours", {
+        method: "POST",
+        body: JSON.stringify({ question: $("askQ").value })
+      });
+      $("askStatus").textContent = r.message || "Sent.";
+      $("askQ").value = "";
+      toast("Question sent");
+      loadAsk();
+    } catch (e) {
+      $("askStatus").textContent = e.message;
+    }
+  }
+
+  async function loadAbilities(){
+    $("abilityList").innerHTML = '<p class="muted">Loading…</p>';
+    $("abilityRunner").hidden = true;
+    selectedAbility = null;
+    try {
+      var r = await api("/api/me/abilities");
+      $("abilityList").innerHTML = (r.abilities || []).map(function(a){
+        return '<div class="ability-row"><div><b>'+esc(a.name)+'</b><small>'+esc(a.blurb||"")+'</small>'+
+          '<small>'+(a.used ? "Already used" : ("Limit: " + a.limit))+'</small></div>'+
+          '<button class="btn secondary" data-ability="'+esc(a.key)+'" data-name="'+esc(a.name)+'" data-blurb="'+esc(a.blurb||"")+'" '+(a.used?"disabled":"")+'>Select</button></div>';
+      }).join("") || '<p class="muted">This role has no active abilities — your edge is private knowledge.</p>';
+    } catch (e) {
+      $("abilityList").innerHTML = '<p class="error">'+esc(e.message)+'</p>';
+    }
+  }
+
+  function selectAbility(btn){
+    selectedAbility = btn.getAttribute("data-ability");
+    $("abilityTitle").textContent = btn.getAttribute("data-name");
+    $("abilityBlurb").textContent = btn.getAttribute("data-blurb");
+    $("abilityArg").value = "";
+    $("abilityResult").hidden = true;
+    $("abilityRunner").hidden = false;
+  }
+
+  async function runAbility(preview){
+    if (!selectedAbility) return;
+    try {
+      var r = await api("/api/me/abilities/use", {
+        method: "POST",
+        body: JSON.stringify({ key: selectedAbility, arg: $("abilityArg").value || null, preview: preview })
+      });
+      var lines = [];
+      if (r.reply) lines.push("FOR YOU\n" + r.reply);
+      if (r.public) lines.push("PUBLIC (if GM posts)\n" + r.public);
+      (r.tips || []).forEach(function(t){ lines.push("TIP TO " + t.name + "\n" + t.message); });
+      if (r.gm_note) lines.push("GM NOTE\n" + r.gm_note);
+      $("abilityResult").textContent = (preview ? "PREVIEW — not spent\n\n" : "USED\n\n") + lines.join("\n\n");
+      $("abilityResult").hidden = false;
+      if (!preview) loadAbilities();
+      toast(preview ? "Preview ready" : "Ability used");
+    } catch (e) {
+      $("abilityResult").textContent = e.message;
+      $("abilityResult").hidden = false;
     }
   }
 
@@ -165,14 +271,6 @@
     }
   }
 
-  function esc(s){
-    return String(s == null ? "" : s)
-      .split("&").join("&"+"amp;")
-      .split("<").join("&"+"lt;")
-      .split(">").join("&"+"gt;")
-      .split('"').join("&"+"quot;");
-  }
-
   function bind(){
     $("btnJoin").addEventListener("click", join);
     $("btnLogout").addEventListener("click", logout);
@@ -185,10 +283,20 @@
     });
     $("btnSuspects").addEventListener("click", submitSuspects);
     $("btnChallenge").addEventListener("click", submitChallenge);
+    $("btnAsk").addEventListener("click", sendAsk);
+    $("abilityList").addEventListener("click", function(e){
+      var b = e.target.closest("[data-ability]");
+      if (b && !b.disabled) selectAbility(b);
+    });
+    $("btnPreviewAbility").addEventListener("click", function(){ runAbility(true); });
+    $("btnUseAbility").addEventListener("click", function(){ runAbility(false); });
   }
 
   async function init(){
     bind();
+    if (await consumeMagic()) {
+      try { await bootApp(); return; } catch (e) { showJoin(e.message); return; }
+    }
     if (!token) { showJoin(); return; }
     try { await bootApp(); }
     catch (e) { logout(); showJoin(e.message); }
