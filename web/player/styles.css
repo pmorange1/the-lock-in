@@ -694,3 +694,62 @@ textarea {
     transition: none;
   }
 }
+
+/* Personal dossier — ability history */
+.ability-history-card {
+  border-color: rgba(201, 162, 39, .3);
+}
+
+.ability-history-item {
+  padding: 1rem;
+  border-color: rgba(201, 162, 39, .18);
+  background: linear-gradient(
+    145deg,
+    rgba(201, 162, 39, .055),
+    rgba(0, 0, 0, .12)
+  );
+}
+
+.ability-history-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .7rem;
+}
+
+.ability-history-date {
+  margin-top: .3rem;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: .72rem;
+}
+
+.ability-history-output {
+  margin-top: .85rem;
+  padding: .8rem;
+  border-radius: .55rem;
+  border: 1px solid var(--line);
+  background: rgba(0, 0, 0, .2);
+  color: #e8dfd1;
+  font-size: .87rem;
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+
+.ability-history-output .eyebrow {
+  margin-bottom: .45rem;
+  color: var(--accent-2);
+}
+
+.public-output {
+  border-color: rgba(127, 159, 116, .3);
+}
+
+.planted-output {
+  border-color: rgba(212, 84, 60, .3);
+}
+
+.ability-history-output p:last-child {
+  margin-bottom: 0;
+}
+
