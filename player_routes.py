@@ -128,7 +128,6 @@ def register_player_routes(app, load_json, require_scenario):
         from skin import sk
 
         role_meta = ROLE.get(role_key, {})
-        # role_parts returns (timeline, secret_bullets, clues) — three values only
         tl, secret_bullets, clue_bullets = role_parts(role_key, s)
         try:
             raw_secret = secret_text(role_key, s)
@@ -199,17 +198,13 @@ def register_player_routes(app, load_json, require_scenario):
 
     @app.get("/api/public/evidence")
     def public_evidence(authorization: Optional[str] = Header(default=None)):
-        """Public evidence only — no truth, no GM reliability tags, day-gated."""
         require_player(authorization)
         s = require_scenario()
         sched = load_json("master_schedule.json") or []
         from game_day import day_info
         from skin import sk
         day = day_info(sched)["current_day"]
-        safe_rel = {
-            "reliable": "solid",
-            "ambiguous": "unclear",
-        }
+        safe_rel = {"reliable": "solid", "ambiguous": "unclear"}
         out = []
         for e in s.get("evidence", []):
             eday = int(e.get("day") or 99)
@@ -357,6 +352,9 @@ def register_player_routes(app, load_json, require_scenario):
             }
         except ValueError as e:
             raise HTTPException(400, str(e))
+
+    from lock_routes import register_player_lock_routes
+    register_player_lock_routes(app, require_scenario, require_player)
 
     @app.get("/api/me/final-vote")
     def me_final_vote_status(authorization: Optional[str] = Header(default=None)):
