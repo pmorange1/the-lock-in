@@ -3,10 +3,13 @@ import json
 from datetime import datetime
 from pathlib import Path
 
-DEFAULT_RUN_ARTIFACTS = ["archivist_master_file.txt", "master_schedule.json", "day5_solution_key.json",
-                         "day5_reveal_message.txt", "public_evidence.json", "private_intel.json",
-                         "due_now.json", "due_now_formatted.txt", "my_dossier_only.txt", "office_hours.json",
-                         "ability_log.json", "soft_pressure.json", "final_sheet.json", "final_scores.txt"]
+DEFAULT_RUN_ARTIFACTS = [
+    "scenario.json", "game_packets.json", "day5_solution_key.json", "archivist_master_file.txt",
+    "private_intel_drops.json", "master_schedule.json", "day5_reveal_message.txt",
+    "day5_scorecard.md", "due_now.json", "due_now_formatted.txt", "my_dossier_only.txt",
+    "office_hours.json", "ability_log.json", "soft_pressure.json", "final_sheet.json",
+    "final_scores.txt", "public_evidence.json", "private_intel.json", "player_access.json",
+]
 
 
 def reset_game_run(state_path="sent_drops.json", artifact_paths=None):
