@@ -27,7 +27,7 @@ WEB = ROOT / "web"
 app = FastAPI(
     title="The Lock-In API",
     description="API + Archivist Companion + Player app for The Lock-In",
-    version="0.5.1",
+    version="0.6.0",
 )
 
 app.add_middleware(
@@ -100,6 +100,10 @@ class RosterUpdate(BaseModel):
 class RosterAddPlayer(BaseModel):
     name: str
     phone: Optional[str] = ""
+
+
+class OfficeAnswerRequest(BaseModel):
+    answer: str
 
 
 @app.get("/health")
@@ -344,6 +348,38 @@ def roster_remove(name: str):
         return {**r, "count": len(r["players"])}
     except ValueError as e:
         raise HTTPException(400, str(e))
+
+
+@app.get("/api/gm/office-hours")
+def gm_office_hours():
+    from office_hours import list_questions, remaining
+    from game_config import OFFICE_HOURS_QUESTIONS as OHQ
+    s = load_json("scenario.json") or {}
+    arch = (s.get("archivist") or {}).get("role")
+    players = []
+    for r, p in (s.get("players") or {}).items():
+        if r == arch:
+            continue
+        players.append({"name": p["name"], "remaining": remaining(p["name"]), "max": OHQ})
+    return {"questions": list_questions(80), "players": players}
+
+
+@app.post("/api/gm/office-hours/{qid}/answer")
+def gm_office_answer(qid: int, body: OfficeAnswerRequest):
+    from office_hours import answer_question
+    try:
+        entry = answer_question(qid, body.answer)
+        return {"ok": True, "entry": entry}
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
+@app.get("/api/gm/ability-log")
+def gm_ability_log():
+    from abilities import _load as load_ability_log
+    st = load_ability_log()
+    uses = list(reversed(st.get("uses") or []))[:40]
+    return {"uses": uses, "planted": st.get("planted") or []}
 
 
 @app.post("/api/gm/player-invites/refresh")
