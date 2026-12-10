@@ -34,6 +34,17 @@
     $("view-app").hidden = true;
     if (err) { $("joinErr").hidden = false; $("joinErr").textContent = err; }
   }
+  function prefillFromQuery(){
+    var params = new URLSearchParams(location.search);
+    var code = params.get("code") || params.get("case_code") || "";
+    var name = params.get("name") || "";
+    var pin = params.get("pin") || "";
+    if (code && $("caseCode")) $("caseCode").value = code;
+    if (name && $("joinName")) $("joinName").value = name;
+    if (pin && $("joinPin")) $("joinPin").value = pin;
+    return !!(code && name && pin);
+  }
+
   function showApp(){
     $("view-join").hidden = true;
     $("view-app").hidden = false;
@@ -83,6 +94,7 @@
       });
       token = res.token;
       localStorage.setItem(TOKEN_KEY, token);
+      history.replaceState({}, "", "/player");
       await bootApp();
       toast("Welcome, " + res.player.name);
     } catch (e) {
@@ -293,12 +305,18 @@
 
   async function init(){
     bind();
+    var filled = prefillFromQuery();
     if (await consumeMagic()) {
-      try { await bootApp(); return; } catch (e) { showJoin(e.message); return; }
+      try { await bootApp(); return; } catch (e) { showJoin(e.message); }
     }
-    if (!token) { showJoin(); return; }
-    try { await bootApp(); }
-    catch (e) { logout(); showJoin(e.message); }
+    if (token) {
+      try { await bootApp(); return; }
+      catch (e) { logout(); }
+    }
+    showJoin();
+    if (filled) {
+      try { await join(); } catch (e) {}
+    }
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();
