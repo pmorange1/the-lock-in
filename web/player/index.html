@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0c0b0a">
 <title>The Lock-In — Player</title>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=IBM+Plex+Mono:wght@500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/player/styles.css?v=11">
+<link rel="stylesheet" href="/player/styles.css?v=12">
 </head>
 <body>
 <div id="toast" class="toast" hidden></div>
@@ -177,19 +177,17 @@
         <div class="card moment-card" id="finalVoteCard">
           <div class="row-between">
             <span class="eyebrow">DAY 5 · FINAL</span>
-            <span class="pill pill-accent">VOTE</span>
+            <span class="pill pill-accent" id="finalLockPill">BALLOT</span>
           </div>
           <h2 class="card-title">Final vote</h2>
-          <p class="muted small" id="finalVoteHelp">Name who you think is the Killer. Optional: mark secrets you can prove, and whether the group hit the scenario bonus.</p>
+          <p class="muted small" id="finalVoteHelp">Name who you think is the Killer. Optionally mark secrets you can prove. Scoring flags are handled by the Archivist.</p>
+          <div id="finalReceipt" class="callout" hidden></div>
           <label>Who is the Killer?<select id="finalVote"></select></label>
-          <label>Secrets you can correctly name (hold Ctrl/Cmd to pick several)
+          <label>Secrets you can name (optional)
             <select id="finalExposed" multiple size="5"></select>
           </label>
-          <label class="check-row"><input type="checkbox" id="finalBonus"> I am answering the scenario bonus</label>
-          <label class="check-row"><input type="checkbox" id="finalRumour"> A rumour swayed me</label>
-          <label class="check-row"><input type="checkbox" id="finalPlant"> I treated a planted item as real</label>
           <div id="lookoutPathWrap" hidden>
-            <label>Lookout path
+            <label>Your Lookout path (seals when saved)
               <select id="finalLookoutPath">
                 <option value="">Choose…</option>
                 <option value="private">PRIVATE — keep my secret safe</option>
@@ -198,14 +196,27 @@
             </label>
           </div>
           <p class="muted small" id="finalBonusText" style="margin-top:.5rem"></p>
-          <button id="btnFinalVote" class="btn">Submit final vote</button>
+          <button id="btnFinalVote" class="btn">Seal ballot</button>
           <p id="finalStatus" class="muted small" style="margin:.55rem 0 0"></p>
+        </div>
+        <div class="card" id="pathCommitCard" hidden>
+          <div class="row-between">
+            <span class="eyebrow red">PRIVATE PATH</span>
+            <span class="pill pill-neutral">SEAL ONCE</span>
+          </div>
+          <h2 class="card-title">Commit your path</h2>
+          <p class="muted small" id="pathCommitHelp">Some roles must choose a private path. Once sealed, it cannot be changed.</p>
+          <label id="pathCommitLabel">Your choice
+            <select id="pathCommitSelect"></select>
+          </label>
+          <button id="btnPathCommit" class="btn">Seal private choice</button>
+          <p id="pathCommitStatus" class="muted small" style="margin:.55rem 0 0"></p>
         </div>
       </div>
     </div>
   </main>
 </section>
 
-<script src="/player/app.js?v=11"></script>
+<script src="/player/app.js?v=12"></script>
 </body>
 </html>
