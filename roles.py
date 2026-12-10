@@ -5,7 +5,6 @@ FINANCIAL = ["kitty_thief", "skimmer", "fraud_partner", "blackmailer"]
 INFO = ["witness", "misinformed", "record_keeper", "rumourmonger"]
 WILD = ["frame_artist", "protector", "chaos_agent", "double_dealer"]
 NOISE = {"frame_artist", "rumourmonger", "misinformed", "chaos_agent"}
-# The Archivist holds one of these (random each game), so their secret and footprint vary.
 ELIGIBLE_ARCHIVIST = {"router", "lock_specialist", "lookout", "keyholder", "kitty_thief", "skimmer", "fraud_partner", "blackmailer"}
 CATEGORY = {**{r: "access" for r in ACCESS}, **{r: "financial" for r in FINANCIAL},
             **{r: "information" for r in INFO}, **{r: "wildcard" for r in WILD}, "killer": "killer"}
