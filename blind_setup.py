@@ -8,6 +8,7 @@ from scenario import build_scenario
 from dossiers import render_dossier, role_parts
 from archivist import render_archivist_file
 from skin import sk
+from player_access import build_player_access
 
 
 def build_blind_game(seed=None, archivist_variant=None, forced=None, case_id="cotswolds"):
@@ -31,7 +32,9 @@ def build_blind_game(seed=None, archivist_variant=None, forced=None, case_id="co
         "players": [{k: p[k] for k in ("player_name", "smart_lock_id", "role_key", "is_killer", "secret_summary")} for p in packets],
     }, indent=2), encoding="utf-8")
     Path("archivist_master_file.txt").write_text(render_archivist_file(s), encoding="utf-8")
+    access = build_player_access(s)
     print(f"Case: {s['case']['name']}. Game created: {s['voters']} players + Archivist ({s['archivist']['variant']}). Read archivist_master_file.txt.")
+    print(f"Player app case code: {access['case_code']}")
     return s
 
 
