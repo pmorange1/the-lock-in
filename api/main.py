@@ -27,7 +27,7 @@ WEB = ROOT / "web"
 app = FastAPI(
     title="The Lock-In API",
     description="API + Archivist Companion for The Lock-In",
-    version="0.3.0",
+    version="0.3.1",
 )
 
 app.add_middleware(
@@ -107,10 +107,11 @@ def get_cases():
 def start_game(body: StartGameRequest):
     try:
         from start_fresh_game import start_fresh_game
+        variant = (body.archivist_variant or "").strip() or None
         start_fresh_game(
             start_date_str=body.start_date,
             seed=body.seed,
-            archivist_variant=body.archivist_variant,
+            archivist_variant=variant,
             case_id=body.case_id,
         )
         try_build_web_data()
