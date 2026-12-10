@@ -418,6 +418,14 @@ def index():
     }
 
 
+@app.get("/gm_vote_locks.js")
+def gm_vote_locks_js():
+    path = WEB / "gm_vote_locks.js"
+    if not path.exists():
+        raise HTTPException(404, "gm_vote_locks.js missing")
+    return FileResponse(path, media_type="application/javascript")
+
+
 @app.get("/app.js")
 def app_js():
     path = WEB / "app.js"
