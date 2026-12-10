@@ -651,6 +651,12 @@ function renderDossierCards(d){
     document.querySelectorAll(".tab").forEach(function(b){ b.addEventListener("click",function(){ tab(b.getAttribute("data-tab")); }); });
     $("homeActions").addEventListener("click",function(e){ var b=e.target.closest("[data-go]"); if(b) tab(b.getAttribute("data-go")); });
     document.querySelectorAll("[data-ev-filter]").forEach(function(btn){ btn.addEventListener("click",function(){ evidenceFilter=btn.getAttribute("data-ev-filter")||"all"; document.querySelectorAll("[data-ev-filter]").forEach(function(x){ x.classList.toggle("active",x===btn); }); renderFilteredEvidence(); }); });
+    $("evidenceList").addEventListener("click", function(e) {
+  var button = e.target.closest("[data-save-evidence]");
+  if (button) {
+    saveEvidenceNote(button.getAttribute("data-save-evidence"));
+  }
+});
     $("btnSuspects").addEventListener("click",submitSuspects);
     $("btnChallenge").addEventListener("click",submitChallenge);
     if($("btnFinalVote"))$("btnFinalVote").addEventListener("click",submitFinalVote);
