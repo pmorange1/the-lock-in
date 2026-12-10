@@ -134,7 +134,7 @@ input::placeholder,textarea::placeholder{color:#6a635a}
 .who{font-weight:600;font-size:.95rem}
 .tabs{
   display:flex;gap:.25rem;padding:.5rem;border-bottom:1px solid var(--line);
-  overflow-x:auto;background:rgba(12,11,10,.94);position:sticky;top:3.2rem;z-index:9;
+  overflow-x:auto;background:transparent;position:relative;top:auto;z-index:1;
   -webkit-overflow-scrolling:touch;
 }
 .tab{
@@ -348,4 +348,90 @@ select[multiple]{min-height:7rem}
   .main{padding-top:1.4rem}
   .tab-panel h1,.panel-head h1{font-size:2.25rem}
   .join-card h1{font-size:3rem}
+}
+
+/* Layout polish pass */
+.top{
+  padding-top:max(.75rem, env(safe-area-inset-top));
+  padding-left:max(1rem, env(safe-area-inset-left));
+  padding-right:max(1rem, env(safe-area-inset-right));
+  gap:.75rem;
+  position:relative;top:auto;z-index:1;
+  background:transparent;
+}
+.top-id{min-width:0;flex:1}
+.top-id .eyebrow,.who{
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%;
+}
+.who{max-width:min(70vw,16rem)}
+.tabs{
+  top:auto;
+  padding-left:max(.5rem, env(safe-area-inset-left));
+  padding-right:max(.5rem, env(safe-area-inset-right));
+  gap:.3rem;
+}
+.tab{
+  min-height:2.5rem;
+  padding:.65rem .9rem;
+  font-size:.86rem;
+}
+.main{
+  padding-bottom:max(3.6rem, calc(2rem + env(safe-area-inset-bottom)));
+  padding-left:max(1rem, env(safe-area-inset-left));
+  padding-right:max(1rem, env(safe-area-inset-right));
+}
+.toast{
+  bottom:max(1.25rem, env(safe-area-inset-bottom));
+}
+.join-card{
+  padding-top:max(3.2rem, calc(2rem + env(safe-area-inset-top)));
+  padding-bottom:max(2rem, env(safe-area-inset-bottom));
+}
+.chrome-sticky{
+  position:sticky;top:0;z-index:10;
+  background:rgba(12,11,10,.94);backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--line);
+}
+.chrome-sticky .top{border-bottom:1px solid var(--line)}
+
+:focus-visible{
+  outline:2px solid rgba(212,84,60,.8);
+  outline-offset:2px;
+}
+button:focus:not(:focus-visible),
+input:focus:not(:focus-visible),
+select:focus:not(:focus-visible),
+textarea:focus:not(:focus-visible){outline:none}
+
+@media (prefers-reduced-motion:reduce){
+  *{transition:none!important;animation:none!important}
+}
+
+.skel{
+  background:linear-gradient(90deg,var(--bg-elev) 25%,rgba(255,255,255,.04) 50%,var(--bg-elev) 75%);
+  background-size:200% 100%;
+  animation:skel 1.2s ease-in-out infinite;
+  border-radius:.45rem;
+}
+@keyframes skel{0%{background-position:200% 0}100%{background-position:-200% 0}}
+.skel-line{height:.85rem;margin:.45rem 0}
+.skel-line.w40{width:40%}
+.skel-line.w60{width:60%}
+.skel-line.w90{width:90%}
+.skel-card{min-height:4.5rem;padding:1rem}
+
+.moment-card.is-dim{
+  opacity:.48;
+  filter:saturate(.7);
+}
+.moment-card.is-focus{
+  border-color:rgba(212,84,60,.45);
+  box-shadow:0 0 24px rgba(212,84,60,.08);
+}
+.moment-card .moment-lock{
+  font-size:.78rem;color:var(--muted);margin:.35rem 0 0;
+}
+
+@media (max-width:380px){
+  .tab{padding:.6rem .65rem;font-size:.78rem}
 }
