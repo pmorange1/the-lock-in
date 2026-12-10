@@ -10,7 +10,6 @@
 </head>
 <body>
 <div id="toast" class="toast" hidden></div>
-
 <section id="view-join" class="view">
   <div class="join-card">
     <div class="join-badge">SEALED CASE FILE</div>
@@ -26,7 +25,6 @@
     <p class="join-hint">Tip: a magic invite link fills these in and signs you in automatically.</p>
   </div>
 </section>
-
 <section id="view-app" class="view" hidden>
   <div id="chrome" class="chrome-sticky">
   <header class="top">
@@ -36,7 +34,6 @@
     </div>
     <button id="btnLogout" class="btn ghost">Log out</button>
   </header>
-
   <nav class="tabs" id="playerTabs" aria-label="Player navigation">
     <button data-tab="home" class="tab active" aria-selected="true">Today</button>
     <button data-tab="dossier" class="tab" aria-selected="false">My file</button>
@@ -46,7 +43,6 @@
     <button data-tab="moments" class="tab" aria-selected="false">Votes</button>
   </nav>
 </div>
-
   <main class="main">
     <div id="tab-home" class="tab-panel">
       <div class="panel-head">
@@ -67,7 +63,6 @@
       <h2 class="section">Public updates today</h2>
       <div id="homeFeed" class="stack"></div>
     </div>
-
     <div id="tab-dossier" class="tab-panel" hidden>
       <div class="panel-head">
         <div class="row-between">
@@ -77,11 +72,8 @@
         <h1 class="serif" id="dossierTitle">Your dossier</h1>
         <p class="muted" id="dossierRole"></p>
       </div>
-      <div id="dossierStructured" class="stack">
-        <div class="card muted">Loading file…</div>
-      </div>
+      <div id="dossierStructured" class="stack"><div class="card muted">Loading file…</div></div>
     </div>
-
     <div id="tab-evidence" class="tab-panel" hidden>
       <div class="panel-head">
         <div class="row-between">
@@ -89,16 +81,15 @@
           <span id="evidenceCountBadge" class="pill pill-neutral">0 ITEMS</span>
         </div>
         <h1 class="serif">Evidence board</h1>
-        <p class="muted">Only items released so far. Tags like “solid” mean how clear the item looks — not whether it is true.</p>
+        <p class="muted">Only items released so far.</p>
       </div>
-      <div id="evidenceFilters" class="filter-bar" role="group" aria-label="Filter evidence">
+      <div id="evidenceFilters" class="filter-bar" role="group">
         <button type="button" class="filter-pill active" data-ev-filter="all">All</button>
         <button type="button" class="filter-pill" data-ev-filter="solid">Solid</button>
         <button type="button" class="filter-pill" data-ev-filter="unclear">Unclear</button>
       </div>
       <div id="evidenceList" class="stack"></div>
     </div>
-
     <div id="tab-ask" class="tab-panel" hidden>
       <div class="panel-head">
         <div class="row-between">
@@ -108,18 +99,14 @@
         <h1 class="serif">Ask the Archivist</h1>
         <p class="muted" id="askLeft">—</p>
       </div>
-      <div class="callout" style="margin-bottom:.85rem">One or two careful questions beat a long list. Answers appear here when the Archivist replies.</div>
       <div class="card">
-        <label style="margin-top:0">Your question
-          <textarea id="askQ" rows="3" placeholder="e.g. Was anyone else near Door 1 at 23:10?"></textarea>
-        </label>
+        <label style="margin-top:0">Your question<textarea id="askQ" rows="3"></textarea></label>
         <button id="btnAsk" class="btn">Send to Archivist</button>
-        <p id="askStatus" class="muted small" style="margin:.55rem 0 0"></p>
+        <p id="askStatus" class="muted small"></p>
       </div>
       <h2 class="section">Your recent questions</h2>
       <div id="askHistory" class="stack"></div>
     </div>
-
     <div id="tab-abilities" class="tab-panel" hidden>
       <div class="panel-head">
         <div class="row-between">
@@ -127,17 +114,12 @@
           <span id="abilityCountBadge" class="pill pill-neutral">0 POWERS</span>
         </div>
         <h1 class="serif">Abilities</h1>
-        <p class="muted">Preview shows the result without spending. “Use for real” spends the charge for today or for the game.</p>
       </div>
       <div id="abilityList" class="stack"></div>
       <div id="abilityRunner" class="card runner-card" hidden>
-        <div class="row-between">
-          <div class="eyebrow red">ACTIVE SELECTION</div>
-          <span class="pill pill-accent">PREVIEW READY</span>
-        </div>
         <h2 class="card-title" id="abilityTitle">Ability</h2>
-        <p class="muted small" id="abilityBlurb" style="margin:0"></p>
-        <label>Argument (if needed)<input id="abilityArg" placeholder="e.g. ID #3 or 23:10"></label>
+        <p class="muted small" id="abilityBlurb"></p>
+        <label>Argument<input id="abilityArg"></label>
         <div class="row-btns">
           <button id="btnPreviewAbility" class="btn secondary">Preview</button>
           <button id="btnUseAbility" class="btn">Use for real</button>
@@ -145,81 +127,49 @@
         <div id="abilityResult" class="result-card" hidden></div>
       </div>
     </div>
-
     <div id="tab-moments" class="tab-panel" hidden>
       <div class="panel-head">
-        <div class="row-between">
-          <p class="eyebrow red">GROUP MOMENTS</p>
-          <span class="pill pill-neutral">DAYS 3–5</span>
-        </div>
+        <p class="eyebrow red">GROUP MOMENTS</p>
         <h1 class="serif">Votes</h1>
-        <p class="muted">Day 3 suspects, Day 4 challenge, and the Day 5 final Killer vote.</p>
       </div>
       <div class="stack">
         <div class="card moment-card">
-          <div class="row-between">
-            <span class="eyebrow">DAY 3 · VOTE</span>
-            <span class="pill pill-neutral">SUSPECTS</span>
-          </div>
           <h2 class="card-title">Top two suspects</h2>
           <label>Suspect one<select id="susA"></select></label>
           <label>Suspect two<select id="susB"></select></label>
           <button id="btnSuspects" class="btn">Submit suspects</button>
-          <p id="susStatus" class="muted small" style="margin:.55rem 0 0"></p>
+          <p id="susStatus" class="muted small"></p>
         </div>
         <div class="card moment-card">
-          <div class="row-between">
-            <span class="eyebrow">DAY 4 · AUDIT</span>
-            <span class="pill pill-neutral">CHALLENGE</span>
-          </div>
           <h2 class="card-title">Evidence challenge</h2>
           <label>Evidence number<input id="chNo" type="number" min="1" value="1"></label>
           <button id="btnChallenge" class="btn">Submit challenge</button>
-          <p id="chStatus" class="muted small" style="margin:.55rem 0 0"></p>
+          <p id="chStatus" class="muted small"></p>
         </div>
         <div class="card moment-card" id="finalVoteCard">
-          <div class="row-between">
-            <span class="eyebrow">DAY 5 · FINAL</span>
-            <span class="pill pill-accent" id="finalLockPill">BALLOT</span>
-          </div>
           <h2 class="card-title">Final vote</h2>
-          <p class="muted small" id="finalVoteHelp">Name who you think is the Killer. Optionally mark secrets you can prove. Scoring flags are handled by the Archivist.</p>
           <div id="finalReceipt" class="callout" hidden></div>
           <label>Who is the Killer?<select id="finalVote"></select></label>
-          <label>Secrets you can name (optional)
-            <select id="finalExposed" multiple size="5"></select>
-          </label>
+          <label>Secrets<select id="finalExposed" multiple size="5"></select></label>
           <div id="lookoutPathWrap" hidden>
-            <label>Your Lookout path (seals when saved)
-              <select id="finalLookoutPath">
-                <option value="">Choose…</option>
-                <option value="private">PRIVATE — keep my secret safe</option>
-                <option value="shared">SHARED — help name the Killer</option>
-              </select>
-            </label>
+            <label>Lookout path<select id="finalLookoutPath"><option value="">Choose…</option><option value="private">PRIVATE</option><option value="shared">SHARED</option></select></label>
           </div>
-          <p class="muted small" id="finalBonusText" style="margin-top:.5rem"></p>
+          <p id="finalBonusText" class="muted small"></p>
           <button id="btnFinalVote" class="btn">Seal ballot</button>
-          <p id="finalStatus" class="muted small" style="margin:.55rem 0 0"></p>
+          <p id="finalStatus" class="muted small"></p>
         </div>
         <div class="card" id="pathCommitCard" hidden>
-          <div class="row-between">
-            <span class="eyebrow red">PRIVATE PATH</span>
-            <span class="pill pill-neutral">SEAL ONCE</span>
-          </div>
           <h2 class="card-title">Commit your path</h2>
-          <p class="muted small" id="pathCommitHelp">Some roles must choose a private path. Once sealed, it cannot be changed.</p>
-          <label id="pathCommitLabel">Your choice
-            <select id="pathCommitSelect"></select>
-          </label>
+          <p id="pathCommitHelp" class="muted small"></p>
+          <label>Your choice<select id="pathCommitSelect"></select></label>
           <button id="btnPathCommit" class="btn">Seal private choice</button>
-          <p id="pathCommitStatus" class="muted small" style="margin:.55rem 0 0"></p>
+          <p id="pathCommitStatus" class="muted small"></p>
         </div>
       </div>
     </div>
   </main>
 </section>
-
 <script src="/player/app.js?v=13"></script>
+<script src="/player/private_today.js?v=1"></script>
 </body>
 </html>
