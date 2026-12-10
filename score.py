@@ -17,6 +17,111 @@ BLANK = dict(vote="", exposed=[], mentions_bonus=False, rumour_influenced=False,
              choice=None, lookout_path=None)
 
 
+def ensure_sheet(s):
+    path = Path("final_sheet.json")
+    if path.exists():
+        return json.loads(path.read_text(encoding="utf-8"))
+    sheet = blank_sheet(s)
+    path.write_text(json.dumps(sheet, indent=2), encoding="utf-8")
+    return sheet
+
+
+def submit_player_final(s, player_name: str, vote: str = "", exposed=None, mentions_bonus: bool = False,
+                        rumour_influenced: bool = False, treated_plant_as_real: bool = False,
+                        lookout_path: str | None = None, choice=None) -> dict:
+    """Record one player's Day 5 submission into final_sheet.json."""
+    arch = s.get("archivist", {}).get("role")
+    match = next((p["name"] for r, p in s.get("players", {}).items()
+                  if r != arch and p["name"].lower() == (player_name or "").lower()), None)
+    if not match:
+        raise ValueError("You are not on the voting cast.")
+
+    voters = [p["name"] for r, p in s["players"].items() if r != arch]
+    vote = (vote or "").strip()
+    if vote and vote not in voters:
+        raise ValueError("Vote must be a player on the cast (not the Archivist).")
+    if vote == match:
+        raise ValueError("You cannot vote for yourself.")
+
+    exposed = exposed or []
+    clean_exposed = []
+    for x in exposed:
+        name = (x or "").strip()
+        if not name:
+            continue
+        hit = next((n for n in voters if n.lower() == name.lower()), None)
+        if hit and hit != match and hit not in clean_exposed:
+            clean_exposed.append(hit)
+
+    path_val = None
+    if lookout_path:
+        path_val = str(lookout_path).strip().lower()
+        if path_val not in ("private", "shared"):
+            raise ValueError("Lookout path must be PRIVATE or SHARED.")
+
+    sheet = ensure_sheet(s)
+    sheet.setdefault("submissions", {})
+    sheet["submissions"][match] = {
+        "vote": vote,
+        "exposed": clean_exposed,
+        "mentions_bonus": bool(mentions_bonus),
+        "rumour_influenced": bool(rumour_influenced),
+        "treated_plant_as_real": bool(treated_plant_as_real),
+        "choice": choice,
+        "lookout_path": path_val,
+    }
+    Path("final_sheet.json").write_text(json.dumps(sheet, indent=2), encoding="utf-8")
+    return {"ok": True, "player": match, "submission": sheet["submissions"][match],
+            "message": "Final vote saved. You can change it until the GM locks scores."}
+
+
+def player_final_status(s, player_name: str) -> dict:
+    arch = s.get("archivist", {}).get("role")
+    match = next((p["name"] for r, p in s.get("players", {}).items()
+                  if r != arch and p["name"].lower() == (player_name or "").lower()), None)
+    if not match:
+        raise ValueError("You are not on the voting cast.")
+    sheet = ensure_sheet(s)
+    sub = (sheet.get("submissions") or {}).get(match) or dict(BLANK)
+    role = next(r for r, p in s["players"].items() if p["name"] == match)
+    return {
+        "player": match,
+        "role": role,
+        "needs_lookout_path": role == "lookout",
+        "bonus_text": (s.get("bonus") or {}).get("text", ""),
+        "majority": s.get("majority"),
+        "voters": s.get("voters"),
+        "submission": sub,
+        "submitted": bool(sub.get("vote")),
+    }
+
+
+def gm_final_overview(s) -> dict:
+    sheet = ensure_sheet(s)
+    arch = s.get("archivist", {}).get("role")
+    rows = []
+    for r, p in s.get("players", {}).items():
+        if r == arch:
+            continue
+        sub = (sheet.get("submissions") or {}).get(p["name"]) or dict(BLANK)
+        rows.append({
+            "name": p["name"],
+            "role": r,
+            "vote": sub.get("vote") or "",
+            "exposed": sub.get("exposed") or [],
+            "mentions_bonus": bool(sub.get("mentions_bonus")),
+            "lookout_path": sub.get("lookout_path"),
+            "submitted": bool(sub.get("vote")),
+        })
+    return {
+        "majority": s.get("majority"),
+        "voters": s.get("voters"),
+        "bonus_text": (s.get("bonus") or {}).get("text", ""),
+        "players": rows,
+        "received": sum(1 for r in rows if r["submitted"]),
+    }
+
+
 def blank_sheet(s):
     return {"submissions": {p["name"]: dict(BLANK) for r, p in s["players"].items() if r != s["archivist"]["role"]},
             "group": {"reconstructed_door2": False, "killer_damaged": False}, "overrides": {}}
