@@ -308,6 +308,9 @@ def artifacts():
 from player_routes import register_player_routes
 register_player_routes(app, load_json, require_scenario)
 
+from lock_routes import register_lock_routes
+register_lock_routes(app, require_scenario)
+
 
 @app.get("/api/roster")
 def get_roster():
