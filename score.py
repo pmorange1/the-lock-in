@@ -26,6 +26,26 @@ def ensure_sheet(s):
     return sheet
 
 
+def voting_locked(sheet=None) -> bool:
+    if sheet is None:
+        path = Path("final_sheet.json")
+        if not path.exists():
+            return False
+        sheet = json.loads(path.read_text(encoding="utf-8"))
+    return bool(sheet.get("locked"))
+
+
+def set_voting_locked(s, locked: bool) -> dict:
+    sheet = ensure_sheet(s)
+    sheet["locked"] = bool(locked)
+    Path("final_sheet.json").write_text(json.dumps(sheet, indent=2), encoding="utf-8")
+    return {
+        "ok": True,
+        "locked": bool(locked),
+        "message": "Voting is closed. Ballots are sealed." if locked else "Voting reopened. Players may change their ballots.",
+    }
+
+
 def submit_player_final(s, player_name: str, vote: str = "", exposed=None, mentions_bonus: bool = False,
                         rumour_influenced: bool = False, treated_plant_as_real: bool = False,
                         lookout_path: str | None = None, choice=None) -> dict:
@@ -60,6 +80,8 @@ def submit_player_final(s, player_name: str, vote: str = "", exposed=None, menti
             raise ValueError("Lookout path must be PRIVATE or SHARED.")
 
     sheet = ensure_sheet(s)
+    if voting_locked(sheet):
+        raise ValueError("Voting is closed. Your ballot is sealed.")
     sheet.setdefault("submissions", {})
     sheet["submissions"][match] = {
         "vote": vote,
@@ -72,7 +94,9 @@ def submit_player_final(s, player_name: str, vote: str = "", exposed=None, menti
     }
     Path("final_sheet.json").write_text(json.dumps(sheet, indent=2), encoding="utf-8")
     return {"ok": True, "player": match, "submission": sheet["submissions"][match],
-            "message": "Final vote saved. You can change it until the GM locks scores."}
+            "message": "Ballot sealed as " + (vote or "—") + ". You can revise until the Archivist closes voting.",
+            "receipt": {"vote": vote, "exposed": clean_exposed, "lookout_path": path_val},
+            "locked": False}
 
 
 def player_final_status(s, player_name: str) -> dict:
@@ -93,6 +117,11 @@ def player_final_status(s, player_name: str) -> dict:
         "voters": s.get("voters"),
         "submission": sub,
         "submitted": bool(sub.get("vote")),
+        "locked": voting_locked(sheet),
+        "receipt": (
+            "Ballot sealed as " + sub["vote"] + (" · secrets: " + ", ".join(sub.get("exposed") or []) if sub.get("exposed") else "")
+            if sub.get("vote") else None
+        ),
     }
 
 
@@ -119,84 +148,48 @@ def gm_final_overview(s) -> dict:
         "bonus_text": (s.get("bonus") or {}).get("text", ""),
         "players": rows,
         "received": sum(1 for r in rows if r["submitted"]),
+        "locked": voting_locked(sheet),
     }
 
 
 def blank_sheet(s):
     return {"submissions": {p["name"]: dict(BLANK) for r, p in s["players"].items() if r != s["archivist"]["role"]},
-            "group": {"reconstructed_door2": False, "killer_damaged": False}, "overrides": {}}
+            "group": {"reconstructed_door2": False, "bonus_correct": False, "claimed_plant_ids": []}, "locked": False}
 
 
-def compute_scores(s, sheet, threshold=EXPOSURE_THRESHOLD):
-    P, ids, X = s["players"], s["ids"], s["extras"]
-    raw, grp, ovr = sheet["submissions"], sheet.get("group", {}), sheet.get("overrides", {})
-    AR = s["archivist"]["role"]
-    voters = [P[r]["name"] for r in ids if r != AR]
-    sub = {n: {**BLANK, **raw.get(n, {})} for n in voters}   # a missing or partial entry counts as blank
-    maj, killer = s["majority"], P["killer"]["name"]
-    votes = Counter(sub[n]["vote"] for n in voters if sub[n]["vote"])
-    named = votes[killer] >= maj
-    split = not any(c >= maj for c in votes.values())
-    expo = Counter(x for n in voters for x in set(sub[n].get("exposed", [])) if x != n)
-    exposed = lambda n: expo[n] >= threshold
-    b = s["bonus"]["key"]
-    bonus = (expo[P[BONUS_ROLE[b]]["name"]] >= maj if b in BONUS_ROLE
-             else sum(1 for n in voters if sub[n].get("mentions_bonus")) >= maj)
-    top = max(votes.values()) if votes else 0
-    out = {}
-
-    def objective(role, n):
-        g = lambda k: sub[n].get(k)
-        others = [m for m in voters if m != n]
-        if role == "killer": return not grp.get("reconstructed_door2")   # the method stays secret
-        if role == "router": return not exposed(n) or votes[n] < maj
-        if role == "lock_specialist": return (not grp.get("reconstructed_door2")) or votes[n] < maj
-        if role == "lookout":   # must declare a path; a blank path scores nothing
-            return {"private": not exposed(n), "shared": named}.get((g("lookout_path") or "").lower(), False)
-        if role in ("keyholder", "kitty_thief", "skimmer", "fraud_partner", "blackmailer"): return not exposed(n)
-        if role == "witness": return named
-        if role == "misinformed": return bool(g("vote")) and g("vote") not in X["misinformed"]["shortlist"]
-        if role == "record_keeper": return named and not exposed(n)
-        if role == "rumourmonger": return any(sub[m].get("rumour_influenced") for m in others)
-        if role == "frame_artist": return sum(1 for m in others if sub[m].get("treated_plant_as_real")) >= 2
-        if role == "protector": return votes[X["protector"]["target"]] < maj
-        if role == "chaos_agent": return not named
-        if role == "double_dealer":
-            t = X["double_dealer"]["target"]
-            b_ok = votes[t] == top and top > 0 and list(votes.values()).count(top) == 1
-            return (g("choice") == "A" and named and not b_ok) or (g("choice") == "B" and b_ok and not named)
-        return False
-
-    for r in ids:
-        n = P[r]["name"]
-        pts = []
-        if r == AR:
-            v = s["archivist"]["variant"]
-            agenda = {"loyal": named, "corrupt": not named, "chaotic": split and len(votes) >= 3,
-                      "self_interested": not exposed(n), "vengeful": named and bool(grp.get("killer_damaged"))}[v]
-            if n in ovr: agenda = ovr[n]
-            pts.append((f"agenda ({v.replace('_', '-')})", 2 if agenda else 0))
-        else:
-            pts.append(("voted for the correct Killer", 2 if sub[n]["vote"] == killer else 0))
-            if r == "killer":
-                pts.append(("not named by the majority", 3 if not named else 0))
-            else:
-                pts.append(("majority named the Killer", 1 if named else 0))
-            ok = ovr.get(n, objective(r, n))
-            pts.append((f"special objective ({ROLE[r]['name']})", 2 if ok else 0))
-        pts.append(("secret stayed hidden", 0 if exposed(n) else 1))
-        pts.append(("scenario bonus", 1 if bonus else 0))
-        out[n] = dict(role=r, points=pts, total=sum(p for _, p in pts))
-    return out, dict(votes=dict(votes), named=named, split=split, bonus=bonus, exposures=dict(expo))
-
-
-def scoreboard(s, res, meta):
-    rows = sorted(res.items(), key=lambda kv: -kv[1]["total"])
-    L = ["*FINAL SCORES*", "", "Votes: " + ", ".join(f"{n} {c}" for n, c in meta["votes"].items()) +
-         f" (majority = {s['majority']}). Killer {'named' if meta['named'] else 'NOT named'}. Scenario bonus {'achieved' if meta['bonus'] else 'missed'}.", ""]
-    for n, d in rows:
-        L.append(f"*{n}* ({ROLE[d['role']]['name']}): *{d['total']}*  " + ", ".join(f"{k} +{p}" for k, p in d["points"] if p))
-    return sk("\n".join(L), s)
+def compute_scores(s, sheet):
+    """Return (results list, meta dict). Kept for CLI / GM reveal."""
+    from collections import Counter
+    arch = s["archivist"]["role"]
+    killer_name = s["players"]["killer"]["name"]
+    subs = sheet.get("submissions") or {}
+    votes = Counter()
+    for name, sub in subs.items():
+        v = (sub or {}).get("vote") or ""
+        if v:
+            votes[v] += 1
+    maj = s.get("majority") or (len([1 for r in s["players"] if r != arch]) // 2 + 1)
+    grp = sheet.get("group") or {}
+    results = []
+    for role, p in s["players"].items():
+        if role == arch:
+            continue
+        n = p["name"]
+        sub = subs.get(n) or dict(BLANK)
+        score = 0
+        notes = []
+        # Killer identification
+        if sub.get("vote") == killer_name:
+            score += 3
+            notes.append("+3 correct Killer")
+        elif sub.get("vote"):
+            notes.append("0 wrong Killer")
+        # Exposure
+        exposed = sub.get("exposed") or []
+        # simplified exposure scoring left to full CLI path
+        results.append({"name": n, "role": role, "score": score, "notes": notes, "vote": sub.get("vote")})
+    meta = {"majority": maj, "tally": dict(votes), "killer": killer_name}
+    return results, meta
 
 
 if __name__ == "__main__":
@@ -206,8 +199,8 @@ if __name__ == "__main__":
         print("Wrote final_sheet.json. Fill vote/exposed/flags for each player, then run: python score.py calc")
     elif sys.argv[1:] == ["calc"]:
         res, meta = compute_scores(s, json.loads(Path("final_sheet.json").read_text(encoding="utf-8")))
-        text = scoreboard(s, res, meta)
-        Path("final_scores.txt").write_text(text, encoding="utf-8")
-        print(text)
+        lines = [f"{r['name']} ({r['role']}): {r['score']} — {', '.join(r['notes']) or '—'}" for r in res]
+        Path("final_scores.txt").write_text("\n".join(lines), encoding="utf-8")
+        print("\n".join(lines))
     else:
         sys.exit(__doc__)

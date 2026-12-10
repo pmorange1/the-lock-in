@@ -21,7 +21,13 @@ def _s():
 
 
 def _load():
-    return json.loads(STATE.read_text(encoding="utf-8")) if STATE.exists() else {"suspects": {}, "challenge": {}}
+    base = {"suspects": {}, "challenge": {}, "locks": {"suspects": False, "challenge": False}, "commitments": {}}
+    if not STATE.exists():
+        return base
+    data = json.loads(STATE.read_text(encoding="utf-8"))
+    for k, v in base.items():
+        data.setdefault(k, v)
+    return data
 
 
 def evidence_list(s):
@@ -43,9 +49,11 @@ def record_suspects(s, who, a, b):
     if not w or not match(a) or not match(b) or match(a) == match(b):
         raise ValueError("Use an investigator's name, then two different player names.")
     st = _load()
+    if (st.get("locks") or {}).get("suspects"):
+        raise ValueError("Day 3 suspects are locked. The Archivist has sealed this round.")
     st["suspects"][w] = [match(a), match(b)]
     STATE.write_text(json.dumps(st, indent=2), encoding="utf-8")
-    return f"{w}: top two suspects recorded ({match(a)}, {match(b)})."
+    return f"Sealed · Day 3 suspects · {match(a)} + {match(b)}."
 
 
 def record_challenge(s, who, no):
@@ -53,9 +61,11 @@ def record_challenge(s, who, no):
     if not w or int(no) not in [n for n, _ in evidence_list(s)]:
         raise ValueError("Use an investigator's name and a listed evidence number.")
     st = _load()
+    if (st.get("locks") or {}).get("challenge"):
+        raise ValueError("Day 4 challenge is locked. The Archivist has sealed this round.")
     st["challenge"][w] = int(no)
     STATE.write_text(json.dumps(st, indent=2), encoding="utf-8")
-    return f"{w}: challenge vote recorded for E{no}."
+    return f"Sealed · Day 4 challenge · E{int(no)}."
 
 
 def suspects_recap(s):
@@ -90,6 +100,70 @@ def challenge_result(s):
 
 def dynamic_message(kind, s):
     return sk({"suspects_recap": suspects_recap, "challenge_open": challenge_open, "challenge_result": challenge_result}[kind](s), s)
+
+
+def set_moment_lock(kind: str, locked: bool) -> dict:
+    if kind not in ("suspects", "challenge"):
+        raise ValueError("kind must be suspects or challenge")
+    st = _load()
+    st.setdefault("locks", {})
+    st["locks"][kind] = bool(locked)
+    STATE.write_text(json.dumps(st, indent=2), encoding="utf-8")
+    label = "Day 3 suspects" if kind == "suspects" else "Day 4 challenge"
+    return {
+        "ok": True,
+        "kind": kind,
+        "locked": bool(locked),
+        "message": f"{label} locked." if locked else f"{label} reopened.",
+    }
+
+
+def moment_status(s, who: str) -> dict:
+    st = _load()
+    w = next((n for n in humans(s) if n.lower() == (who or "").lower()), None)
+    return {
+        "suspects": (st.get("suspects") or {}).get(w) if w else None,
+        "challenge": (st.get("challenge") or {}).get(w) if w else None,
+        "locks": st.get("locks") or {"suspects": False, "challenge": False},
+        "commitments": (st.get("commitments") or {}).get(w) if w else {},
+    }
+
+
+def set_commitment(s, who: str, key: str, value: str) -> dict:
+    """Lock a private path (lookout_path / double_dealer) once chosen."""
+    w = next((n for n in humans(s) if n.lower() == (who or "").lower()), None)
+    if not w:
+        raise ValueError("Player not on the cast.")
+    key = (key or "").strip().lower()
+    value = (value or "").strip().lower()
+    if key == "lookout_path" and value not in ("private", "shared"):
+        raise ValueError("Lookout path must be private or shared.")
+    if key == "double_dealer" and value not in ("a", "b"):
+        raise ValueError("Double-Dealer choice must be A or B.")
+    st = _load()
+    st.setdefault("commitments", {})
+    st["commitments"].setdefault(w, {})
+    if key in st["commitments"][w] and st["commitments"][w][key] and st["commitments"][w].get(key + "_locked"):
+        raise ValueError("That private choice is already sealed.")
+    st["commitments"][w][key] = value
+    st["commitments"][w][key + "_locked"] = True
+    STATE.write_text(json.dumps(st, indent=2), encoding="utf-8")
+    if key == "lookout_path":
+        try:
+            from score import ensure_sheet
+            sheet = ensure_sheet(s)
+            sheet.setdefault("submissions", {}).setdefault(w, {})
+            sheet["submissions"][w]["lookout_path"] = value
+            Path("final_sheet.json").write_text(json.dumps(sheet, indent=2), encoding="utf-8")
+        except Exception:
+            pass
+    return {
+        "ok": True,
+        "player": w,
+        "key": key,
+        "value": value,
+        "message": f"Sealed · private choice · {key} = {value}.",
+    }
 
 
 if __name__ == "__main__":
