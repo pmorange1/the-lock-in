@@ -162,6 +162,32 @@ def register_player_routes(app, load_json, require_scenario):
         )
 
         is_killer = role_key == "killer"
+        
+        # Only return ability history belonging to the authenticated player.
+        try:
+            import json
+            from pathlib import Path
+
+            log_path = Path("ability_log.json")
+            log = (
+                json.loads(log_path.read_text(encoding="utf-8"))
+                if log_path.exists()
+                else {"uses": []}
+            )
+
+            ability_history = [
+                {
+                    "date": item.get("date", ""),
+                    "name": item.get("name", "Ability"),
+                    "reply": item.get("reply", ""),
+                }
+                for item in log.get("uses", [])
+                if item.get("player", "").strip().lower()
+                == p["name"].strip().lower()
+            ]
+        except Exception:
+            ability_history = []
+
         structured = {
             "role_key": role_key,
             "role_name": "The Killer" if is_killer else role_meta.get("name", role_key),
@@ -177,6 +203,7 @@ def register_player_routes(app, load_json, require_scenario):
             "abilities": [sk(str(x).lstrip("•").strip(), s) for x in ab_lines],
             "archivist_note": arch_note,
             "scoring": scoring,
+            "ability_history": ability_history,
         }
 
         return {
@@ -195,6 +222,7 @@ def register_player_routes(app, load_json, require_scenario):
             "scoring": structured.get("scoring"),
             "archivist_note": structured.get("archivist_note"),
             "dossier": structured,
+            "ability_history": structured.get("ability_history", []),
         }
 
     @app.get("/api/public/evidence")
