@@ -15,7 +15,7 @@
   <div class="join-card">
     <div class="lock">🔒</div>
     <h1 class="serif">The Lock-In</h1>
-    <p class="muted">Enter the case code and PIN from your GM.</p>
+    <p class="muted">Enter the case code and PIN from your GM — or open a magic invite link.</p>
     <label>Case code<input id="caseCode" autocomplete="off" placeholder="e.g. FERN-7K2"></label>
     <label>Your name<input id="joinName" autocomplete="name" placeholder="Exact name on the cast"></label>
     <label>PIN<input id="joinPin" inputmode="numeric" maxlength="6" placeholder="4-digit PIN"></label>
@@ -36,6 +36,8 @@
     <button data-tab="home" class="tab active">Today</button>
     <button data-tab="dossier" class="tab">Dossier</button>
     <button data-tab="evidence" class="tab">Evidence</button>
+    <button data-tab="ask" class="tab">Ask</button>
+    <button data-tab="abilities" class="tab">Abilities</button>
     <button data-tab="moments" class="tab">Moments</button>
   </nav>
 
@@ -61,6 +63,34 @@
       <h1 class="serif">Evidence board</h1>
       <p class="muted">Shared facts only — no GM notes.</p>
       <div id="evidenceList" class="stack"></div>
+    </div>
+
+    <div id="tab-ask" class="tab-panel" hidden>
+      <p class="eyebrow red">OFFICE HOURS</p>
+      <h1 class="serif">Ask the Archivist</h1>
+      <p class="muted" id="askLeft">—</p>
+      <label>Your question<textarea id="askQ" rows="4" placeholder="One clear question…"></textarea></label>
+      <button id="btnAsk" class="btn">Send question</button>
+      <p id="askStatus" class="muted small"></p>
+      <h2 class="section">Your recent questions</h2>
+      <div id="askHistory" class="stack"></div>
+    </div>
+
+    <div id="tab-abilities" class="tab-panel" hidden>
+      <p class="eyebrow red">ROLE POWER</p>
+      <h1 class="serif">Abilities</h1>
+      <p class="muted">Preview first. Confirm only when you are ready to spend the use.</p>
+      <div id="abilityList" class="stack"></div>
+      <div id="abilityRunner" class="card" hidden>
+        <h2 id="abilityTitle">Ability</h2>
+        <p class="muted" id="abilityBlurb"></p>
+        <label>Argument (if needed)<input id="abilityArg" placeholder="e.g. ID #3 or 23:10"></label>
+        <div class="row-btns">
+          <button id="btnPreviewAbility" class="btn secondary">Preview</button>
+          <button id="btnUseAbility" class="btn">Use for real</button>
+        </div>
+        <pre id="abilityResult" class="body-block" hidden></pre>
+      </div>
     </div>
 
     <div id="tab-moments" class="tab-panel" hidden>
