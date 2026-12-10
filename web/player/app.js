@@ -55,7 +55,8 @@
     return s || "—";
   }
 
-  function renderDossierCards(d){
+
+function renderDossierCards(d){
     var src = d && d.dossier ? d.dossier : null;
     var parsed = src ? {
       lockId: src.lock_id || "",
@@ -66,39 +67,145 @@
       did: src.did || [],
       secret: src.secret || [],
       abilities: src.abilities || [],
+      abilityHistory: src.ability_history || [],
       archivistNote: src.archivist_note || "",
-      scoring: (src.scoring || []).map(function(x){ return { pts: x.pts, desc: x.label || x.desc }; })
-    } : { lockId:"", oneLine:"", objective:"", knows:[], did:[], secret:[], abilities:[], scoring:[] };
+      scoring: (src.scoring || []).map(function(x){
+        return { pts: x.pts, desc: x.label || x.desc };
+      })
+    } : {
+      lockId:"", oneLine:"", objective:"",
+      knows:[], did:[], secret:[], abilities:[],
+      abilityHistory:[], scoring:[]
+    };
+
     var isKiller = !!(src && src.is_killer);
     var badge = $("dossierCategoryBadge");
+
     if (badge) {
       var category = isKiller ? "KILLER" : ((src && src.category) || "").toUpperCase();
-      if (category) { badge.textContent = category; badge.className = "pill " + (isKiller ? "pill-danger" : "pill-neutral"); badge.hidden = false; }
-      else badge.hidden = true;
+      if (category) {
+        badge.textContent = category;
+        badge.className = "pill " + (isKiller ? "pill-danger" : "pill-neutral");
+        badge.hidden = false;
+      } else {
+        badge.hidden = true;
+      }
     }
+
     var html = [];
-    html.push('<section class="card dossier-hero '+(isKiller?'is-killer':'')+'">'+
-      (parsed.lockId ? '<div class="lock-strip"><div><div class="eyebrow">PRIVATE SMART-LOCK ID</div><div class="muted small">'+esc(parsed.lockNote)+'</div></div><div class="lock-id-box">'+esc(formatLockId(parsed.lockId))+'</div></div>' : '')+
-      '<div class="eyebrow">IDENTITY</div><h2 class="card-title">'+esc(d.role_name||"Your role")+'</h2>'+
-      (parsed.oneLine?'<p class="dossier-hook">'+formatInline(parsed.oneLine)+'</p>':'')+'</section>');
-    if (parsed.objective) html.push('<section class="card"><div class="eyebrow red">OBJECTIVE</div><h2 class="card-title">What you are trying to do</h2><div class="objective-text">'+formatInline(parsed.objective)+'</div></section>');
-    if (parsed.secret.length) html.push('<section class="card secret-card"><div class="row-between"><div class="eyebrow red">PRIVATE SECRET</div><button type="button" class="btn ghost small-btn" id="btnToggleSecret">Reveal</button></div><div id="secretBox" data-revealed="0"><div id="secretMask" class="secret-mask">••••••••••••••••</div><div id="secretContent" class="secret-content" hidden>'+parsed.secret.map(function(item){return '<p style="margin:.35rem 0">'+formatInline(item)+'</p>';}).join("")+'</div></div></section>');
-    if (parsed.knows.length) html.push('<section class="card"><div class="eyebrow">INTEL &amp; CLUES</div><h2 class="card-title">What you know</h2><ul class="dossier-list">'+parsed.knows.map(function(item){return '<li>'+formatInline(item)+'</li>';}).join("")+'</ul></section>');
-    if (parsed.did.length) html.push('<section class="card"><div class="eyebrow">YOUR MOVEMENTS</div><h2 class="card-title">What you did</h2><ul class="dossier-timeline">'+parsed.did.map(function(item){return '<li>'+formatInline(item)+'</li>';}).join("")+'</ul></section>');
-    if (parsed.abilities.length) html.push('<section class="card"><div class="row-between"><div><div class="eyebrow">ACTIVE POWERS</div><h2 class="card-title">Your abilities</h2></div><button type="button" class="btn ghost small-btn" data-go-dossier="abilities">Open tab</button></div><div class="ability-mini-stack">'+parsed.abilities.map(function(item){var t=cleanPlayerText(item).replace(/^[•\-\*]\s*/,"");var m=t.match(/^\*?([^*:(]+)\*?\s*(\([^)]+\))?\s*:?\s*(.*)$/);var name=m?(m[1]||"").trim():"Ability";var rest=m?((m[2]||"")+" "+(m[3]||"")).trim():t;return '<div class="ability-mini"><div class="ability-mini-name">'+esc(name)+'</div><div class="ability-mini-body">'+formatInline(rest||t)+'</div></div>';}).join("")+'</div></section>');
-    if (parsed.archivistNote) html.push('<div class="archivist-note"><strong>Archivist caution:</strong> '+esc(parsed.archivistNote)+'</div>');
-    if (d.text) html.push('<details class="card raw-sheet-details"><summary class="muted small">View unformatted sheet</summary><div class="body-block">'+esc(d.text)+'</div></details>');
+
+    html.push(
+      '<section class="card dossier-hero '+(isKiller?'is-killer':'')+'">'+
+      (parsed.lockId ?
+        '<div class="lock-strip"><div><div class="eyebrow">PRIVATE SMART-LOCK ID</div>'+
+        '<div class="muted small">'+esc(parsed.lockNote)+'</div></div>'+
+        '<div class="lock-id-box">'+esc(formatLockId(parsed.lockId))+'</div></div>' : '')+
+      '<div class="eyebrow">IDENTITY</div>'+
+      '<h2 class="card-title">'+esc(d.role_name||"Your role")+'</h2>'+
+      (parsed.oneLine ? '<p class="dossier-hook">'+formatInline(parsed.oneLine)+'</p>' : '')+
+      '</section>'
+    );
+
+    if (parsed.objective) {
+      html.push('<section class="card"><div class="eyebrow red">OBJECTIVE</div>'+
+        '<h2 class="card-title">What you are trying to do</h2>'+
+        '<div class="objective-text">'+formatInline(parsed.objective)+'</div></section>');
+    }
+
+    if (parsed.secret.length) {
+      html.push('<section class="card secret-card">'+
+        '<div class="row-between"><div class="eyebrow red">PRIVATE SECRET</div>'+
+        '<button type="button" class="btn ghost small-btn" id="btnToggleSecret">Reveal</button></div>'+
+        '<div id="secretBox" data-revealed="0">'+
+        '<div id="secretMask" class="secret-mask">••••••••••••••••</div>'+
+        '<div id="secretContent" class="secret-content" hidden>'+
+        parsed.secret.map(function(item){
+          return '<p style="margin:.35rem 0">'+formatInline(item)+'</p>';
+        }).join("")+
+        '</div></div></section>');
+    }
+
+    if (parsed.knows.length) {
+      html.push('<section class="card"><div class="eyebrow">INTEL &amp; CLUES</div>'+
+        '<h2 class="card-title">What you know</h2><ul class="dossier-list">'+
+        parsed.knows.map(function(item){
+          return '<li>'+formatInline(item)+'</li>';
+        }).join("")+
+        '</ul></section>');
+    }
+
+    if (parsed.did.length) {
+      html.push('<section class="card"><div class="eyebrow">YOUR MOVEMENTS</div>'+
+        '<h2 class="card-title">What you did</h2><ul class="dossier-timeline">'+
+        parsed.did.map(function(item){
+          return '<li>'+formatInline(item)+'</li>';
+        }).join("")+
+        '</ul></section>');
+    }
+
+    if (parsed.abilities.length) {
+      html.push('<section class="card"><div class="row-between"><div>'+
+        '<div class="eyebrow">ACTIVE POWERS</div>'+
+        '<h2 class="card-title">Your abilities</h2></div>'+
+        '<button type="button" class="btn ghost small-btn" data-go-dossier="abilities">Open tab</button>'+
+        '</div><div class="ability-mini-stack">'+
+        parsed.abilities.map(function(item){
+          var t=cleanPlayerText(item).replace(/^[•\-\*]\s*/,"");
+          var m=t.match(/^\*?([^*:(]+)\*?\s*(\([^)]+\))?\s*:?\s*(.*)$/);
+          var name=m?(m[1]||"").trim():"Ability";
+          var rest=m?((m[2]||"")+" "+(m[3]||"")).trim():t;
+          return '<div class="ability-mini"><div class="ability-mini-name">'+
+            esc(name)+'</div><div class="ability-mini-body">'+
+            formatInline(rest||t)+'</div></div>';
+        }).join("")+
+        '</div></section>');
+    }
+
+    if (parsed.abilityHistory.length) {
+      html.push('<section class="card"><div class="eyebrow">ABILITY RECORD</div>'+
+        '<h2 class="card-title">Powers you have used</h2>'+
+        '<div class="ability-mini-stack">'+
+        parsed.abilityHistory.map(function(item){
+          return '<div class="ability-mini">'+
+            '<div class="ability-mini-name">'+esc(item.name || "Ability used")+'</div>'+
+            (item.date ? '<div class="muted small">Day '+esc(item.date)+'</div>' : '')+
+            (item.reply ? '<div class="ability-mini-body">'+formatInline(item.reply)+'</div>' : '<div class="muted small">Ability recorded.</div>')+
+            '</div>';
+        }).join("")+
+        '</div></section>');
+    }
+
+    if (parsed.archivistNote) {
+      html.push('<div class="archivist-note"><strong>Archivist caution:</strong> '+
+        esc(parsed.archivistNote)+'</div>');
+    }
+
+    if (d.text) {
+      html.push('<details class="card raw-sheet-details"><summary class="muted small">View unformatted sheet</summary>'+
+        '<div class="body-block">'+esc(d.text)+'</div></details>');
+    }
+
     $("dossierStructured").innerHTML = html.join("");
+
     var toggleBtn = $("btnToggleSecret");
-    if (toggleBtn) toggleBtn.addEventListener("click", function(){
-      var box=$("secretBox"); var revealed=box.getAttribute("data-revealed")==="1";
-      box.setAttribute("data-revealed", revealed?"0":"1");
-      $("secretMask").hidden=!revealed; $("secretContent").hidden=revealed;
-      toggleBtn.textContent=revealed?"Reveal":"Hide";
-    });
+    if (toggleBtn) {
+      toggleBtn.addEventListener("click", function(){
+        var box=$("secretBox");
+        var revealed=box.getAttribute("data-revealed")==="1";
+        box.setAttribute("data-revealed", revealed?"0":"1");
+        $("secretMask").hidden=!revealed;
+        $("secretContent").hidden=revealed;
+        toggleBtn.textContent=revealed?"Reveal":"Hide";
+      });
+    }
+
     var abBtn=$("dossierStructured").querySelector("[data-go-dossier]");
-    if (abBtn) abBtn.addEventListener("click", function(){ tab("abilities"); });
-  }
+    if (abBtn) {
+      abBtn.addEventListener("click", function(){
+        tab("abilities");
+      });
+    }
+}
 
   function showJoin(err){ $("view-join").hidden=false; $("view-app").hidden=true; if(err){$("joinErr").hidden=false;$("joinErr").textContent=err;} }
   function showApp(){ $("view-join").hidden=true; $("view-app").hidden=false; }
