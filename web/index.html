@@ -68,7 +68,7 @@
   <section id="view-inbox" hidden>
     <p class="eyebrow red">FROM THE PLAYER APP</p>
     <h1 class="serif">Player hub</h1>
-    <p class="lead">Office-hours questions and ability uses from the player app land here. Answer questions so they appear in each player's Ask tab.</p>
+    <p class="lead">Office-hours questions, ability uses, and Day 5 ballots land here. Close voting to seal every ballot.</p>
     <div class="two-col">
       <div class="panel">
         <div class="section-heading"><h2>Ask the Archivist</h2><button id="refreshInbox" class="btn secondary">Refresh</button></div>
@@ -80,6 +80,17 @@
         <p class="muted small">Spent uses only (previews are not logged).</p>
         <div id="abilityLogList"></div>
       </div>
+    </div>
+    <div class="panel" style="margin-top:1rem">
+      <div class="section-heading"><h2>Day 5 final votes</h2><button id="refreshInbox2" class="btn secondary" onclick="document.getElementById('refreshInbox').click()">Refresh</button></div>
+      <p id="finalVotesMeta" class="muted small"></p>
+      <div class="button-row" style="gap:.5rem;flex-wrap:wrap;margin:.5rem 0 0.75rem">
+        <button id="btnCloseVoting" class="btn">Close voting</button>
+        <button id="btnOpenVoting" class="btn secondary">Reopen voting</button>
+        <button id="btnLockSuspects" class="btn secondary">Lock Day 3</button>
+        <button id="btnLockChallenge" class="btn secondary">Lock Day 4</button>
+      </div>
+      <div id="finalVotesList"></div>
     </div>
   </section>
 
