@@ -423,22 +423,23 @@ def styles_css():
 
 @app.get("/player")
 @app.get("/player/")
-def player_index():
-    path = WEB / "player" / "index.html"
-    if path.exists():
-        return FileResponse(path)
-    raise HTTPException(404, "Player app not deployed")
-
-
-@app.get("/player/{asset}")
-def player_asset(asset: str):
-    if asset not in ("app.js", "styles.css"):
-        raise HTTPException(404)
-    path = WEB / "player" / asset
-    if not path.exists():
-        raise HTTPException(404)
-    media = "application/javascript" if asset.endswith(".js") else "text/css"
-    return FileResponse(path, media_type=media)
+@app.get("/player/{rest:path}")
+def player_spa(rest: str = ""):
+    player_dir = (WEB / "player").resolve()
+    player_index_file = player_dir / "index.html"
+    if not player_index_file.exists():
+        raise HTTPException(404, "Player app not deployed")
+    clean = (rest or "").strip("/")
+    if clean and not clean.startswith("api"):
+        candidate = (player_dir / clean).resolve()
+        if candidate.is_relative_to(player_dir) and candidate.is_file():
+            media = None
+            if candidate.suffix == ".js":
+                media = "application/javascript"
+            elif candidate.suffix == ".css":
+                media = "text/css"
+            return FileResponse(candidate, media_type=media)
+    return FileResponse(player_index_file)
 
 
 @app.get("/data.json")
