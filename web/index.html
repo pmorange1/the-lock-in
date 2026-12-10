@@ -89,16 +89,30 @@
   <section id="view-settings" hidden>
     <p class="eyebrow red">RUN INFORMATION</p><h1 class="serif">Case settings</h1><div id="settingsGrid" class="settings-grid"></div>
     <div class="panel" style="margin-top:1rem">
-      <h2 class="serif" style="margin:0 0 .5rem">Player app invites</h2>
-      <p class="muted small">Share case code + PIN, or a magic link. Players open <code>/player</code>.</p>
+      <h2 class="serif" style="margin:0 0 .35rem">Roster</h2>
+      <p class="muted small">5–8 players including the Archivist. Used when you generate a new case. Magic links are the standard invite.</p>
+      <div id="rosterList"></div>
+      <div class="form-row" style="margin-top:.75rem;display:flex;gap:.5rem;flex-wrap:wrap">
+        <input id="rosterNewName" placeholder="New player name" style="flex:1;min-width:10rem">
+        <button id="rosterAddBtn" class="btn secondary">Add player</button>
+      </div>
+      <p id="rosterStatus" class="small muted"></p>
+      <label style="margin-top:.75rem">Archivist (must be on roster)
+        <select id="rosterArchivist"></select>
+      </label>
+      <button id="rosterSaveArch" class="btn secondary" style="margin-top:.5rem">Set Archivist</button>
+    </div>
+    <div class="panel" style="margin-top:1rem">
+      <h2 class="serif" style="margin:0 0 .5rem">Magic link invites</h2>
+      <p class="muted small">Standard invite: copy the link for each player. It pre-fills name, case code and PIN and logs them in.</p>
       <p id="inviteCase" class="muted small"></p>
       <div id="playerInvites"></div>
-      <button id="refreshInvites" class="btn secondary" style="margin-top:.75rem">Refresh invites</button>
+      <button id="refreshInvites" class="btn secondary" style="margin-top:.75rem">Refresh / rebuild links</button>
     </div>
   </section>
 
   <section id="view-newcase" hidden>
-    <p class="eyebrow red">START A NEW STORY</p><h1 class="serif">New case</h1><p class="lead">Choose a case pack. Archivist agenda defaults to random. Roles are always drawn automatically by the engine.</p>
+    <p class="eyebrow red">START A NEW STORY</p><h1 class="serif">New case</h1><p class="lead">Choose a case pack. Archivist agenda defaults to random. Roles are always drawn automatically by the engine from your roster.</p>
     <div class="panel newcase-panel">
       <label>Case pack<select id="caseSelect"></select></label><div id="caseBlurb" class="muted small"></div>
       <label>Archivist agenda<select id="agendaSelect">
@@ -110,7 +124,8 @@
         <option value="vengeful">Vengeful — expose and ruin the killer</option>
       </select></label>
       <label>Day 1 date<input id="startDate" type="date"></label>
-      <div class="callout">Role assignment is random and engine-controlled. Player-count balance, Archivist eligibility and anti-combination rules are preserved. Leave agenda on Random unless you want a fixed Archivist alignment.</div>
+      <div class="callout">Edit the roster under Case settings (5–8 players). Role assignment is random and engine-controlled.</div>
+      <div id="rosterListNc" class="muted small" style="margin:.75rem 0"></div>
       <button id="btnNewGame" class="btn">Generate new case</button><p id="ncStatus" class="small muted"></p>
     </div>
   </section>
