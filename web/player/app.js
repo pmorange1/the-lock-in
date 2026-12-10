@@ -255,7 +255,12 @@
       var lines=[]; if(r.reply) lines.push("FOR YOU\n"+r.reply); if(r.public) lines.push("PUBLIC (if GM posts)\n"+r.public);
       (r.tips||[]).forEach(function(t){ lines.push("TIP TO "+t.name+"\n"+t.message); });
       $("abilityResult").textContent=(preview?"PREVIEW — not spent\n\n":"USED\n\n")+lines.join("\n\n");
-      $("abilityResult").hidden=false; if(!preview) loadAbilities(); toast(preview?"Preview ready":"Ability used");
+      $("abilityResult").hidden=false; if(!preview){
+  loadAbilities();
+
+  // Refresh the dossier so the result becomes part of My file.
+  loadDossier();
+}; toast(preview?"Preview ready":"Ability used");
     }catch(e){ $("abilityResult").textContent=e.message; $("abilityResult").hidden=false; }
   }
   async function loadPlayers(){
