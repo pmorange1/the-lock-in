@@ -123,18 +123,33 @@ def register_player_routes(app, load_json, require_scenario):
 
     @app.get("/api/public/evidence")
     def public_evidence(authorization: Optional[str] = Header(default=None)):
+        """Public evidence only — no truth, no GM reliability tags, day-gated."""
         require_player(authorization)
         s = require_scenario()
-        return [
-            {
+        sched = load_json("master_schedule.json") or []
+        from game_day import day_info
+        day = day_info(sched)["current_day"]
+        # Map internal reliability to player-safe labels (never planted / red herring).
+        safe_rel = {
+            "reliable": "solid",
+            "ambiguous": "unclear",
+        }
+        out = []
+        for e in s.get("evidence", []):
+            eday = int(e.get("day") or 99)
+            if eday > day:
+                continue  # not released yet
+            rel = (e.get("reliability") or "").lower().strip()
+            out.append({
                 "no": e.get("no"),
-                "day": e.get("day"),
+                "day": eday,
                 "title": e.get("title"),
-                "reliability": e.get("reliability"),
+                "reliability": safe_rel.get(rel),  # None if GM-only class
                 "text": e.get("text", ""),
-            }
-            for e in s.get("evidence", [])
-        ]
+                # truth intentionally omitted
+            })
+        out.sort(key=lambda x: (x.get("day") or 0, x.get("no") or 0))
+        return out
 
     @app.get("/api/public/today")
     def public_today(authorization: Optional[str] = Header(default=None)):
@@ -262,7 +277,6 @@ def register_player_routes(app, load_json, require_scenario):
                 "reply": result.get("reply"),
                 "public": result.get("public"),
                 "tips": [{"name": n, "message": m} for n, _ph, m in result.get("tips", [])],
-                "gm_note": result.get("gm_note") if body.preview else None,
             }
         except ValueError as e:
             raise HTTPException(400, str(e))
