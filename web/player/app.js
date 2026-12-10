@@ -23,6 +23,11 @@
     if (!r.ok) throw new Error(j.detail || j.message || ("Error " + r.status));
     return j;
   }
+  function skeleton(kind){
+    if (kind === "card") return '<div class="card skel-card"><div class="skel skel-line w40"></div><div class="skel skel-line w90"></div><div class="skel skel-line w60"></div></div>';
+    if (kind === "stack") return skeleton("card") + skeleton("card");
+    return '<div class="skel skel-line w60"></div>';
+  }
   function esc(s){
     return String(s == null ? "" : s)
       .split("&").join("&"+"amp;")
@@ -304,15 +309,47 @@
   }
 
   var TABS = ["home","dossier","evidence","ask","abilities","moments"];
+
+  function applyMomentFocus(day){
+    day = Number(day) || 1;
+    var cards = document.querySelectorAll("#tab-moments .moment-card");
+    if (!cards.length) return;
+    var focusIdx = day >= 5 ? 2 : (day >= 4 ? 1 : (day >= 3 ? 0 : -1));
+    cards.forEach(function(card, idx){
+      card.classList.remove("is-focus", "is-dim");
+      var lock = card.querySelector(".moment-lock");
+      if (lock) lock.remove();
+      if (focusIdx < 0) {
+        card.classList.add("is-dim");
+        var p = document.createElement("p");
+        p.className = "moment-lock";
+        p.textContent = "Opens from Day 3.";
+        card.appendChild(p);
+        return;
+      }
+      if (idx === focusIdx) card.classList.add("is-focus");
+      else if (idx > focusIdx) {
+        card.classList.add("is-dim");
+        var p2 = document.createElement("p");
+        p2.className = "moment-lock";
+        p2.textContent = idx === 1 ? "Typically Day 4." : "Typically Day 5.";
+        card.appendChild(p2);
+      }
+    });
+  }
+
   function tab(name){
     TABS.forEach(function(t){
       $("tab-" + t).hidden = t !== name;
       var b = document.querySelector('.tab[data-tab="'+t+'"]');
-      if (b) b.classList.toggle("active", t === name);
+      if (b) {
+        b.classList.toggle("active", t === name);
+        b.setAttribute("aria-selected", t === name ? "true" : "false");
+      }
     });
     if (name === "dossier") loadDossier();
     if (name === "evidence") loadEvidence();
-    if (name === "moments") { loadPlayers(); loadFinalVote(); }
+    if (name === "moments") { loadPlayers(); loadFinalVote(); applyMomentFocus(window.__lockinDay || 1); }
     if (name === "home") loadHome();
     if (name === "ask") loadAsk();
     if (name === "abilities") loadAbilities();
@@ -364,7 +401,9 @@
 
   async function bootApp(){
     var me = await api("/api/me");
-    $("caseLabel").textContent = me.case_name || "CASE";
+    var cn = me.case_name || "CASE";
+    $("caseLabel").textContent = cn.length > 28 ? cn.slice(0, 26) + "…" : cn;
+    $("caseLabel").title = cn;
     $("whoLabel").textContent = me.name + (me.is_archivist ? " · Archivist" : "");
     showApp();
     tab("home");
@@ -374,6 +413,7 @@
     try {
       var data = await api("/api/public/today");
       var day = data.current_day || 1;
+      window.__lockinDay = day;
       var total = data.total_days || 5;
       $("homeDay").textContent = "Day " + day + " of " + total;
       $("homeDayBadge").textContent = "DAY " + day;
@@ -402,6 +442,7 @@
       $("homeActions").innerHTML = actions.map(function(a){
         return '<div class="card action"><div><strong>'+esc(a.title)+'</strong><div class="muted small">'+esc(a.sub)+'</div></div><button class="btn" data-go="'+a.tab+'">Open</button></div>';
       }).join("");
+      applyMomentFocus(day);
       $("homeFeed").innerHTML = (data.public_items || []).map(function(i){
         return '<article class="feed-card"><div class="meta">'+esc(i.time||"")+'</div><h3>'+esc(i.title)+'</h3><p>'+formatInline(i.preview||"")+'</p></article>';
       }).join("") || '<div class="card muted">Nothing posted to the group for this day yet. Check again after the GM sends updates.</div>';
@@ -411,7 +452,7 @@
   }
 
   async function loadDossier(){
-    $("dossierStructured").innerHTML = '<div class="card muted">Loading file…</div>';
+    $("dossierStructured").innerHTML = skeleton("stack");
     try {
       var d = await api("/api/me/dossier");
       $("dossierTitle").textContent = d.role_name || "Your dossier";
@@ -440,7 +481,7 @@
   }
 
   async function loadEvidence(){
-    $("evidenceList").innerHTML = '<div class="card muted">Loading…</div>';
+    $("evidenceList").innerHTML = skeleton("stack");
     try {
       evidenceCache = await api("/api/public/evidence");
       renderFilteredEvidence();
@@ -479,7 +520,7 @@
   }
 
   async function loadAbilities(){
-    $("abilityList").innerHTML = '<div class="card muted">Loading…</div>';
+    $("abilityList").innerHTML = skeleton("stack");
     $("abilityRunner").hidden = true;
     selectedAbility = null;
     try {
