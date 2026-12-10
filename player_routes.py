@@ -232,9 +232,12 @@ def register_player_routes(app, load_json, require_scenario):
         require_player(authorization)
         s = require_scenario()
         sched = load_json("master_schedule.json") or []
-        from game_day import day_info
-        from skin import sk
-        day = day_info(sched)["current_day"]
+from game_day import day_info
+from skin import sk
+
+info = day_info(sched)
+day = info["current_day"]
+current_date = info.get("date")
         safe_rel = {"reliable": "solid", "ambiguous": "unclear"}
         out = []
         for e in s.get("evidence", []):
@@ -249,7 +252,44 @@ def register_player_routes(app, load_json, require_scenario):
                 "reliability": safe_rel.get(rel),
                 "text": sk(e.get("text", ""), s),
             })
-        out.sort(key=lambda x: (x.get("day") or 0, x.get("no") or 0))
+                # Add Frame Artist plants to the shared evidence board.
+        try:
+            from abilities import planted_items
+
+            dates = info.get("dates") or []
+            existing_numbers = [
+                int(item.get("no") or 0)
+                for item in out
+                if str(item.get("no") or "").isdigit()
+            ]
+            next_no = max(existing_numbers or [0]) + 1
+
+            for plant in planted_items():
+                plant_date = str(plant.get("date") or "")
+
+                # Do not show an item before the date it was planted.
+                if current_date and plant_date and plant_date > current_date:
+                    continue
+
+                plant_day = (
+                    dates.index(plant_date) + 1
+                    if plant_date in dates
+                    else day
+                )
+
+                out.append({
+                    "no": next_no,
+                    "day": plant_day,
+                    "title": "Evidence addendum",
+                    "reliability": "unclear",
+                    "text": sk(plant.get("text") or "", s),
+                })
+                next_no += 1
+
+        except Exception:
+            # The normal evidence board remains available if no plants exist.
+            pass
+out.sort(key=lambda x: (x.get("day") or 0, x.get("no") or 0))
         return out
 
     @app.get("/api/public/today")
