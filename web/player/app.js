@@ -148,9 +148,9 @@
     try {
       var list = await api("/api/public/evidence");
       $("evidenceList").innerHTML = list.map(function(e){
-        return '<details class="card"><summary><strong>E'+e.no+' · '+esc(e.title)+'</strong> <span class="muted small">'+esc(e.reliability||"")+' · Day '+e.day+'</span></summary>'+
+        return '<details class="card"><summary><strong>E'+e.no+' · '+esc(e.title)+'</strong> <span class="muted small">'+(e.reliability?esc(e.reliability)+' · ':'')+'Day '+e.day+'</span></summary>'+
           '<p style="margin:.6rem 0 0;line-height:1.45">'+esc(e.text||"")+'</p></details>';
-      }).join("") || '<p class="muted">No evidence published yet.</p>';
+      }).join("") || '<p class="muted">No evidence has been released for today yet. Check back as the case develops.</p>';
     } catch (e) {
       $("evidenceList").innerHTML = '<p class="error">'+esc(e.message)+'</p>';
     }
@@ -221,7 +221,6 @@
       if (r.reply) lines.push("FOR YOU\n" + r.reply);
       if (r.public) lines.push("PUBLIC (if GM posts)\n" + r.public);
       (r.tips || []).forEach(function(t){ lines.push("TIP TO " + t.name + "\n" + t.message); });
-      if (r.gm_note) lines.push("GM NOTE\n" + r.gm_note);
       $("abilityResult").textContent = (preview ? "PREVIEW — not spent\n\n" : "USED\n\n") + lines.join("\n\n");
       $("abilityResult").hidden = false;
       if (!preview) loadAbilities();
