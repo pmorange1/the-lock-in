@@ -33,21 +33,87 @@
   <div id="notice" class="notice" role="status" hidden></div>
 
   <section id="view-today">
-    <p class="eyebrow red">Messages due</p>
-    <div class="heading-row">
-      <div>
-        <h1 id="dayTitle" class="serif">Today</h1>
-        <p id="caseSub" class="muted"></p>
+    <div class="mobile-command">
+      <div class="command-kicker">
+        <span class="pulse-dot"></span>
+        ARCHIVIST CONTROL ROOM
+        <span class="command-lock">PRIVATE</span>
       </div>
-      <div id="dateLabel" class="muted"></div>
+
+      <div class="command-title-row">
+        <div>
+          <p class="eyebrow red">The investigation is live</p>
+          <h1 id="dayTitle" class="serif">Today</h1>
+          <p id="caseSub" class="muted"></p>
+        </div>
+        <div id="dateLabel" class="command-date muted"></div>
+      </div>
+
+      <div class="command-case">
+        <span class="case-mark">CASE</span>
+        <div>
+          <b id="bannerTitle" class="serif">No active case</b>
+          <small id="bannerMeta"></small>
+        </div>
+        <span class="stamp">GM ONLY</span>
+      </div>
+
+      <div class="command-stats">
+        <div class="command-stat">
+          <span>DUE NOW</span>
+          <b id="dashDue">—</b>
+          <small>Messages</small>
+        </div>
+        <div class="command-stat">
+          <span>POSTED</span>
+          <b id="dashPosted">—</b>
+          <small>Released</small>
+        </div>
+        <div class="command-stat">
+          <span>PLAYERS</span>
+          <b id="dashPlayers">—</b>
+          <small>In the case</small>
+        </div>
+      </div>
+
+      <div class="command-section-head">
+        <span>QUICK ACCESS</span>
+        <small>Choose an operation</small>
+      </div>
+
+      <div class="quick-actions">
+        <button class="quick-action" data-jump="journey">
+          <span>◷</span><b>Schedule</b>
+          <small>Timeline and releases</small>
+        </button>
+        <button class="quick-action" data-jump="players">
+          <span>♟</span><b>Players</b>
+          <small>Inbox and abilities</small>
+        </button>
+        <button class="quick-action" data-jump="files">
+          <span>▤</span><b>Evidence</b>
+          <small>Case files</small>
+        </button>
+        <button class="quick-action" data-jump="setup">
+          <span>⚙</span><b>Setup</b>
+          <small>Roster and controls</small>
+        </button>
+      </div>
+
+      <div class="command-section-head">
+        <span>FIELD ACTIVITY</span>
+        <button id="refreshDashboard" class="text-action" type="button">
+          Refresh ↻
+        </button>
+      </div>
+
+      <div id="dashboardActivity" class="activity-feed">
+        <p class="empty">Checking for recent activity…</p>
+      </div>
     </div>
+
+    <p class="eyebrow red">Messages due</p>
     <div id="dayPills" class="day-pills"></div>
-    <div class="hero">
-      <p class="eyebrow">Case</p>
-      <h2 id="bannerTitle" class="serif">No active case</h2>
-      <p id="bannerMeta"></p>
-      <span class="stamp">GM ONLY</span>
-    </div>
     <div class="two-col">
       <div>
         <div class="section-heading">

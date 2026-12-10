@@ -58,6 +58,86 @@ function renderToday(){if(!DATA)return;var max=(DATA.dates||[]).length;currentDa
 if($("dayPills"))$("dayPills").innerHTML=[1,2,3,4,5].map(function(n){return '<button class="day-pill '+(n===currentDay?'active':'')+'" data-day="'+n+'" '+(n>max?'disabled':'')+'>DAY '+n+'</button>';}).join("");
 var all=itemsForDay(currentDay),due=all.filter(function(i){return !(sent[i.id]||i.sent||released[i.id]);}),done=all.filter(function(i){return sent[i.id]||i.sent||released[i.id];});if($("dueCount"))$("dueCount").textContent=due.length;if($("dueList"))$("dueList").innerHTML=due.length?due.map(itemCard).join(""):'<p class="empty">Nothing due for this day.</p>';if($("sentSummary"))$("sentSummary").textContent="Already posted ("+done.length+")";if($("sentList"))$("sentList").innerHTML=done.map(itemCard).join("")||'<p class="muted small">None.</p>';
 var next=[];for(var d=currentDay+1;d<=max;d++)next=next.concat(itemsForDay(d).slice(0,2));if($("upNextList"))$("upNextList").innerHTML=next.slice(0,7).map(function(i){return '<div class="up-row" data-open="'+esc(i.id)+'"><b>'+esc(i.time||"")+'</b><span>'+esc(i.title||"Scheduled message")+'</span></div>';}).join("")||'<p class="muted small">End of schedule.</p>';}
+
+function renderDashboardStats() {
+  var dueHost = $("dueList");
+  var postedHost = $("sentList");
+
+  if ($("dashDue")) {
+    $("dashDue").textContent = String(
+      dueHost ? dueHost.querySelectorAll(".message-card").length : 0
+    );
+  }
+
+  if ($("dashPosted")) {
+    $("dashPosted").textContent = String(
+      postedHost ? postedHost.querySelectorAll(".message-card").length : 0
+    );
+  }
+
+  if ($("dashPlayers")) {
+    $("dashPlayers").textContent = String(
+      players().length || (DATA && DATA.total) || 0
+    );
+  }
+}
+
+async function loadDashboardActivity() {
+  var host = $("dashboardActivity");
+  if (!host) return;
+
+  try {
+    var results = await Promise.all([
+      api("/api/gm/ability-log"),
+      api("/api/gm/office-hours")
+    ]);
+
+    var uses = (results[0].uses || []).map(function(u) {
+      return {
+        kind: "ability",
+        title: (u.player || "A player") + " used " +
+          (u.name || u.key || "an ability"),
+        meta: u.date || "Ability activity",
+        sort: u.date || ""
+      };
+    });
+
+    var questions = (results[1].questions || []).map(function(q) {
+      return {
+        kind: "question",
+        title: (q.player || "A player") +
+          " contacted the Archivist",
+        meta: q.status === "answered"
+          ? "Answered"
+          : "Awaiting your reply",
+        sort: q.at || ""
+      };
+    });
+
+    var items = uses.concat(questions)
+      .sort(function(a, b) {
+        return String(b.sort).localeCompare(String(a.sort));
+      })
+      .slice(0, 5);
+
+    host.innerHTML = items.map(function(item) {
+      return '<div class="activity-item">' +
+        '<span class="activity-mark">' +
+        (item.kind === "ability" ? "✦" : "?") +
+        '</span><div class="activity-copy"><b>' +
+        esc(item.title) +
+        '</b><small>' + esc(item.meta) +
+        '</small></div></div>';
+    }).join("") ||
+      '<p class="empty">No player activity yet.</p>';
+
+  } catch (error) {
+    host.innerHTML =
+      '<p class="empty">Activity is temporarily unavailable. ' +
+      'Open Players to refresh the inbox.</p>';
+  }
+}
+
 function renderJourney(){if(!$("journeyList"))return;var html="";(DATA&&DATA.dates||[]).forEach(function(date,i){var items=itemsForDay(i+1);html+='<div class="journey-day"><div class="journey-day-head"><span>DAY '+(i+1)+'</span><b>'+esc(date)+'</b><small>'+items.length+' items</small></div>'+(items.map(itemCard).join("")||'<p class="muted small">No messages.</p>')+'</div>';});$("journeyList").innerHTML=html||'<p class="empty">Start a case to build the schedule.</p>';}
 function renderCast(){if($("castBody"))$("castBody").innerHTML=players().map(function(p){return '<tr><td>'+esc(p.id)+'</td><td>'+esc(p.name)+(p.is_archivist?' <span class="tag">ARCHIVIST</span>':'')+'</td><td>'+esc(p.role_name)+'</td></tr>';}).join("")||'<tr><td colspan="3">No active cast.</td></tr>';setPlayerSelects();}
 function renderEvidence(){if(!$("evidenceList"))return;$("evidenceList").innerHTML=((DATA&&DATA.evidence)||[]).map(function(e){return '<details class="evidence-card"><summary><b>E'+e.no+' · '+esc(e.title)+'</b><small>'+esc(e.reliability||"")+' · Day '+esc(e.day)+'</small></summary><p>'+esc(e.text)+'</p>'+(e.truth?'<p class="muted"><b>GM truth:</b> '+esc(e.truth)+'</p>':'')+'</details>';}).join("")||'<p class="empty">No evidence available.</p>';}
@@ -151,6 +231,18 @@ function init(){
   document.querySelectorAll(".nav-item").forEach(function(b){b.addEventListener("click",function(){view(b.dataset.view);});});
   document.querySelectorAll(".bottom-nav button").forEach(function(b){b.addEventListener("click",function(){view(b.dataset.view);});});
   bindSubtabs();
+  document.querySelectorAll("[data-jump]").forEach(function(button) {
+    button.addEventListener("click", function() {
+      view(button.dataset.jump);
+    });
+  });
+
+  if ($("refreshDashboard")) {
+    $("refreshDashboard").addEventListener(
+      "click", loadDashboardActivity
+    );
+  }
+
   if($("openMasterBtn"))$("openMasterBtn").addEventListener("click",function(){var el=$("masterInline");if(el&&DATA){el.hidden=false;el.textContent=DATA.master_file||"No master file.";}openMaster();});
   document.body.addEventListener("click",handleItems);
   if($("dayPills"))$("dayPills").addEventListener("click",function(e){var b=e.target.closest("[data-day]");if(!b||b.disabled)return;currentDay=Number(b.dataset.day);renderToday();});
@@ -165,7 +257,23 @@ function init(){
   if($("buildReveal"))$("buildReveal").addEventListener("click",function(){api("/api/games/current/day5/reveal",{method:"POST",body:"{}"}).then(function(r){$("revealBody").hidden=false;$("revealBody").textContent=r.reveal_preview||"";}).catch(function(e){toast(e.message);});});
   document.querySelectorAll("[data-close]").forEach(function(b){b.addEventListener("click",function(){if($("masterModal"))$("masterModal").hidden=true;if($("msgModal"))$("msgModal").hidden=true;});});
   if($("copyMsg"))$("copyMsg").addEventListener("click",function(){copy($("msgModalBody").textContent);});
-  loadData().catch(function(e){toast(e.message);});
+  loadData().then(function() {
+    renderDashboardStats();
+    loadDashboardActivity();
+  }).catch(function(e) {
+    toast(e.message);
+  });
+
+  var dashboardObserver = new MutationObserver(renderDashboardStats);
+
+  ["dueList", "sentList"].forEach(function(id) {
+    if ($(id)) {
+      dashboardObserver.observe($(id), {
+        childList: true,
+        subtree: true
+      });
+    }
+  });
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
 })();
