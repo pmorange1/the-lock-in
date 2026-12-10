@@ -31,7 +31,11 @@ class PlayerAbilityRequest(BaseModel):
     arg: Optional[str] = None
     preview: bool = True
 
-
+class PlayerEvidenceNoteRequest(BaseModel):
+    evidence_key: str
+    status: str = "unmarked"
+    note: str = ""
+    
 class FinalVoteRequest(BaseModel):
     vote: str = ""
     exposed: list[str] = []
@@ -298,6 +302,89 @@ def register_player_routes(app, load_json, require_scenario):
 
         out.sort(key=lambda x: (x.get("day") or 0, x.get("no") or 0))
         return out
+    
+    @app.get("/api/me/evidence-notes")
+    def me_evidence_notes(authorization: Optional[str] = Header(default=None)):
+        p = require_player(authorization)
+
+        if p.get("is_archivist"):
+            raise HTTPException(400, "This board is for investigators.")
+
+        import json
+        from pathlib import Path
+
+        path = Path("player_evidence_notes.json")
+
+        try:
+            data = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+        except (OSError, json.JSONDecodeError):
+            raise HTTPException(500, "Could not read your private notes.")
+
+        case_key = str(p.get("case_code") or "").strip().lower()
+        player_key = str(p.get("name") or "").strip().lower()
+
+        return {
+            "notes": data.get(case_key, {}).get(player_key, {})
+        }
+
+    @app.post("/api/me/evidence-notes")
+    def save_me_evidence_note(
+        body: PlayerEvidenceNoteRequest,
+        authorization: Optional[str] = Header(default=None)
+    ):
+        p = require_player(authorization)
+
+        if p.get("is_archivist"):
+            raise HTTPException(400, "This board is for investigators.")
+
+        if not body.evidence_key or len(body.evidence_key) > 240:
+            raise HTTPException(400, "Invalid evidence item.")
+
+        if body.status not in {
+            "unmarked", "trusted", "uncertain", "disputed"
+        }:
+            raise HTTPException(400, "Invalid evidence assessment.")
+
+        if len(body.note or "") > 1200:
+            raise HTTPException(400, "Notes must be 1,200 characters or fewer.")
+
+        import json
+        from pathlib import Path
+        import os
+
+        path = Path("player_evidence_notes.json")
+
+        try:
+            data = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+        except (OSError, json.JSONDecodeError):
+            raise HTTPException(500, "Could not read your private notes.")
+
+        case_key = str(p.get("case_code") or "").strip().lower()
+        player_key = str(p.get("name") or "").strip().lower()
+
+        case_data = data.setdefault(case_key, {})
+        player_data = case_data.setdefault(player_key, {})
+
+        if body.status == "unmarked" and not (body.note or "").strip():
+            player_data.pop(body.evidence_key, None)
+        else:
+            player_data[body.evidence_key] = {
+                "status": body.status,
+                "note": (body.note or "").strip()
+            }
+
+        temp_path = path.with_suffix(".tmp")
+
+        try:
+            temp_path.write_text(
+                json.dumps(data, ensure_ascii=False, indent=2),
+                encoding="utf-8"
+            )
+            os.replace(temp_path, path)
+        except OSError:
+            raise HTTPException(500, "Could not save your private notes.")
+
+        return {"ok": True, "saved": True}
 
 
     @app.get("/api/public/today")
