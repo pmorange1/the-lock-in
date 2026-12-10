@@ -133,8 +133,9 @@ These replace eliminations and create escalating social pressure and new convers
 - **Vengeful**: The true Killer is correctly named **and** suffers clear social/reputational damage in the final discussion.
 
 ### The Killer
-- Primary: Not named by the final majority.
-- Secondary: Own additional secrets (if any) stay hidden.
+- Not named by the final majority: +3 (replaces the +1 for a correct group majority).
+- Special objective (+2): the group never reconstructs how you got through the inner door (your method stays secret).
+- Personal secret (+1): your motive. It stays hidden unless enough other players name it.
 
 ### Router
 - Own involvement in the blackout stays hidden **or** is correctly understood only in a way that does not lead to being named as Killer.
@@ -143,7 +144,7 @@ These replace eliminations and create escalating social pressure and new convers
 - The group does not correctly reconstruct how the inner door was opened at the critical time, **or** correctly reconstructs it but does not name you as Killer.
 
 ### Lookout
-- Your private timing information is either kept private or is used by the group to reach the correct answer (you choose which scoring path to aim for).
+- State PRIVATE or SHARED in your final submission. PRIVATE scores if your secret stays hidden; SHARED scores if the majority names the Killer. No choice stated, no points.
 
 ### Keyholder
 - The fact that you shared or misused a PIN is not publicly exposed.
@@ -161,13 +162,13 @@ These replace eliminations and create escalating social pressure and new convers
 - Your leverage over another player is not revealed.
 
 ### Witness
-- Your reliable private clue is either shared in a way that helps the correct answer or remains private without harming you.
+- The final majority names the Killer. Your clue is real: get it used.
 
 ### Misinformed
-- You do not strongly push the false clue as certain fact on the final day (or you successfully transfer suspicion elsewhere).
+- Your final vote is for neither of the two names in your false clue.
 
 ### Record Keeper
-- Your partial log is used by the group or remains an advantage you control.
+- The final majority names the Killer while your note-taking stays secret.
 
 ### Rumourmonger
 - You successfully introduce hearsay that influences at least one player’s final vote.

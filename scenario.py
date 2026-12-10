@@ -83,6 +83,9 @@ def build_scenario(players, archivist_name, rng=None, archivist_variant=None, fo
     players_by_role = {r: {"name": pbr[r]["name"], "phone": pbr[r].get("phone", "")} for r in roles}
     pr = set(roles)
     v = _plan(rng, pr, forced)
+    # Fresh 3-digit PINs every run, so regular groups cannot memorise them.
+    host_pin, inner_pin = forced.get("pins") or rng.sample(range(100, 1000), 2)
+    case = {**case, "tokens": {**case["tokens"], "pin_host_code": str(host_pin), "pin_inner_code": str(inner_pin)}}
     name = lambda r: players_by_role[r]["name"]
     nonk = [r for r in roles if r not in ("killer", ar)]
     extras = {}

@@ -65,7 +65,7 @@ def render_reveal(s):
     else:
         door1 = f"After {cue}, {H('killer')} {how}, entering with zero Door 1 tap, then {exitl}."
     if v["door2_method"] == "pin":
-        door2 = (f"{H('killer')} held <<pin_inner>> (882)" + (f" and got <<pin_host>> (419) from {H('keyholder')} at `23:03`" if has("keyholder") else " and had learned <<pin_host>> (419) earlier")
+        door2 = (f"{H('killer')} held <<pin_inner>> (<<pin_inner_code>>)" + (f" and got <<pin_host>> (<<pin_host_code>>) from {H('keyholder')} at `23:03`" if has("keyholder") else " and had learned <<pin_host>> (<<pin_host_code>>) earlier")
                  + ", allowing a solo unlock at `23:14`.")
     else:
         door2 = (f"{H('lock_specialist')}'s `23:10` opening left the latch un-seated, so {H('killer')} walked in at `23:14` without touching the keypad."

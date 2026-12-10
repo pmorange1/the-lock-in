@@ -20,8 +20,9 @@ Agenda is secretly one of: Loyal, Corrupt, Self-Interested, Chaotic, or Vengeful
 ### The Killer
 Administered the poison.
 
-**Special objective**: Avoid being named by the final majority vote.  
-**Secondary**: Any additional secrets stay hidden.
+**Not named by the final majority**: +3.  
+**Special objective**: The group never reconstructs how you got through the inner door (your method stays secret).  
+**Personal secret**: your motive stays hidden.
 
 ---
 
@@ -40,7 +41,7 @@ Opened or enabled opening of the inner door under special conditions.
 ### Lookout
 Watched the hallway and holds accurate private timing knowledge.
 
-**Special objective**: Your private timing information is either kept private or used by the group without you being named Killer.
+**Special objective**: State PRIVATE or SHARED in your final submission. PRIVATE scores if your secret stays hidden; SHARED scores if the majority names the Killer.
 
 ### Keyholder
 Holds or shared a PIN / access code.
@@ -78,7 +79,7 @@ Holds leverage over another player.
 ### Witness
 Saw or overheard something decisive.
 
-**Special objective**: Your key observation reaches the group without you being named Killer.
+**Special objective**: The final majority names the Killer.
 
 ### Rumourmonger
 Can inject public hearsay.
@@ -104,11 +105,23 @@ Has a private rivalry / secondary agenda.
 
 **Special objective**: Your rival is damaged or exposed in the final discussion.
 
-### Misinformed / Chaos Agent
-Holds deliberately wrong private information or thrives on confusion.
+### Misinformed
+Holds a credible but false private clue naming two people, neither of whom is the Killer.
 
-**Special objective**: The final group theory contains at least one major error that matches your planted confusion.
+**Special objective**: Your final vote is for neither name in your clue.
+
+### Record Keeper
+Holds notes confirming two players' smart-lock IDs.
+
+**Special objective**: The final majority names the Killer while your note-taking stays secret.
+
+### Chaos Agent
+Thrives on confusion.
+
+**Special objective**: The final vote is split or the majority is wrong.
 
 ---
 
 Exact dossier text and mechanical resolution rules live in the generation pipeline and per-role ability table.
+
+`roles.py` and `score.py` are the source of truth for objectives and scoring; this page summarises them.

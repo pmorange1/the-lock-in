@@ -14,7 +14,7 @@ from skin import sk
 
 BONUS_ROLE = {"kitty_identified": "kitty_thief", "blackout_creator": "router", "fraud_partner_identified": "fraud_partner"}
 BLANK = dict(vote="", exposed=[], mentions_bonus=False, rumour_influenced=False, treated_plant_as_real=False,
-             choice=None, lookout_path=None, pushed_false_clue=False, transfer_success=False)
+             choice=None, lookout_path=None)
 
 
 def blank_sheet(s):
@@ -46,11 +46,12 @@ def compute_scores(s, sheet, threshold=EXPOSURE_THRESHOLD):
         if role == "killer": return not grp.get("reconstructed_door2")   # the method stays secret
         if role == "router": return not exposed(n) or votes[n] < maj
         if role == "lock_specialist": return (not grp.get("reconstructed_door2")) or votes[n] < maj
-        if role == "lookout": return (g("lookout_path") or "private") == "private" or named
+        if role == "lookout":   # must declare a path; a blank path scores nothing
+            return {"private": not exposed(n), "shared": named}.get((g("lookout_path") or "").lower(), False)
         if role in ("keyholder", "kitty_thief", "skimmer", "fraud_partner", "blackmailer"): return not exposed(n)
-        if role == "witness": return named or not exposed(n)
-        if role == "misinformed": return (not g("pushed_false_clue")) or bool(g("transfer_success"))
-        if role == "record_keeper": return True
+        if role == "witness": return named
+        if role == "misinformed": return bool(g("vote")) and g("vote") not in X["misinformed"]["shortlist"]
+        if role == "record_keeper": return named and not exposed(n)
         if role == "rumourmonger": return any(sub[m].get("rumour_influenced") for m in others)
         if role == "frame_artist": return sum(1 for m in others if sub[m].get("treated_plant_as_real")) >= 2
         if role == "protector": return votes[X["protector"]["target"]] < maj

@@ -42,8 +42,8 @@ def secret_text(role, s):
     if role == "killer":
         sec = s["motive"]["secret"]
     elif role == "keyholder":
-        sec = ("You traded <<pin_host>> (419) to delete a <<leverage>>." if s["variants"]["door2_method"] == "pin"
-               else "You handed your <<pin_host>> (419) to someone who should not have had it.")
+        sec = ("You traded <<pin_host>> (<<pin_host_code>>) to delete a <<leverage>>." if s["variants"]["door2_method"] == "pin"
+               else "You handed your <<pin_host>> (<<pin_host_code>>) to someone who should not have had it.")
     if "{target}" in sec:
         sec = sec.replace("{target}", s["extras"][role]["target"])
     return sec
@@ -84,9 +84,9 @@ def role_parts(role, s):
     if role == "killer":
         out = f"; {I['keyholder']} walked out on your tap" if (has("keyholder") and pin and v["decoy"] == "keyholder") else ""
         if pin and has("keyholder"):
-            tl.append(f"• You hold <<pin_inner>> (882) and got <<pin_host>> (419) from {I['keyholder']} at 23:03 in the <<hall_short>> (Door 1 tap in 23:01, out 23:04{out}).")
+            tl.append(f"• You hold <<pin_inner>> (<<pin_inner_code>>) and got <<pin_host>> (<<pin_host_code>>) from {I['keyholder']} at 23:03 in the <<hall_short>> (Door 1 tap in 23:01, out 23:04{out}).")
         else:
-            tl.append("• You tapped Door 1 at 23:01 and out at 23:04 after checking the <<hall_short>> and Door 2's keypad. You hold <<pin_inner>> (882)" + (" but never needed it." if not pin else "."))
+            tl.append("• You tapped Door 1 at 23:01 and out at 23:04 after checking the <<hall_short>> and Door 2's keypad. You hold <<pin_inner>> (<<pin_inner_code>>)" + (" but never needed it." if not pin else "."))
         tl.append(_wifi("killer", s))
         cr = v["cue_role"]
         if cr == "lock_specialist":
@@ -101,7 +101,7 @@ def role_parts(role, s):
             tl.append(f"• After {cue}, you " + ("wedged Door 1 with a folded black silicone coaster for a zero-tap entry, and left it behind when you rushed out."
                       if v["entry_method"] == "coaster" else "caught the door by hand before its 3-second auto-lock and slipped in behind them: zero-tap entry, no tool, no trace."))
         if scout:
-            tl.append(f"• You hid in the <<hall_short>>. At 23:10 you joined {I['lock_specialist']} with a false banging-pipe excuse and typed <<pin_inner>> (882) beside their <<pin_host>> (419) to scout the <<inner_short>>. <<victim>>, still on <<his>> call, waved you both off. You stayed hidden when they tapped out at 23:12.")
+            tl.append(f"• You hid in the <<hall_short>>. At 23:10 you joined {I['lock_specialist']} with a false banging-pipe excuse and typed <<pin_inner>> (<<pin_inner_code>>) beside their <<pin_host>> (<<pin_host_code>>) to scout the <<inner_short>>. <<victim>>, still on <<his>> call, waved you both off. You stayed hidden when they tapped out at 23:12.")
         tl.append("• You unlocked Door 2 at 23:14 using both PINs." if pin else
                   "• At 23:14 you found Door 2 ajar (its latch had not re-seated after the 23:10 opening) and walked in without touching the keypad.")
         tl.append("• You swapped <<victim>>'s <<drink>> for an identical glass you had already dosed with concentrated <<poison>>, and took the original away." if case_switch else
@@ -140,12 +140,12 @@ def role_parts(role, s):
         clues.append(f"• <<sensor_name>> detected {n} people in the <<hall_noun>> between 23:10 and 23:15 despite only {t} matching Door 1 entry taps.")
 
     elif role == "lock_specialist":
-        tl.append("• You hold <<pin_host>> (419) as the house technician.")
+        tl.append("• You hold <<pin_host>> (<<pin_host_code>>) as the house technician.")
         tl.append(f"• You followed {I['skimmer']} through Door 1 at 23:06 on their tap, so your only tap is the 23:12 exit. You went down to check the offline camera."
                   if v["decoy"] == "lock_specialist" else "• You tapped Door 1 at 23:07 during the blackout to check the offline camera.")
         o = v["opener2"]
         if o:
-            tl.append(f"• {I[o]} reported {EXCUSE}. You typed <<pin_host>> (419) while {I[o]} typed <<pin_inner>> (882) to open Door 2 at 23:10. <<victim>>, on a call, waved you off; you tapped out at 23:12.")
+            tl.append(f"• {I[o]} reported {EXCUSE}. You typed <<pin_host>> (<<pin_host_code>>) while {I[o]} typed <<pin_inner>> (<<pin_inner_code>>) to open Door 2 at 23:10. <<victim>>, on a call, waved you off; you tapped out at 23:12.")
         else:
             tl.append(f"• You reported {EXCUSE} to yourself and typed both PINs yourself (you also hold the inner override) to open Door 2 at 23:10. <<victim>>, on a call, waved you off; you tapped out at 23:12.")
         if not pin:
@@ -161,7 +161,7 @@ def role_parts(role, s):
         tl.append("• You tapped Door 1 at 22:50 with an empty tote bag, swapped the <<cash>> <<cash_name>> envelope for cut-up newspaper at 22:55 while <<victim>> stepped out, and hid behind the <<hide>> in the <<hall_short>> through the 23:05–23:17 blackout.")
         k2 = v["opener2"] == "kitty_thief"
         if k2:
-            tl.append(f"• You hold <<pin_inner>> (882). At 23:08 you stepped out, reported {EXCUSE}, and typed <<pin_inner>> (882) while {I['lock_specialist']} typed <<pin_host>> (419) to open Door 2 at 23:10.")
+            tl.append(f"• You hold <<pin_inner>> (<<pin_inner_code>>). At 23:08 you stepped out, reported {EXCUSE}, and typed <<pin_inner>> (<<pin_inner_code>>) while {I['lock_specialist']} typed <<pin_host>> (<<pin_host_code>>) to open Door 2 at 23:10.")
         tl.append("• You tapped out of Door 1 at 23:20.")
         tl.append(_wifi("kitty_thief", s))
         if v["coaster_owner"] == "kitty_thief":
@@ -179,13 +179,13 @@ def role_parts(role, s):
             clues.append("• At 23:13 you heard a single set of footsteps pass your hiding place, then Door 2 " + ("beep and unlock." if pin else "click open without a keypad sound."))
 
     elif role == "keyholder":
-        tl.append("• You hold <<pin_host>> (419).")
+        tl.append("• You hold <<pin_host>> (<<pin_host_code>>).")
         if pin:
             out = f" on {I['killer']}'s tap (you did not tap out)" if v["decoy"] == "keyholder" else ""
-            tl.append(f"• You tapped Door 1 at 23:02, handed <<pin_host>> (419) to {I['killer']} in the <<hall_short>> in exchange for deleting a <<leverage>> of you criticizing the group, and left at 23:04{out}.")
+            tl.append(f"• You tapped Door 1 at 23:02, handed <<pin_host>> (<<pin_host_code>>) to {I['killer']} in the <<hall_short>> in exchange for deleting a <<leverage>> of you criticizing the group, and left at 23:04{out}.")
             tl.append("• Upstairs from 23:05 to 23:40.")
         else:
-            tl.append(f"• You gave your <<pin_host>> (419) to {I['lock_specialist']} upstairs at 22:45 (they said they needed to check the <<inner_short>> thermostat). You stayed upstairs all evening and never touched Door 1.")
+            tl.append(f"• You gave your <<pin_host>> (<<pin_host_code>>) to {I['lock_specialist']} upstairs at 22:45 (they said they needed to check the <<inner_short>> thermostat). You stayed upstairs all evening and never touched Door 1.")
         clues.append("• <<victim>>'s 22:58 <<drink_plain>> batch <<vessel>> upstairs was clean; the poison went into the glass after 23:10.")
         if has("router"):
             clues.append(f"• Saw {I['router']} crouched by the hallway router cabinet with a paperclip at 22:45.")
@@ -254,7 +254,7 @@ def role_parts(role, s):
         first = (f"{I['lock_specialist']} followed you through on your tap" if v["decoy"] == "lock_specialist" else f"ran into {I['lock_specialist']} at 23:07") if has("lock_specialist") else "you saw nobody else"
         tl.append(f"• You tapped Door 1 at 23:06 to retrieve <<skim>> of skimmed <<skim_source>> from the <<stash>> during the blackout ({first}).")
         if has("lock_specialist"):
-            tl.append((f"• You used a banging-pipe excuse and typed <<pin_inner>> (882) with {I['lock_specialist']}'s <<pin_host>> (419) to open Door 2 at 23:10." if v["opener2"] == "skimmer"
+            tl.append((f"• You used a banging-pipe excuse and typed <<pin_inner>> (<<pin_inner_code>>) with {I['lock_specialist']}'s <<pin_host>> (<<pin_host_code>>) to open Door 2 at 23:10." if v["opener2"] == "skimmer"
                        else "• You did not touch Door 2."))
         tl.append(f"• You tapped out at {v['skimmer_out']}" + (" (you waited out the blackout)." if v["skimmer_out"] == "23:20" else "."))
         tl.append(_wifi("skimmer", s))
@@ -274,8 +274,6 @@ def render_dossier(role, s):
     name = ROLE[role]["name"]
     head = "*YOUR SECRET ROLE:* THE KILLER" if role == "killer" else f"*YOUR SECRET ROLE:* {name.upper()} ({CATEGORY[role]})"
     want = ROLE[role]["objective"]
-    if role == "lookout":
-        want += " State PRIVATE or SHARED in your final submission."
     ab = ability_lines(role)
     text = (f"{head}\n*YOUR PRIVATE SMART-LOCK ID:* {I[role]} *(keep private unless you choose to reveal it)*\n\n"
             f"*IN ONE LINE:* {ROLE[role]['oneline']}\n*WHAT YOU WANT:* {want}\n\n"
