@@ -4,6 +4,7 @@
   var selectedAbility = null;
   var evidenceCache = [];
   var evidenceFilter = "all";
+  var evidenceNotes = {};
 
   function $(id){ return document.getElementById(id); }
   function toast(msg){
@@ -356,21 +357,167 @@ function renderDossierCards(d){
     try{ var d=await api("/api/me/dossier"); $("dossierTitle").textContent=d.role_name||"Your dossier"; $("dossierRole").textContent=d.name||""; renderDossierCards(d); }
     catch(e){ $("dossierStructured").innerHTML='<div class="card error">'+esc(e.message)+'</div>'; }
   }
-  function renderFilteredEvidence(){
-    var filtered=evidenceCache.filter(function(e){ if(evidenceFilter==="all") return true; return String(e.reliability||"").toLowerCase()===evidenceFilter; });
-    $("evidenceCountBadge").textContent=filtered.length+(filtered.length===1?" ITEM":" ITEMS");
-    if(!filtered.length){ $("evidenceList").innerHTML='<div class="card muted">No evidence matches this filter yet.</div>'; return; }
-    $("evidenceList").innerHTML=filtered.map(function(e){
-      var rel=String(e.reliability||"").toLowerCase();
-      var relPill=rel?'<span class="pill '+(rel==="solid"?"pill-accent":"pill-neutral")+'">'+esc(e.reliability)+'</span>':'';
-      return '<article class="card evidence-card"><div class="ev-header"><div class="evidence-title"><span class="ev-no">E'+esc(e.no)+'</span> '+esc(e.title)+'</div><div style="display:flex;gap:.35rem"><span class="pill pill-neutral">DAY '+esc(e.day)+'</span>'+relPill+'</div></div><p class="evidence-body">'+formatInline(e.text||"")+'</p></article>';
+  
+  function evidenceKey(e) {
+    return String(e.day || "") + "|" +
+      String(e.no || "") + "|" +
+      String(e.title || "");
+  }
+
+  function renderFilteredEvidence() {
+    var filtered = evidenceCache.filter(function(e) {
+      if (evidenceFilter === "all") return true;
+      return String(e.reliability || "").toLowerCase() === evidenceFilter;
+    });
+
+    $("evidenceCountBadge").textContent =
+      filtered.length + (filtered.length === 1 ? " ITEM" : " ITEMS");
+
+    if (!filtered.length) {
+      $("evidenceList").innerHTML =
+        '<div class="card muted">No evidence matches this filter yet.</div>';
+      return;
+    }
+
+    $("evidenceList").innerHTML = filtered.map(function(e) {
+      var rel = String(e.reliability || "").toLowerCase();
+      var relPill = rel
+        ? '<span class="pill ' +
+          (rel === "solid" ? "pill-accent" : "pill-neutral") +
+          '">' + esc(e.reliability) + '</span>'
+        : "";
+
+      var key = evidenceKey(e);
+      var saved = evidenceNotes[key] || {};
+      var status = saved.status || "unmarked";
+
+      var options = [
+        ["unmarked", "Not assessed"],
+        ["trusted", "Trusted"],
+        ["uncertain", "Uncertain"],
+        ["disputed", "Disputed"]
+      ];
+
+      var select =
+        '<label class="evidence-note-label">Your assessment' +
+        '<select data-evidence-status="' + esc(key) + '">' +
+        options.map(function(o) {
+          return '<option value="' + o[0] + '"' +
+            (status === o[0] ? " selected" : "") +
+            '>' + o[1] + '</option>';
+        }).join("") +
+        '</select></label>';
+
+      var note =
+        '<label class="evidence-note-label">Your private theory / note' +
+        '<textarea rows="3" maxlength="1200"' +
+        ' data-evidence-note="' + esc(key) + '"' +
+        ' placeholder="What does this suggest? What does it conflict with?">' +
+        esc(saved.note || "") +
+        '</textarea></label>';
+
+      return (
+        '<article class="card evidence-card" data-evidence-card="' +
+        esc(key) + '">' +
+
+          '<div class="ev-header">' +
+            '<div class="evidence-title">' +
+              '<span class="ev-no">E' + esc(e.no) + '</span> ' +
+              esc(e.title) +
+            '</div>' +
+            '<div style="display:flex;gap:.35rem">' +
+              '<span class="pill pill-neutral">DAY ' +
+                esc(e.day) + '</span>' +
+              relPill +
+            '</div>' +
+          '</div>' +
+
+          '<p class="evidence-body">' +
+            formatInline(e.text || "") +
+          '</p>' +
+
+          '<div class="evidence-annotation">' +
+            select +
+            note +
+            '<div class="evidence-save-row">' +
+              '<span class="evidence-save-state" data-evidence-state="' +
+                esc(key) + '">' +
+                (saved.status || saved.note
+                  ? "Saved privately"
+                  : "Only you can see your notes") +
+              '</span>' +
+              '<button type="button" class="btn secondary"' +
+                ' data-save-evidence="' + esc(key) + '">' +
+                'Save notes' +
+              '</button>' +
+            '</div>' +
+          '</div>' +
+
+        '</article>'
+      );
     }).join("");
   }
-  async function loadEvidence(){
-    $("evidenceList").innerHTML=skeleton("stack");
-    try{ evidenceCache=await api("/api/public/evidence"); renderFilteredEvidence(); }
-    catch(e){ $("evidenceCountBadge").textContent="0 ITEMS"; $("evidenceList").innerHTML='<div class="card error">'+esc(e.message)+'</div>'; }
+
+  async function loadEvidence() {
+    $("evidenceList").innerHTML = skeleton("stack");
+
+    try {
+      var results = await Promise.all([
+        api("/api/public/evidence"),
+        api("/api/me/evidence-notes")
+      ]);
+
+      evidenceCache = results[0];
+      evidenceNotes = results[1].notes || {};
+
+      renderFilteredEvidence();
+    } catch (e) {
+      $("evidenceCountBadge").textContent = "0 ITEMS";
+      $("evidenceList").innerHTML =
+        '<div class="card error">' + esc(e.message) + '</div>';
+    }
   }
+
+  async function saveEvidenceNote(key) {
+    var card = document.querySelector(
+      '[data-evidence-card="' + CSS.escape(key) + '"]'
+    );
+
+    if (!card) return;
+
+    var status = card.querySelector("[data-evidence-status]").value;
+    var note = card.querySelector("[data-evidence-note]").value;
+    var state = card.querySelector("[data-evidence-state]");
+    var button = card.querySelector("[data-save-evidence]");
+
+    button.disabled = true;
+    state.textContent = "Saving…";
+
+    try {
+      await api("/api/me/evidence-notes", {
+        method: "POST",
+        body: JSON.stringify({
+          evidence_key: key,
+          status: status,
+          note: note
+        })
+      });
+
+      evidenceNotes[key] = {
+        status: status,
+        note: note
+      };
+
+      state.textContent = "Saved privately";
+      toast("Private note saved");
+
+    } catch (e) {
+      state.textContent = e.message;
+    } finally {
+      button.disabled = false;
+    }
+  }
+
   async function loadAsk(){
     try{
       var s=await api("/api/me/office-hours");
