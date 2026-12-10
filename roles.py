@@ -5,6 +5,7 @@ FINANCIAL = ["kitty_thief", "skimmer", "fraud_partner", "blackmailer"]
 INFO = ["witness", "misinformed", "record_keeper", "rumourmonger"]
 WILD = ["frame_artist", "protector", "chaos_agent", "double_dealer"]
 NOISE = {"frame_artist", "rumourmonger", "misinformed", "chaos_agent"}
+# The Archivist holds one of these (random each game), so their secret and footprint vary.
 ELIGIBLE_ARCHIVIST = {"router", "lock_specialist", "lookout", "keyholder", "kitty_thief", "skimmer", "fraud_partner", "blackmailer"}
 CATEGORY = {**{r: "access" for r in ACCESS}, **{r: "financial" for r in FINANCIAL},
             **{r: "information" for r in INFO}, **{r: "wildcard" for r in WILD}, "killer": "killer"}
@@ -63,24 +64,7 @@ ROLE = {
                    secret="You made two incompatible promises and have told nobody about either."),
 }
 
-ONELINE = {
-    "killer": "Poisoned <<victim>>. Keep entry method, motive, and identity hidden.",
-    "router": "Cut the camera for twelve minutes off-script.",
-    "lock_specialist": "Helped open Door 2 at 23:10 without a clean reason to be downstairs.",
-    "lookout": "Watched the hallway all night and can count who passed.",
-    "keyholder": "Held a key PIN—and handed or traded it away.",
-    "kitty_thief": "Swapped the main cash for newspaper.",
-    "skimmer": "Skimmed a smaller cut and hid the trail.",
-    "fraud_partner": "Helped <<victim>> build a file against someone—and suspect who it targeted.",
-    "blackmailer": "Holding leverage over another guest to buy silence.",
-    "witness": "Caught a key movement, but only saw part of it.",
-    "misinformed": "Certain of what you saw—and likely wrong.",
-    "record_keeper": "Logging everyone's movements quietly all weekend.",
-    "rumourmonger": "Can plant one piece of public hearsay and watch it spread.",
-    "frame_artist": "Can make an innocent object look like physical proof.",
-    "protector": "Quietly shielding one guest from the accusation.",
-    "chaos_agent": "Win when the final vote splinters or misses.",
-    "double_dealer": "Made two conflicting promises—only one can hold.",
-}
+
+ONELINE = {'killer': 'You poisoned <<victim>>. Nobody must work out how, or why.', 'router': 'You cut the camera for twelve minutes, and you were not supposed to.', 'lock_specialist': 'You helped open the inner door at 23:10, and you were not meant to be down there.', 'lookout': 'You watched the hallway all night and you can count who went through.', 'keyholder': 'You hold a key PIN, and you let it go.', 'kitty_thief': 'You stole the money and swapped it for newspaper.', 'skimmer': 'You quietly took a smaller amount and you are hiding it.', 'fraud_partner': 'You helped <<victim>> build a file against someone, and you think you know who.', 'blackmailer': 'You are holding something over another guest.', 'witness': 'You saw something important, but only part of it.', 'misinformed': 'You are certain you saw who did it. You are wrong.', 'record_keeper': 'You keep notes nobody knows about.', 'rumourmonger': 'You can start one rumour and watch it spread.', 'frame_artist': 'You can make one thing look guilty that is not.', 'protector': 'You are quietly keeping one person out of trouble.', 'chaos_agent': 'You want the final vote to be a mess.', 'double_dealer': 'You made two promises you cannot both keep.'}
 for _k, _v in ONELINE.items():
     ROLE[_k]["oneline"] = _v
