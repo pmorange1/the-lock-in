@@ -19,6 +19,7 @@
     <button class="nav-item" data-view="journey">⌁ <span>Journey</span></button>
     <button class="nav-item" data-view="cast">♙ <span>Cast</span></button>
     <button class="nav-item" data-view="evidence">⌕ <span>Evidence</span></button>
+    <button class="nav-item" data-view="inbox">◎ <span>Player hub</span></button>
     <button class="nav-item" data-view="soft">⚡ <span>Soft pressure</span></button>
     <button class="nav-item" data-view="abilities">✳ <span>Abilities</span></button>
     <button class="nav-item" data-view="settings">⚙ <span>Case settings</span></button>
@@ -62,6 +63,24 @@
 
   <section id="view-evidence" hidden>
     <p class="eyebrow red">THE PAPER TRAIL</p><h1 class="serif">Evidence</h1><p class="lead">Public-facing evidence and its GM-only truth notes.</p><div id="evidenceList"></div>
+  </section>
+
+  <section id="view-inbox" hidden>
+    <p class="eyebrow red">FROM THE PLAYER APP</p>
+    <h1 class="serif">Player hub</h1>
+    <p class="lead">Office-hours questions and ability uses from the player app land here. Answer questions so they appear in each player's Ask tab.</p>
+    <div class="two-col">
+      <div class="panel">
+        <div class="section-heading"><h2>Ask the Archivist</h2><button id="refreshInbox" class="btn secondary">Refresh</button></div>
+        <div id="ohQuota" class="muted small" style="margin-bottom:.5rem"></div>
+        <div id="ohList"></div>
+      </div>
+      <div class="panel">
+        <div class="section-heading"><h2>Ability activity</h2></div>
+        <p class="muted small">Spent uses only (previews are not logged).</p>
+        <div id="abilityLogList"></div>
+      </div>
+    </div>
   </section>
 
   <section id="view-soft" hidden>
