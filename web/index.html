@@ -80,7 +80,7 @@
       <div id="abilityList" class="ability-list"></div>
       <div id="abilityRunner" hidden><hr><h2 id="abilityTitle">Resolve ability</h2><p id="abilityBlurb" class="muted"></p>
         <label>Additional detail / target / evidence number<input id="abilityArg" type="text" placeholder="Optional — e.g. E3, player ID or time"></label>
-        <div class="button-row"><button id="previewAbility" class="btn secondary">Preview (does not spend)</button><button id="useAbility" class="btn">Resolve &amp; log use</button></div>
+        <div class="button-row"><button id="previewAbility" class="btn secondary">Preview (does not spend)</button><button id="useAbility" class="btn">Resolve & log use</button></div>
         <pre id="abilityResult" class="output" hidden></pre>
       </div>
     </div>
@@ -91,10 +91,11 @@
   </section>
 
   <section id="view-newcase" hidden>
-    <p class="eyebrow red">START A NEW STORY</p><h1 class="serif">New case</h1><p class="lead">Choose a case pack and Archivist agenda. Player roles remain an automatic random draw governed by the existing game rules.</p>
+    <p class="eyebrow red">START A NEW STORY</p><h1 class="serif">New case</h1><p class="lead">Choose a case pack. Archivist agenda defaults to random. Roles are always drawn automatically by the engine.</p>
     <div class="panel newcase-panel">
       <label>Case pack<select id="caseSelect"></select></label><div id="caseBlurb" class="muted small"></div>
       <label>Archivist agenda<select id="agendaSelect">
+        <option value="" selected>Random — engine picks an agenda</option>
         <option value="loyal">Loyal — guide the group to the truth</option>
         <option value="corrupt">Corrupt — lead them away from the truth</option>
         <option value="chaotic">Chaotic — maximise confusion</option>
@@ -102,7 +103,7 @@
         <option value="vengeful">Vengeful — expose and ruin the killer</option>
       </select></label>
       <label>Day 1 date<input id="startDate" type="date"></label>
-      <div class="callout">Role assignment is random and engine-controlled. Player-count balance, Archivist eligibility and anti-combination rules are preserved.</div>
+      <div class="callout">Role assignment is random and engine-controlled. Player-count balance, Archivist eligibility and anti-combination rules are preserved. Leave agenda on Random unless you want a fixed Archivist alignment.</div>
       <button id="btnNewGame" class="btn">Generate new case</button><p id="ncStatus" class="small muted"></p>
     </div>
   </section>
