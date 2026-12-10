@@ -27,7 +27,7 @@ WEB = ROOT / "web"
 app = FastAPI(
     title="The Lock-In API",
     description="API + Archivist Companion + Player app for The Lock-In",
-    version="0.6.0",
+    version="0.7.0",
 )
 
 app.add_middleware(
@@ -197,7 +197,7 @@ def archivist_file():
 
 @app.get("/api/games/current/evidence")
 def evidence():
-    from skin import sk   # fills case words and puts times on this game's clock
+    from skin import sk
     s = require_scenario()
     return [{**e, **{k: sk(e[k], s) for k in ("title", "text", "summary", "truth") if isinstance(e.get(k), str)}}
             for e in s.get("evidence", [])]
@@ -378,6 +378,12 @@ def gm_office_answer(qid: int, body: OfficeAnswerRequest):
         raise HTTPException(400, str(e))
 
 
+@app.get("/api/gm/final-votes")
+def gm_final_votes():
+    from score import gm_final_overview
+    return gm_final_overview(require_scenario())
+
+
 @app.get("/api/gm/ability-log")
 def gm_ability_log():
     from abilities import _load as load_ability_log
@@ -427,23 +433,22 @@ def styles_css():
 
 @app.get("/player")
 @app.get("/player/")
-@app.get("/player/{rest:path}")
-def player_spa(rest: str = ""):
-    player_dir = (WEB / "player").resolve()
-    player_index_file = player_dir / "index.html"
-    if not player_index_file.exists():
-        raise HTTPException(404, "Player app not deployed")
-    clean = (rest or "").strip("/")
-    if clean and not clean.startswith("api"):
-        candidate = (player_dir / clean).resolve()
-        if candidate.is_relative_to(player_dir) and candidate.is_file():
-            media = None
-            if candidate.suffix == ".js":
-                media = "application/javascript"
-            elif candidate.suffix == ".css":
-                media = "text/css"
-            return FileResponse(candidate, media_type=media)
-    return FileResponse(player_index_file)
+def player_index():
+    path = WEB / "player" / "index.html"
+    if path.exists():
+        return FileResponse(path)
+    raise HTTPException(404, "Player app not deployed")
+
+
+@app.get("/player/{asset}")
+def player_asset(asset: str):
+    if asset not in ("app.js", "styles.css"):
+        raise HTTPException(404)
+    path = WEB / "player" / asset
+    if not path.exists():
+        raise HTTPException(404)
+    media = "application/javascript" if asset.endswith(".js") else "text/css"
+    return FileResponse(path, media_type=media)
 
 
 @app.get("/data.json")
