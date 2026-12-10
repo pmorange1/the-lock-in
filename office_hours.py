@@ -45,7 +45,7 @@ def ask(name):
     return f"{match}: question {today[match]} of {OFFICE_HOURS_QUESTIONS} logged."
 
 
-def ask_question(player_name: str, question: str, scenario=None) -> dict:
+def ask_question(player_name: str, question: str, scenario: dict | None = None) -> dict:
     """Record a player office-hours question for the GM to answer."""
     q = (question or "").strip()
     if not q:
@@ -74,7 +74,9 @@ def ask_question(player_name: str, question: str, scenario=None) -> dict:
     STATE.write_text(json.dumps(data, indent=2), encoding="utf-8")
 
     from datetime import datetime, timezone
+    log = _load_log()
     entry = {
+        "id": len(log),
         "at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "day_key": today_key,
         "player": match,
@@ -82,7 +84,6 @@ def ask_question(player_name: str, question: str, scenario=None) -> dict:
         "status": "pending",
         "answer": None,
     }
-    log = _load_log()
     log.append(entry)
     LOG.write_text(json.dumps(log, indent=2), encoding="utf-8")
 
@@ -92,6 +93,35 @@ def ask_question(player_name: str, question: str, scenario=None) -> dict:
         "remaining": OFFICE_HOURS_QUESTIONS - today[match],
         "question": q,
     }
+
+
+def list_questions(limit: int = 50) -> list:
+    log = _load_log()
+    return list(reversed(log[-limit:]))
+
+
+def answer_question(qid: int, answer: str) -> dict:
+    """Mark a log entry answered by id."""
+    a = (answer or "").strip()
+    if not a:
+        raise ValueError("Write an answer first.")
+    log = _load_log()
+    if not log:
+        raise ValueError("No questions logged.")
+    entry_i = next((i for i, e in enumerate(log) if e.get("id") == qid), None)
+    if entry_i is None:
+        if 0 <= qid < len(log):
+            entry_i = qid
+        else:
+            raise ValueError("Question not found.")
+    entry = log[entry_i]
+    entry["status"] = "answered"
+    entry["answer"] = a
+    from datetime import datetime, timezone
+    entry["answered_at"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    log[entry_i] = entry
+    LOG.write_text(json.dumps(log, indent=2), encoding="utf-8")
+    return entry
 
 
 def player_history(player_name: str) -> list:
