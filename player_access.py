@@ -148,3 +148,32 @@ def gm_invite_list():
             for p in data["players"]
         ],
     }
+
+
+def issue_magic(name: str, role_key: str, case_code: str, ttl_s: int = 60 * 60 * 24 * 21) -> str:
+    """Longer-lived join token for invite links."""
+    return issue_token(name, role_key, case_code, ttl_s=ttl_s)
+
+
+def invite_links(base_url: str = ""):
+    """Build per-player magic join paths for the GM."""
+    data = load_access()
+    if not data:
+        return None
+    base = (base_url or "").rstrip("/")
+    players = []
+    for p in data["players"]:
+        tok = issue_magic(p["name"], p["role_key"], data["case_code"])
+        path = f"/player?token={tok}"
+        players.append({
+            "name": p["name"],
+            "pin": p["pin"],
+            "is_archivist": p["is_archivist"],
+            "magic_path": path,
+            "magic_url": f"{base}{path}" if base else path,
+        })
+    return {
+        "case_code": data["case_code"],
+        "case_name": data.get("case_name"),
+        "players": players,
+    }
