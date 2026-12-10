@@ -7,7 +7,7 @@
 <title>The Lock-In — Archivist Companion</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/styles.css?v=14">
+<link rel="stylesheet" href="/styles.css?v=15">
 </head>
 <body>
 <aside id="drawer" class="drawer">
@@ -52,11 +52,11 @@
       <div>
         <div class="section-heading">
           <h2>Due now <span id="dueCount" class="count">0</span></h2>
-          <span class="eyebrow red">Send these</span>
+          <span class="eyebrow red">Post to app</span>
         </div>
         <div id="dueList"></div>
         <details class="sent-panel">
-          <summary id="sentSummary">Already marked sent (0)</summary>
+          <summary id="sentSummary">Already posted (0)</summary>
           <div id="sentList"></div>
         </details>
       </div>
@@ -65,7 +65,7 @@
         <div id="upNextList"></div>
         <div class="note">
           <p class="eyebrow">Note</p>
-          <p class="serif" style="margin:.2rem 0">The truth is in the details.</p>
+          <p class="serif" style="margin:.2rem 0">Group posts go to every player. Private posts go to one player only.</p>
           <small id="motiveLine"></small>
         </div>
       </aside>
@@ -75,7 +75,7 @@
   <section id="view-journey" hidden>
     <p class="eyebrow red">Full timeline</p>
     <h1 class="serif">Schedule</h1>
-    <p class="lead">Every scheduled group post and private DM, by day. Open an item to copy or send.</p>
+    <p class="lead">Post group items to everyone’s Today feed. Post private items to that player’s For you feed.</p>
     <div id="journeyList"></div>
   </section>
 
@@ -85,12 +85,10 @@
     <div class="subtabs" data-subtabs="players">
       <button type="button" class="subtab active" data-sub="hub">Hub</button>
       <button type="button" class="subtab" data-sub="cast">Cast</button>
-      <button type="button" class="subtab" data-sub="soft">Votes</button>
-      <button type="button" class="subtab" data-sub="abilities">Powers</button>
     </div>
 
     <div class="subpanel" data-subpanel="hub">
-      <p class="lead">Questions from the player app, ability spends, and Day 5 ballots.</p>
+      <p class="lead">Inbox from the player app: Archivist questions, ability spends, and Day 5 ballots. Players cast votes and use powers in their own app.</p>
       <div class="two-col">
         <div class="panel">
           <div class="section-heading"><h2>Ask the Archivist</h2><button id="refreshInbox" class="btn secondary">Refresh</button></div>
@@ -99,7 +97,7 @@
         </div>
         <div class="panel">
           <div class="section-heading"><h2>Ability activity</h2></div>
-          <p class="muted small">Spent uses only.</p>
+          <p class="muted small">Spent uses only (preview does not save). Each real use is logged here.</p>
           <div id="abilityLogList"></div>
         </div>
       </div>
@@ -117,60 +115,12 @@
     </div>
 
     <div class="subpanel" data-subpanel="cast" hidden>
-      <p class="lead">Roles are drawn by the engine from your roster.</p>
+      <p class="lead">Roles drawn by the engine from your roster.</p>
       <div class="table-wrap"><table><thead><tr><th>ID</th><th>Player</th><th>Role</th></tr></thead><tbody id="castBody"></tbody></table></div>
       <div class="panel" style="margin-top:1rem">
         <h3 style="margin-top:0">Private dossier</h3>
         <div class="form-row"><select id="dossierPlayer"></select><button id="loadDossier" class="btn">View dossier</button></div>
         <pre id="dossierBody" class="output" hidden></pre>
-      </div>
-    </div>
-
-    <div class="subpanel" data-subpanel="soft" hidden>
-      <p class="lead">Day 3 suspects and Day 4 evidence challenge.</p>
-      <div class="two-col">
-        <div class="panel">
-          <h2 style="margin-top:0">Day 3 · Suspects</h2>
-          <label>Player<select id="spPlayer"></select></label>
-          <label>Suspect one<select id="spA"></select></label>
-          <label>Suspect two<select id="spB"></select></label>
-          <button id="saveSuspects" class="btn">Record</button>
-          <p id="spStatus" class="small muted"></p>
-        </div>
-        <div class="panel">
-          <h2 style="margin-top:0">Day 4 · Challenge</h2>
-          <label>Player<select id="chPlayer"></select></label>
-          <label>Evidence number<input id="chEvidence" type="number" min="1" value="1"></label>
-          <button id="saveChallenge" class="btn">Record</button>
-          <p id="chStatus" class="small muted"></p>
-        </div>
-      </div>
-      <div class="panel" style="margin-top:1rem">
-        <div class="section-heading"><h2>Recaps</h2><button id="refreshPressure" class="btn secondary">Refresh</button></div>
-        <div class="two-col">
-          <div><h3>Suspects</h3><pre id="suspectRecap" class="output">Not loaded.</pre></div>
-          <div><h3>Challenge</h3><pre id="challengeRecap" class="output">Not loaded.</pre></div>
-        </div>
-      </div>
-    </div>
-
-    <div class="subpanel" data-subpanel="abilities" hidden>
-      <p class="lead">Preview or resolve a player power.</p>
-      <div class="panel">
-        <label>Player<select id="abilityPlayer"></select></label>
-        <button id="loadAbilities" class="btn secondary">Load abilities</button>
-        <div id="abilityList" class="ability-list"></div>
-        <div id="abilityRunner" hidden>
-          <hr>
-          <h2 id="abilityTitle">Resolve ability</h2>
-          <p id="abilityBlurb" class="muted"></p>
-          <label>Extra detail<input id="abilityArg" type="text" placeholder="Optional"></label>
-          <div class="button-row">
-            <button id="previewAbility" class="btn secondary">Preview</button>
-            <button id="useAbility" class="btn">Resolve & log</button>
-          </div>
-          <pre id="abilityResult" class="output" hidden></pre>
-        </div>
       </div>
     </div>
   </section>
@@ -181,11 +131,11 @@
     <div class="subtabs" data-subtabs="setup">
       <button type="button" class="subtab active" data-sub="newcase">New case</button>
       <button type="button" class="subtab" data-sub="roster">Roster</button>
-      <button type="button" class="subtab" data-sub="blast">WhatsApp</button>
+      <button type="button" class="subtab" data-sub="blast">Invites</button>
     </div>
 
     <div class="subpanel" data-subpanel="newcase">
-      <p class="lead">Pick a case pack. Agenda can stay random. Roles come from the roster.</p>
+      <p class="lead">Pick a case pack. Agenda can stay random.</p>
       <div class="panel">
         <label>Case pack<select id="caseSelect"></select></label>
         <div id="caseBlurb" class="muted small"></div>
@@ -223,7 +173,7 @@
       </div>
       <div class="panel" style="margin-top:1rem">
         <h2 class="serif" style="margin:0 0 .5rem">Magic links</h2>
-        <p class="muted small">One link per player. Pre-fills name, case code, PIN.</p>
+        <p class="muted small">Tap a link or copy it. Each opens that player’s private file.</p>
         <p id="inviteCase" class="muted small"></p>
         <div id="playerInvites"></div>
         <button id="refreshInvites" class="btn secondary" style="margin-top:.75rem">Refresh links</button>
@@ -231,13 +181,12 @@
     </div>
 
     <div class="subpanel" data-subpanel="blast" hidden>
-      <p class="lead">Group announcement, then personal magic links.</p>
+      <p class="lead">Optional group announcement, then personal magic links.</p>
       <div class="panel">
-        <h2 class="serif" style="margin:0 0 .5rem">Group message</h2>
+        <h2 class="serif" style="margin:0 0 .5rem">Group message (optional)</h2>
         <pre id="blastBody" class="output" style="white-space:pre-wrap">Loading…</pre>
         <div class="button-row" style="margin-top:.75rem">
           <button id="btnCopyBlast" class="btn">Copy message</button>
-          <button id="btnWaBlast" class="btn secondary">Open WhatsApp</button>
           <button id="btnRefreshBlast" class="btn secondary">Refresh</button>
         </div>
       </div>
@@ -301,12 +250,11 @@
     <pre id="msgModalBody" class="output"></pre>
     <div class="button-row">
       <button id="copyMsg" class="btn secondary">Copy</button>
-      <button id="waMsg" class="btn">Open WhatsApp</button>
     </div>
   </div>
 </div>
 
-<script src="/app.js?v=14" defer></script>
+<script src="/app.js?v=15" defer></script>
 <script src="/gm_vote_locks.js" defer></script>
 </body>
 </html>
