@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0c0b0a">
 <title>The Lock-In — Player</title>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=IBM+Plex+Mono:wght@500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/player/styles.css?v=10">
+<link rel="stylesheet" href="/player/styles.css?v=11">
 </head>
 <body>
 <div id="toast" class="toast" hidden></div>
@@ -28,6 +28,7 @@
 </section>
 
 <section id="view-app" class="view" hidden>
+  <div id="chrome" class="chrome-sticky">
   <header class="top">
     <div class="top-id">
       <div class="eyebrow" id="caseLabel">CASE</div>
@@ -36,14 +37,15 @@
     <button id="btnLogout" class="btn ghost">Log out</button>
   </header>
 
-  <nav class="tabs" aria-label="Player navigation">
-    <button data-tab="home" class="tab active">Today</button>
-    <button data-tab="dossier" class="tab">My file</button>
-    <button data-tab="evidence" class="tab">Evidence</button>
-    <button data-tab="ask" class="tab">Ask</button>
-    <button data-tab="abilities" class="tab">Powers</button>
-    <button data-tab="moments" class="tab">Votes</button>
+  <nav class="tabs" id="playerTabs" aria-label="Player navigation">
+    <button data-tab="home" class="tab active" aria-selected="true">Today</button>
+    <button data-tab="dossier" class="tab" aria-selected="false">My file</button>
+    <button data-tab="evidence" class="tab" aria-selected="false">Evidence</button>
+    <button data-tab="ask" class="tab" aria-selected="false">Ask</button>
+    <button data-tab="abilities" class="tab" aria-selected="false">Powers</button>
+    <button data-tab="moments" class="tab" aria-selected="false">Votes</button>
   </nav>
+</div>
 
   <main class="main">
     <div id="tab-home" class="tab-panel">
@@ -204,6 +206,6 @@
   </main>
 </section>
 
-<script src="/player/app.js?v=10"></script>
+<script src="/player/app.js?v=11"></script>
 </body>
 </html>
