@@ -155,8 +155,13 @@ def issue_magic(name: str, role_key: str, case_code: str, ttl_s: int = 60 * 60 *
     return issue_token(name, role_key, case_code, ttl_s=ttl_s)
 
 
-def invite_links(base_url: str = ""):
-    """Build per-player magic join paths for the GM."""
+def invite_links(base_url: str = "") -> dict | None:
+    """Build per-player magic join paths for the GM.
+
+    Links include a signed token (auto-login) plus case code, name and PIN
+    so the join form can pre-fill if needed.
+    """
+    from urllib.parse import urlencode
     data = load_access()
     if not data:
         return None
@@ -164,7 +169,13 @@ def invite_links(base_url: str = ""):
     players = []
     for p in data["players"]:
         tok = issue_magic(p["name"], p["role_key"], data["case_code"])
-        path = f"/player?token={tok}"
+        q = urlencode({
+            "token": tok,
+            "code": data["case_code"],
+            "name": p["name"],
+            "pin": p["pin"],
+        })
+        path = f"/player?{q}"
         players.append({
             "name": p["name"],
             "pin": p["pin"],
