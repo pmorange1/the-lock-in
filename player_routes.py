@@ -249,12 +249,18 @@ def register_player_routes(app, load_json, require_scenario):
             left = remaining(p["name"])
         except Exception:
             left = OHQ
+        private = []
+        if not p.get("is_archivist"):
+            from private_feed import player_private_items
+            private = player_private_items(sched, p["name"], date)
         return {
             "case_name": (s.get("case") or {}).get("name"),
             "current_day": day,
             "date": date,
             "total_days": info["total_days"],
             "public_items": public[:12],
+            "private_items": private[:20],
+            "private_count": len(private),
             "office_hours_left": 0 if p["is_archivist"] else left,
             "office_hours_max": OHQ,
             "moments_hint": "Day 3: top two suspects · Day 4: evidence challenge · Day 5: final vote" if day >= 3 else None,
@@ -352,6 +358,19 @@ def register_player_routes(app, load_json, require_scenario):
             }
         except ValueError as e:
             raise HTTPException(400, str(e))
+
+    @app.get("/api/me/private-feed")
+    def me_private_feed(authorization: Optional[str] = Header(default=None)):
+        """Private DM drops for this player only (intel + dossier pointer)."""
+        p = require_player(authorization)
+        if p.get("is_archivist"):
+            return {"items": [], "count": 0, "note": "Archivist uses the GM Companion schedule."}
+        sched = load_json("master_schedule.json") or []
+        from game_day import day_info
+        from private_feed import player_private_items
+        info = day_info(sched)
+        items = player_private_items(sched, p["name"], info.get("date"))
+        return {"items": items, "count": len(items), "current_day": info.get("current_day"), "date": info.get("date")}
 
     from lock_routes import register_player_lock_routes
     register_player_lock_routes(app, require_scenario, require_player)
