@@ -166,7 +166,14 @@ def redeem_invite(invite_id: str) -> dict:
     if not data:
         raise ValueError("No active case — ask the GM to start one")
     invites = data.get("invites") or {}
-    row = invites.get((invite_id or "").strip().lower())
+    key = (invite_id or "").strip().lower()
+    row = invites.get(key)
+    if not row:
+        # tolerate legacy mixed-case keys from older saves
+        for k, v in invites.items():
+            if str(k).strip().lower() == key:
+                row = v
+                break
     if not row:
         raise ValueError("Invite link is invalid or expired — ask the GM for a fresh link")
     if int(row.get("exp") or 0) < int(time.time()):
@@ -205,9 +212,11 @@ def invite_links(base_url: str = "") -> dict | None:
     for p in data["players"]:
         sid = next((k for k, v in invites.items() if v.get("name") == p["name"] and v.get("role_key") == p["role_key"]), None)
         if not sid:
-            sid = _short_id()
+            sid = _short_id().lower()
             while sid in invites:
-                sid = _short_id()
+                sid = _short_id().lower()
+        else:
+            sid = str(sid).lower()
         invites[sid] = {
             "name": p["name"],
             "role_key": p["role_key"],
