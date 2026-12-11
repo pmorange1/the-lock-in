@@ -1,6 +1,6 @@
 (function(){
 "use strict";
-var TOKEN=null, ME=null;
+var TOKEN=null, ME=null, selectedAbility=null;
 var $=function(id){return document.getElementById(id);};
 function esc(v){return String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
 function toast(msg){var t=$("toast");if(!t)return;t.textContent=msg;t.hidden=false;clearTimeout(toast._tm);toast._tm=setTimeout(function(){t.hidden=true;},2800);}
@@ -22,124 +22,164 @@ function cleanAbility(s){
 var TABS=["home","dossier","evidence","more","investigation","ask","abilities","moments"];
 var PRIMARY_TABS=["home","dossier","evidence","more"];
 function tab(name){
-    TABS.forEach(function(t){
-      var panel=$("tab-"+t);
-      if(panel) panel.hidden=t!==name;
-    });
-    var primary = PRIMARY_TABS.indexOf(name)>=0 ? name : "more";
-    document.querySelectorAll("#playerTabs .tab").forEach(function(b){
-      var on=b.getAttribute("data-tab")===primary;
-      b.classList.toggle("active",on);
-      b.setAttribute("aria-selected",on?"true":"false");
-    });
-    if(name==="dossier") loadDossier();
-    if(name==="evidence") loadEvidence();
-    if(name==="moments"){ loadPlayers(); loadFinalVote(); applyMomentFocus(window.__lockinDay||1); }
-    if(name==="home") loadHome();
-    if(name==="ask") loadAsk();
-    if(name==="abilities") loadAbilities();
-    if(name==="investigation") loadNotes();
-  }
+  TABS.forEach(function(t){
+    var panel=$("tab-"+t);
+    if(panel) panel.hidden=t!==name;
+  });
+  var primary = PRIMARY_TABS.indexOf(name)>=0 ? name : "more";
+  document.querySelectorAll("#playerTabs .tab").forEach(function(b){
+    var on=b.getAttribute("data-tab")===primary;
+    b.classList.toggle("active",on);
+    b.setAttribute("aria-selected",on?"true":"false");
+  });
+  if(name==="dossier") loadDossier();
+  if(name==="evidence") loadEvidence();
+  if(name==="moments"){ loadPlayers(); loadFinalVote(); applyMomentFocus(window.__lockinDay||1); }
+  if(name==="home") loadHome();
+  if(name==="ask") loadAsk();
+  if(name==="abilities") loadAbilities();
+  if(name==="investigation") loadNotes();
+}
 function applyMomentFocus(day){
   document.querySelectorAll("#tab-moments .moment-card").forEach(function(c){
     var m=Number(c.getAttribute("data-moment")||0);
     c.style.opacity = (!m || m===day || day>=5) ? "1" : ".55";
   });
 }
-function showApp(){
-  $("view-join").hidden=true;
-  $("view-app").hidden=false;
-}
-function showJoin(){
-  $("view-app").hidden=true;
-  $("view-join").hidden=false;
-}
+function showApp(){ $("view-join").hidden=true; $("view-app").hidden=false; }
+function showJoin(){ $("view-app").hidden=true; $("view-join").hidden=false; }
 async function loadMe(){
   ME=await api("/api/me");
   $("caseLabel").textContent=ME.case_name||"CASE";
   $("whoLabel").textContent=ME.name+(ME.is_archivist?" · Archivist":"");
 }
 async function loadHome(){
-    try{
-      var data=await api("/api/public/today");
-      var day=data.current_day||1; window.__lockinDay=day;
-      var total=data.total_days||5;
-      var remain=Math.max(0, total-day);
-      if($("homeDay")) $("homeDay").textContent = remain===0 ? "Final day" : (remain===1 ? "One day remains" : (remain+" days remain"));
-      if($("homeDayBadge")){ $("homeDayBadge").textContent="DAY "+day; $("homeDayBadge").hidden=false; }
-      if($("homeSub")) $("homeSub").textContent=(data.case_name||"The house")+(data.date?" · "+data.date:"");
-      var moods={1:"The house is quiet. That will not last.",2:"Stories are starting to diverge.",3:"Someone is keeping score.",4:"The walls are thinner tonight.",5:"Last chance to decide who you trust."};
-      if($("homeMood")) $("homeMood").textContent=moods[day]||"The house is changing.";
-
-      var nextTitle="Talk to the other guests.";
-      var nextBody="Compare what people remember. The app is a torch — not the conversation.";
-      var nextTab=null;
-      if(day===1){ nextTitle="Read your private story, then talk."; nextBody="Open My story alone. Then ask two people where they were near Door 1."; nextTab="dossier"; }
-      else if(day===2){ nextTitle="Check the board, then compare notes face to face."; nextBody="Evidence is landing. One good conversation beats five vague questions."; nextTab="evidence"; }
-      else if(day===3){ nextTitle="Name two people you distrust — then defend it out loud."; nextBody="Seal suspects when ready under More → Votes. The real work is the argument."; nextTab="moments"; }
-      else if(day===4){ nextTitle="Challenge one public fact."; nextBody="Which item feels planted? Push someone on Door 1 before you lock a challenge."; nextTab="moments"; }
-      else if(day>=5){ nextTitle="Seal your final ballot."; nextBody="Vote for the Killer when you are ready. You can revise until the Archivist closes voting."; nextTab="moments"; }
-      if((data.private_count||0)>0 && day===1){ nextTitle="You have private material waiting."; nextBody="Read what only you can see, then decide who to test with it."; nextTab="home"; }
-      if($("nextMoveTitle")) $("nextMoveTitle").textContent=nextTitle;
-      if($("nextMoveBody")) $("nextMoveBody").textContent=nextBody;
-      var nbtn=$("nextMoveBtn");
-      if(nbtn){
-        if(nextTab && nextTab!=="home"){ nbtn.hidden=false; nbtn.textContent = nextTab==="dossier"?"Open My story":(nextTab==="evidence"?"Open Evidence":"Open Votes"); nbtn.onclick=function(){ tab(nextTab); }; }
-        else nbtn.hidden=true;
+  try{
+    var data=await api("/api/public/today");
+    var day=data.current_day||1; window.__lockinDay=day;
+    var total=data.total_days||5;
+    var remain=Math.max(0, total-day);
+    if($("homeDay")) $("homeDay").textContent = remain===0 ? "Final day" : (remain===1 ? "One day remains" : (remain+" days remain"));
+    if($("homeDayBadge")){ $("homeDayBadge").textContent="DAY "+day; $("homeDayBadge").hidden=false; }
+    if($("homeSub")) $("homeSub").textContent=(data.case_name||"The house")+(data.date?" · "+data.date:"");
+    var moods={1:"The house is quiet. That will not last.",2:"Stories are starting to diverge.",3:"Someone is keeping score.",4:"The walls are thinner tonight.",5:"Last chance to decide who you trust."};
+    if($("homeMood")) $("homeMood").textContent=moods[day]||"The house is changing.";
+    var nextTitle="Talk to the other guests.";
+    var nextBody="Compare what people remember. The app is a torch — not the conversation.";
+    var nextTab=null;
+    if(day===1){ nextTitle="Read your private story, then talk."; nextBody="Open My story alone. Then ask two people where they were near Door 1."; nextTab="dossier"; }
+    else if(day===2){ nextTitle="Check the board, then compare notes face to face."; nextBody="Evidence is landing. One good conversation beats five vague questions."; nextTab="evidence"; }
+    else if(day===3){ nextTitle="Name two people you distrust — then defend it out loud."; nextBody="Seal suspects when ready under More → Votes. The real work is the argument."; nextTab="moments"; }
+    else if(day===4){ nextTitle="Challenge one public fact."; nextBody="Which item feels planted? Push someone on Door 1 before you lock a challenge."; nextTab="moments"; }
+    else if(day>=5){ nextTitle="Seal your final ballot."; nextBody="Vote for the Killer when you are ready. You can revise until the Archivist closes voting."; nextTab="moments"; }
+    if((data.private_count||0)>0 && day===1){ nextTitle="You have private material waiting."; nextBody="Read what only you can see, then decide who to test with it."; nextTab="home"; }
+    if($("nextMoveTitle")) $("nextMoveTitle").textContent=nextTitle;
+    if($("nextMoveBody")) $("nextMoveBody").textContent=nextBody;
+    var nbtn=$("nextMoveBtn");
+    if(nbtn){
+      if(nextTab && nextTab!=="home"){ nbtn.hidden=false; nbtn.textContent = nextTab==="dossier"?"Open My story":(nextTab==="evidence"?"Open Evidence":"Open Votes"); nbtn.onclick=function(){ tab(nextTab); }; }
+      else nbtn.hidden=true;
+    }
+    var priv=(data.private_items||[]);
+    var pub=(data.public_items||[]);
+    if($("statPrivate")) $("statPrivate").textContent=String(data.private_count!=null?data.private_count:priv.length);
+    if($("statEvidence")) $("statEvidence").textContent=String(pub.length);
+    if($("statActions")) $("statActions").textContent="···";
+    if($("homeGuide")) $("homeGuide").hidden=true;
+    var ph=$("homePrivate");
+    if(ph){
+      if(!priv.length){ ph.innerHTML='<div class="card muted">Nothing private yet. When the Archivist posts to you, it appears here.</div>'; }
+      else {
+        ph.innerHTML=priv.slice(0,6).map(function(item){
+          return '<article class="card private-drop">'+'<div class="row-between"><span class="pill pill-accent">PRIVATE</span><span class="muted small">'+esc(item.time||"")+'</span></div>'+'<h3 class="card-title">'+esc(item.title||"For you")+'</h3>'+'<p class="muted">'+esc(item.preview||"")+'</p>'+'</article>';
+        }).join("");
       }
-
-      var priv=(data.private_items||[]);
-      var pub=(data.public_items||[]);
-      if($("statPrivate")) $("statPrivate").textContent=String(data.private_count!=null?data.private_count:priv.length);
-      if($("statEvidence")) $("statEvidence").textContent=String(pub.length);
-      if($("statActions")) $("statActions").textContent="···";
-      if($("homeGuide")) $("homeGuide").hidden=true;
-
-      var ph=$("homePrivate");
-      if(ph){
-        if(!priv.length){ ph.innerHTML='<div class="card muted">Nothing private yet. When the Archivist posts to you, it appears here.</div>'; }
-        else {
-          ph.innerHTML=priv.slice(0,6).map(function(item){
-            return '<article class="card private-drop">'
-              +'<div class="row-between"><span class="pill pill-accent">PRIVATE</span><span class="muted small">'+esc(item.time||"")+'</span></div>'
-              +'<h3 class="card-title">'+esc(item.title||"For you")+'</h3>'
-              +'<p class="muted">'+esc(item.preview||"")+'</p>'
-              +'</article>';
-          }).join("");
-        }
+    }
+    var fh=$("homeFeed");
+    if(fh){
+      if(!pub.length){ fh.innerHTML='<div class="card muted">No public updates posted yet today.</div>'; }
+      else {
+        fh.innerHTML=pub.slice(0,8).map(function(item){
+          return '<article class="card">'+'<div class="row-between"><span class="pill pill-neutral">HOUSE</span><span class="muted small">'+esc(item.time||"")+'</span></div>'+'<h3 class="card-title">'+esc(item.title||"Update")+'</h3>'+'<p class="muted">'+esc(item.preview||"")+'</p>'+'</article>';
+        }).join("");
       }
-
-      var fh=$("homeFeed");
-      if(fh){
-        if(!pub.length){ fh.innerHTML='<div class="card muted">No public updates posted yet today.</div>'; }
-        else {
-          fh.innerHTML=pub.slice(0,8).map(function(item){
-            return '<article class="card">'
-              +'<div class="row-between"><span class="pill pill-neutral">HOUSE</span><span class="muted small">'+esc(item.time||"")+'</span></div>'
-              +'<h3 class="card-title">'+esc(item.title||"Update")+'</h3>'
-              +'<p class="muted">'+esc(item.preview||"")+'</p>'
-              +'</article>';
-          }).join("");
-        }
-      }
-      if($("homeActions")) $("homeActions").innerHTML="";
-    }catch(e){ toast(e.message||"Could not load today"); }
-  }
+    }
+  }catch(e){ toast(e.message||"Could not load today"); }
+}
 async function loadDossier(){
   try{
     var d=await api("/api/me/dossier");
-    $("dossierTitle").textContent=d.role_name||"My story";
-    $("dossierRole").textContent=d.oneline||d.objective||"";
-    if(d.category){ $("dossierCategoryBadge").hidden=false; $("dossierCategoryBadge").textContent=d.category; }
+    var role=d.role_name||"Your role";
+    var isKiller=!!d.is_killer || (d.category||"").toLowerCase()==="killer" || /killer/i.test(role);
+    $("dossierTitle").textContent=role;
+    $("dossierRole").textContent=d.oneline||"";
+    if(d.category){ $("dossierCategoryBadge").hidden=false; $("dossierCategoryBadge").textContent=String(d.category).toUpperCase(); }
+    else if(isKiller){ $("dossierCategoryBadge").hidden=false; $("dossierCategoryBadge").textContent="KILLER"; }
+
+    function bullets(items){
+      return '<ul class="story-list">'+(items||[]).map(function(x){return '<li>'+esc(x)+'</li>';}).join("")+'</ul>';
+    }
+    function revealCard(opts){
+      var tone=opts.tone||"";
+      var open=!!opts.open;
+      return '<details class="story-reveal '+tone+'" '+(open?"open":"")+'>'+'
+        <summary>'+'
+          <span class="story-reveal-label">'+esc(opts.label)+'</span>'+'
+          <span class="story-reveal-title">'+esc(opts.title)+'</span>'+'
+          <span class="story-reveal-hint">'+(open?"Tap to hide":"Tap to reveal")+'</span>'+'
+        </summary>'+'
+        <div class="story-reveal-body">'+opts.bodyHtml+'</div>'+'
+      </details>';
+    }
+
     var parts=[];
-    if(d.lock_id) parts.push('<div class="card"><p class="eyebrow">Lock ID</p><b>'+esc(d.lock_id)+'</b><p class="muted small">'+esc(d.lock_note||"Keep private")+'</p></div>');
-    if(d.objective) parts.push('<div class="card"><p class="eyebrow">What you want</p><p>'+esc(d.objective)+'</p></div>');
-    if((d.knows||[]).length) parts.push('<div class="card"><p class="eyebrow">What you know</p><ul>'+(d.knows||[]).map(function(x){return '<li>'+esc(x)+'</li>';}).join("")+'</ul></div>');
-    if((d.did||[]).length) parts.push('<div class="card"><p class="eyebrow">What you did</p><ul>'+(d.did||[]).map(function(x){return '<li>'+esc(x)+'</li>';}).join("")+'</ul></div>');
-    if((d.secret||[]).length) parts.push('<div class="card private-drop"><p class="eyebrow red">Secret</p><ul>'+(d.secret||[]).map(function(x){return '<li>'+esc(x)+'</li>';}).join("")+'</ul></div>');
-    if((d.abilities||[]).length) parts.push('<div class="card"><p class="eyebrow">Powers</p><ul>'+(d.abilities||[]).map(function(x){return '<li>'+esc(cleanAbility(x))+'</li>';}).join("")+'</ul><button class="btn ghost" data-go="abilities">Open Powers</button></div>');
-    if(d.archivist_note) parts.push('<div class="callout">'+esc(d.archivist_note)+'</div>');
+    parts.push(
+      '<div class="story-hero'+(isKiller?" is-killer":"")+'">'+'
+        <div class="story-hero-top">'+'
+          <span class="story-seal">'+(isKiller?"CLASSIFIED · HOSTILE":"CLASSIFIED · EYES ONLY")+'</span>'+'
+          '+(d.lock_id?('<span class="story-lock">ID '+esc(d.lock_id)+'</span>'):'')+'
+        </div>'+'
+        <p class="eyebrow red">You are</p>'+'
+        <h2 class="serif story-role">'+esc(role)+'</h2>'+'
+        '+(d.oneline?('<p class="story-oneline">'+esc(d.oneline)+'</p>'):'')+'
+        '+(d.lock_note?('<p class="muted small">'+esc(d.lock_note)+'</p>'):'<p class="muted small">Keep this page private. Show nothing unless you choose to.</p>')+'
+      </div>'
+    );
+    if(d.objective){
+      parts.push(
+        '<div class="story-objective">'+'
+          <p class="eyebrow">What you want</p>'+'
+          <p class="story-objective-text">'+esc(d.objective)+'</p>'+'
+        </div>'
+      );
+    }
+    if((d.knows||[]).length){
+      parts.push(revealCard({label:"01",title:"What you know",bodyHtml:bullets(d.knows),open:true}));
+    }
+    if((d.did||[]).length){
+      parts.push(revealCard({label:"02",title:"What you did that night",bodyHtml:bullets(d.did),open:false}));
+    }
+    if((d.secret||[]).length){
+      parts.push(revealCard({label:"03",tone:"secret",title:"Your secret",bodyHtml:'<p class="muted small" style="margin:0 0 .4rem">Do not show this casually.</p>'+bullets(d.secret),open:false}));
+    }
+    if((d.abilities||[]).length){
+      parts.push(revealCard({label:"04",title:"Your powers",bodyHtml:bullets((d.abilities||[]).map(cleanAbility))+'<button type="button" class="btn" data-go="abilities" style="margin-top:.55rem">Use a power</button>',open:false}));
+    }
+    if((d.scoring||[]).length){
+      parts.push(revealCard({label:"PTS",title:"How you score",bodyHtml:'<div class="score-chips">'+(d.scoring||[]).map(function(s){return '<div class="score-chip"><b>'+esc(s.pts||"")+'</b><span>'+esc(s.label||"")+'</span></div>';}).join("")+'</div>',open:false}));
+    }
+    if(d.archivist_note){
+      parts.push('<div class="callout">'+esc(d.archivist_note)+'</div>');
+    }
+    parts.push('<p class="story-foot muted small">This is your private story. The house only learns what you say out loud.</p>');
+
     $("dossierStructured").innerHTML=parts.join("")||'<div class="card muted">No story loaded.</div>';
+    $("dossierStructured").querySelectorAll("details.story-reveal").forEach(function(det){
+      det.addEventListener("toggle",function(){
+        var hint=det.querySelector(".story-reveal-hint");
+        if(hint) hint.textContent=det.open?"Tap to hide":"Tap to reveal";
+      });
+    });
   }catch(e){ $("dossierStructured").innerHTML='<div class="card error">'+esc(e.message)+'</div>'; }
 }
 async function loadEvidence(){
@@ -180,7 +220,6 @@ async function loadAbilities(){
     }).join("")||'<div class="card muted">No powers on this role.</div>';
   }catch(e){ $("abilityList").innerHTML='<div class="card error">'+esc(e.message)+'</div>'; }
 }
-var selectedAbility=null;
 async function loadPlayers(){
   try{
     var p=await api("/api/me/players");
@@ -272,7 +311,6 @@ function init(){
       renderEvidence(b.getAttribute("data-ev-filter"));
     });
   });
-  // magic link
   try{
     var q=new URLSearchParams(location.search);
     if(q.get("token")){
