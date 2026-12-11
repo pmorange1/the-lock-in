@@ -2,7 +2,7 @@
 "use strict";
 var TOKEN=null, ME=null, selectedAbility=null;
 var $=function(id){return document.getElementById(id);};
-function esc(v){return String(v==null?"":v).replace(/&/g,"&").replace(/</g,"<").replace(/>/g,">").replace(/"/g,""");}
+function esc(v){return String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
 function toast(msg){var t=$("toast");if(!t)return;t.textContent=msg;t.hidden=false;clearTimeout(toast._tm);toast._tm=setTimeout(function(){t.hidden=true;},2800);}
 async function api(path,opts){
   opts=opts||{};
@@ -24,16 +24,16 @@ function evidenceKind(e){
   return "print";
 }
 function kindGlyph(kind){
-  if(kind==="photo") return '<svg class="prop" viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="10" width="48" height="40" rx="2" fill="#2a2420" stroke="#c9a227" stroke-width="1.5"/><rect x="12" y="14" width="40" height="28" fill="#1a1512"/><circle cx="22" cy="24" r="4" fill="#6a5a48"/><path d="M12 40l12-10 10 8 8-6 10 8v6H12z" fill="#3d342c"/><rect x="20" y="52" width="24" height="3" rx="1" fill="#5a4a38"/></svg>';
+  if(kind==="photo") return '<svg class="prop" viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="10" width="48" height="40" rx="2" fill="#2a2420" stroke="#c9a227" stroke-width="1.5"/><rect x="12" y="14" width="40" height="28" fill="#1a1512"/><circle cx="22" cy="24" r="4" fill="#6a5a48"/><path d="M12 40l12-10 10 8 8-6 10 8v6H12z" fill="#3d342c"/></svg>';
   if(kind==="log") return '<svg class="prop" viewBox="0 0 64 64" aria-hidden="true"><rect x="18" y="6" width="28" height="52" rx="2" fill="#e8dcc8"/><path d="M22 14h20M22 20h16M22 26h18M22 32h12M22 38h20M22 44h14" stroke="#5c4a32" stroke-width="1.4"/></svg>';
   if(kind==="object") return '<svg class="prop" viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="32" cy="48" rx="22" ry="6" fill="#2a2420"/><rect x="20" y="22" width="24" height="26" rx="3" fill="#3a3228" stroke="#c9a227" stroke-width="1"/><rect x="26" y="16" width="12" height="8" rx="1" fill="#d4543c"/></svg>';
   if(kind==="note") return '<svg class="prop" viewBox="0 0 64 64" aria-hidden="true"><path d="M14 12h36l-4 40H18z" fill="#f0e6d0"/><path d="M18 20h28M18 28h24M18 36h20" stroke="#8a7355" stroke-width="1.3"/><circle cx="44" cy="14" r="5" fill="#d4543c" opacity=".85"/></svg>';
-  return '<svg class="prop" viewBox="0 0 64 64" aria-hidden="true"><path d="M16 10h24l12 12v34H16z" fill="#d8cbb0"/><path d="M40 10v12h12" fill="none" stroke="#a89070" stroke-width="1.5"/><path d="M22 30h20M22 38h16" stroke="#7a6850" stroke-width="1.3"/></svg>';
+  return '<svg class="prop" viewBox="0 0 64 64" aria-hidden="true"><path d="M16 10h24l12 12v34H16z" fill="#d8cbb0"/><path d="M40 10v12h12" fill="none" stroke="#a89070" stroke-width="1.5"/></svg>';
 }
 function emptyArt(kind){
   if(kind==="private") return '<svg class="empty-art" viewBox="0 0 120 72" aria-hidden="true"><rect x="20" y="22" width="80" height="40" rx="3" fill="#2a221c" stroke="#c9a227" stroke-width="1.2"/><path d="M20 28l40 22 40-22" fill="none" stroke="#d4543c" stroke-width="1.4"/></svg>';
   if(kind==="house") return '<svg class="empty-art" viewBox="0 0 120 72" aria-hidden="true"><rect x="10" y="30" width="100" height="8" rx="2" fill="#2a2420"/><circle cx="30" cy="34" r="3" fill="#5a4a38"/><circle cx="60" cy="34" r="3" fill="#5a4a38"/><circle cx="90" cy="34" r="3" fill="#5a4a38"/></svg>';
-  if(kind==="board") return '<svg class="empty-art" viewBox="0 0 120 72" aria-hidden="true"><rect x="18" y="14" width="84" height="48" rx="2" fill="#1f1a16" stroke="#3f392f"/><rect x="28" y="24" width="28" height="20" rx="1" fill="#2a2420" opacity=".7"/><rect x="64" y="28" width="28" height="24" rx="1" fill="#2a2420" opacity=".5"/></svg>';
+  if(kind==="board") return '<svg class="empty-art" viewBox="0 0 120 72" aria-hidden="true"><rect x="18" y="14" width="84" height="48" rx="2" fill="#1f1a16" stroke="#3f392f"/></svg>';
   return '';
 }
 function cleanAbility(s){
@@ -158,9 +158,6 @@ async function loadDossier(){
     if(d.archivist_note) parts.push('<div class="callout">'+esc(d.archivist_note)+'</div>');
     parts.push('<p class="story-foot muted small">This is your private story. The house only learns what you say out loud.</p>');
     $("dossierStructured").innerHTML=parts.join("");
-    $("dossierStructured").querySelectorAll("details.story-reveal").forEach(function(det){
-      det.addEventListener("toggle",function(){ var hint=det.querySelector(".story-reveal-hint"); if(hint) hint.textContent=det.open?"Tap to hide":"Tap to reveal"; });
-    });
   }catch(e){ $("dossierStructured").innerHTML='<div class="card error">'+esc(e.message)+'</div>'; }
 }
 async function loadEvidence(){
@@ -311,39 +308,56 @@ function init(){
       renderEvidence(b.getAttribute("data-ev-filter"));
     });
   });
+  function setJoinStatus(msg){
+    if($("joinStatus")){ $("joinStatus").hidden=!msg; $("joinStatus").textContent=msg||""; }
+  }
   function finishLogin(){
+    setJoinStatus("Opening your file…");
     return loadMe().then(function(){
       showApp(); tab("home");
       try{ history.replaceState({}, "", "/player"); }catch(e){}
     });
+  }
+  function acceptSession(res){
+    TOKEN=res.token; try{localStorage.setItem("lockin_token",TOKEN);}catch(e){}
+    return finishLogin();
   }
   function joinWithForm(){
     var code=($("caseCode").value||"").trim();
     var name=($("joinName").value||"").trim();
     var pin=($("joinPin").value||"").trim();
     if(!code||!name||!pin) return Promise.reject(new Error("Missing join details"));
-    return api("/api/auth/join",{method:"POST",body:JSON.stringify({case_code:code,name:name,pin:pin})}).then(function(res){
-      TOKEN=res.token; try{localStorage.setItem("lockin_token",TOKEN);}catch(e){}
-      return finishLogin();
-    });
+    setJoinStatus("Signing you in…");
+    return api("/api/auth/join",{method:"POST",body:JSON.stringify({case_code:code,name:name,pin:pin})}).then(acceptSession);
   }
   try{
     var q=new URLSearchParams(location.search);
     if(q.get("code")){ $("caseCode").value=q.get("code")||""; }
     if(q.get("name")){ $("joinName").value=q.get("name")||""; }
     if(q.get("pin")){ $("joinPin").value=q.get("pin")||""; }
-    var hasInvite = !!(q.get("token") || (q.get("code") && q.get("name") && q.get("pin")));
+    var shortId=(q.get("i")||q.get("invite")||"").trim();
+    var hasInvite = !!(shortId || q.get("token") || (q.get("code") && q.get("name") && q.get("pin")));
     if(hasInvite){
-      var chain = Promise.resolve();
-      if(q.get("token")){
-        chain = api("/api/auth/magic?token="+encodeURIComponent(q.get("token")),{method:"POST"}).then(function(res){
-          TOKEN=res.token; try{localStorage.setItem("lockin_token",TOKEN);}catch(e){}
-          return finishLogin();
-        });
-      } else { chain = joinWithForm(); }
-      chain.catch(function(){ return joinWithForm(); }).catch(function(err){
+      showJoin();
+      setJoinStatus("Opening your invite…");
+      var chain;
+      if(shortId){
+        chain = api("/api/auth/invite?i="+encodeURIComponent(shortId),{method:"POST"}).then(acceptSession);
+      } else if(q.get("token")){
+        chain = api("/api/auth/magic?token="+encodeURIComponent(q.get("token")),{method:"POST"}).then(acceptSession);
+      } else {
+        chain = joinWithForm();
+      }
+      chain = chain.catch(function(){
+        if(q.get("token") && shortId){
+          return api("/api/auth/magic?token="+encodeURIComponent(q.get("token")),{method:"POST"}).then(acceptSession);
+        }
+        return Promise.reject(new Error("invite failed"));
+      }).catch(function(){ return joinWithForm(); });
+      chain.catch(function(err){
         showJoin();
-        if($("joinErr")){ $("joinErr").hidden=false; $("joinErr").textContent=(err&&err.message)?err.message:"Could not open your file — check the details or ask for a fresh link."; }
+        setJoinStatus("");
+        if($("joinErr")){ $("joinErr").hidden=false; $("joinErr").textContent=(err&&err.message)?err.message:"Could not open your file — ask the GM for a fresh link."; }
       });
       return;
     }
