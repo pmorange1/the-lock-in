@@ -815,4 +815,112 @@ textarea {
     width: 100%;
   }
 }
+/* Private investigation board */
 
+.investigation-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .55rem;
+  margin: 0 0 1.3rem;
+}
+
+.investigation-stat {
+  background: var(--bg-elev);
+  border: 1px solid var(--line-strong);
+  border-radius: .7rem;
+  padding: .8rem .4rem;
+  text-align: center;
+}
+
+.investigation-stat strong {
+  display: block;
+  font-family: var(--serif);
+  font-size: 1.65rem;
+  line-height: 1.1;
+  color: var(--ink);
+}
+
+.investigation-stat span {
+  display: block;
+  margin-top: .25rem;
+  color: var(--muted);
+  font-size: .62rem;
+  text-transform: uppercase;
+  letter-spacing: .07em;
+}
+
+.investigation-section {
+  margin-top: 1.8rem;
+}
+
+.investigation-section > .muted {
+  margin: -.2rem 0 .8rem;
+  line-height: 1.45;
+}
+
+.investigation-entry {
+  border-left: 3px solid var(--accent-2);
+}
+
+.investigation-entry h3 {
+  margin: .45rem 0;
+  font-family: var(--serif);
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+
+.investigation-entry p {
+  color: var(--muted);
+  font-size: .88rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.investigation-connector {
+  color: var(--accent-2);
+  font-family: var(--mono);
+  font-size: .65rem;
+  letter-spacing: .08em;
+  margin: .5rem 0;
+}
+
+.contradiction-entry {
+  border-left-color: var(--accent);
+}
+
+.suspect-profile {
+  border-top: 2px solid var(--line-strong);
+}
+
+.suspect-profile .card-title {
+  font-size: 1.55rem;
+}
+
+.suspect-profile textarea {
+  resize: vertical;
+  min-height: 85px;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.investigation-privacy {
+  margin-top: 1.5rem;
+  padding: .8rem;
+  border: 1px solid var(--line);
+  border-radius: .65rem;
+  line-height: 1.5;
+}
+
+@media (max-width: 380px) {
+  .investigation-summary {
+    gap: .35rem;
+  }
+
+  .investigation-stat {
+    padding: .7rem .2rem;
+  }
+
+  .investigation-stat span {
+    font-size: .56rem;
+  }
+}
