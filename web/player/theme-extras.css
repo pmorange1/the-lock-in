@@ -1,0 +1,19 @@
+/* Location hero + player ID + compact evidence */
+.header-row{display:flex;align-items:flex-start;justify-content:space-between;gap:.75rem}
+.player-id-chip{
+  flex-shrink:0;text-align:right;padding:.35rem .55rem;border-radius:8px;
+  background:rgba(255,240,220,.08);border:1px solid rgba(224,180,140,.35);
+}
+.player-id-chip .pid-label{display:block;font-family:Inter,system-ui,sans-serif;font-size:.55rem;letter-spacing:.14em;color:#e27669;font-weight:700}
+.player-id-chip .pid-name{display:block;font-family:Inter,system-ui,sans-serif;font-size:.78rem;font-weight:600;color:#fff0dc;max-width:9rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.case-hero{position:relative;border-radius:13px;overflow:hidden;margin:0 0 .85rem;border:1px solid #574139;min-height:7.5rem;background:#211a19}
+.case-hero img{display:block;width:100%;height:7.5rem;object-fit:cover;filter:saturate(.9) brightness(.85)}
+.case-hero-fade{position:absolute;inset:auto 0 0 0;padding:.55rem .75rem;background:linear-gradient(transparent,rgba(20,14,12,.82))}
+.case-hero-venue{margin:0;font-family:"Cormorant Garamond",Georgia,serif;font-size:1.05rem;color:#fff0dc}
+.ev-grid{display:grid;grid-template-columns:1fr 1fr;gap:.45rem}
+button.ev-card.compact,.ev-card.compact{padding:.55rem;gap:.3rem;border-radius:10px}
+button.ev-card.compact .ev-prop,.ev-card.compact .ev-prop{min-height:52px;border-radius:7px}
+button.ev-card.compact .ev-prop .prop,.ev-card.compact .prop{width:2.2rem;height:2.2rem}
+button.ev-card.compact .ev-title,.ev-card.compact .ev-title{font-size:.92rem;line-height:1.2}
+button.ev-card.compact .ev-open-hint,.ev-card.compact .ev-open-hint{font-size:.58rem;margin-top:.15rem}
+button.ev-card.compact .ev-preview{display:none}
