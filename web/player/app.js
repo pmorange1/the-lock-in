@@ -2,7 +2,7 @@
 "use strict";
 var TOKEN=null, ME=null, selectedAbility=null;
 var $=function(id){return document.getElementById(id);};
-function esc(v){return String(v==null?"":v).replace(/&/g,"&").replace(/</g,"<").replace(/>/g,">").replace(/"/g,""");}
+function esc(v){return String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");}
 function toast(msg){var t=$("toast");if(!t)return;t.textContent=msg;t.hidden=false;clearTimeout(toast._tm);toast._tm=setTimeout(function(){t.hidden=true;},2800);}
 async function api(path,opts){
   opts=opts||{};
