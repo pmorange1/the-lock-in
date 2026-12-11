@@ -4,7 +4,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-PATH = Path("message_releases.json")
+from paths import data_file
+PATH = data_file("message_releases.json")
 
 
 def _load() -> dict:

@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0c0b0a">
 <title>The Lock-In — Player</title>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=IBM+Plex+Mono:wght@500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/player/styles.css?v=20">
+<link rel="stylesheet" href="/player/styles.css?v=21">
 </head>
 <body class="is-join">
 <div id="toast" class="toast" hidden></div>
@@ -43,6 +43,7 @@
         <p class="muted" id="homeSub"></p>
         <span id="homeDayBadge" class="pill pill-neutral" hidden>DAY —</span>
       </div>
+      <p id="homeWhisper" class="home-whisper" hidden></p>
       <div class="next-move card" id="homeNextMove">
         <p class="eyebrow">Your next move</p>
         <h2 class="serif" id="nextMoveTitle">Talk to the other guests.</h2>
@@ -61,7 +62,6 @@
       <p class="muted small section-hint">What everyone can see today.</p>
       <div id="homeFeed" class="stack"></div>
     </div>
-
     <div id="tab-dossier" class="tab-panel" hidden>
       <div class="panel-head story-head">
         <div class="row-between">
@@ -73,7 +73,6 @@
       </div>
       <div id="dossierStructured" class="story-stack"><div class="card muted">Loading your story…</div></div>
     </div>
-
     <div id="tab-evidence" class="tab-panel" hidden>
       <div class="ev-hero">
         <div class="row-between">
@@ -90,7 +89,6 @@
       </div>
       <div id="evidenceList" class="ev-grid"></div>
     </div>
-
     <div id="tab-more" class="tab-panel" hidden>
       <div class="panel-head">
         <p class="eyebrow red">TOOLS</p>
@@ -111,7 +109,6 @@
         <button type="button" class="more-card" data-go="investigation"><span class="more-ico">✎</span><span><b>Notebook</b><small>Optional private notes</small></span></button>
       </div>
     </div>
-
     <div id="tab-investigation" class="tab-panel" hidden>
       <div class="panel-head"><p class="eyebrow red">OPTIONAL</p><h1 class="serif">Notebook</h1></div>
       <div class="card">
@@ -172,6 +169,6 @@
     </div>
   </main>
 </section>
-<script src="/player/app.js?v=20"></script>
+<script src="/player/app.js?v=21"></script>
 </body>
 </html>
