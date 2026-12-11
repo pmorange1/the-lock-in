@@ -2,7 +2,7 @@
 "use strict";
 var TOKEN=null, ME=null, selectedAbility=null;
 var $=function(id){return document.getElementById(id);};
-function esc(v){return String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+function esc(v){return String(v==null?"":v).replace(/&/g,"&").replace(/</g,"<").replace(/>/g,">").replace(/"/g,""");}
 function toast(msg){var t=$("toast");if(!t)return;t.textContent=msg;t.hidden=false;clearTimeout(toast._tm);toast._tm=setTimeout(function(){t.hidden=true;},2800);}
 async function api(path,opts){
   opts=opts||{};
@@ -92,10 +92,10 @@ async function loadHome(){
     }
     if($("homeDayBadge")){ $("homeDayBadge").textContent="DAY "+day; $("homeDayBadge").hidden=false; }
     if($("homeSub")) $("homeSub").textContent=(data.case_name||"The house")+(data.date?" · "+data.date:"");
-    var moods={1:["The house is quiet. That will not last.","Everyone is still performing politeness.","The weekend has a pulse. You can feel it under the floorboards."],2:["Stories are starting to diverge.","Someone smiled too long at breakfast.","The walls are learning names."],3:["Someone is keeping score.","Trust is becoming a limited resource.","A careful person would start choosing sides."],4:["The walls are thinner tonight.","Late evidence always arrives with an agenda.","People get louder when they are cornered."],5:["Last chance to decide who you trust.","Whatever you still believe — say it out loud.","The house is waiting for a name."]};
+    var moods={1:["The house is quiet. That will not last.","Everyone is still performing politeness."],2:["Stories are starting to diverge.","Someone smiled too long at breakfast."],3:["Someone is keeping score.","Trust is becoming a limited resource."],4:["The walls are thinner tonight.","Late evidence always arrives with an agenda."],5:["Last chance to decide who you trust.","The house is waiting for a name."]};
     var pool=moods[day]||moods[1];
     if($("homeMood")) $("homeMood").textContent=pool[Math.floor(Math.random()*pool.length)];
-    var social={1:{title:"Find out who was near Door 1.",body:"Ask two people where they were after midnight. Do not use the app as a substitute for the conversation.",tab:"dossier",cta:"Read your story first"},2:{title:"Compare one public fact face to face.",body:"Pick a single piece of evidence and walk it around the room. Watch who gets careful.",tab:"evidence",cta:"Open the board"},3:{title:"Name two people you distrust — then defend it out loud.",body:"The seal under Votes is secondary. The argument is the game.",tab:"moments",cta:"When you are ready"},4:{title:"Challenge one story before the board hardens.",body:"Which account of Door 1 feels rehearsed? Push once, then listen.",tab:"moments",cta:"Open votes"},5:{title:"Say the name you believe.",body:"Seal a ballot when you are ready. Until then — one more hard conversation.",tab:"moments",cta:"Open the ballot"}};
+    var social={1:{title:"Find out who was near Door 1.",body:"Ask two people where they were after midnight.",tab:"dossier",cta:"Read your story first"},2:{title:"Compare one public fact face to face.",body:"Pick a single piece of evidence and walk it around the room.",tab:"evidence",cta:"Open the board"},3:{title:"Name two people you distrust — then defend it out loud.",body:"The argument is the game.",tab:"moments",cta:"When you are ready"},4:{title:"Challenge one story before the board hardens.",body:"Which account of Door 1 feels rehearsed?",tab:"moments",cta:"Open votes"},5:{title:"Say the name you believe.",body:"Seal a ballot when you are ready.",tab:"moments",cta:"Open the ballot"}};
     var sp=social[day]||social[1];
     if((data.private_count||0)>0 && day<=2){ sp={title:"You are holding private knowledge.",body:"Read it alone. Then decide who is safe to test with a fraction of it.",tab:"home",cta:null}; }
     if($("nextMoveTitle")) $("nextMoveTitle").textContent=sp.title;
@@ -105,7 +105,7 @@ async function loadHome(){
       if(sp.tab && sp.tab!=="home" && sp.cta){ nbtn.hidden=false; nbtn.textContent=sp.cta; nbtn.onclick=function(){ tab(sp.tab); }; }
       else nbtn.hidden=true;
     }
-    var whispers={1:["Do not announce your role.","Ask where people slept.","Notice who changes the subject."],2:["Trade one observation, not your whole theory.","If someone is too helpful, ask why.","Evidence is not the same as truth."],3:["Alliances form whether you admit it or not.","Silence is also a vote.","Who is steering the group chat?"],4:["Planted facts love confident speakers.","Ask for the second version of every story.","Fatigue makes people honest — and sloppy."],5:["Certainty is a performance.","You can revise until the Archivist closes the door.","Leave one truth unsaid if you must — but not the ballot."]};
+    var whispers={1:["Do not announce your role.","Ask where people slept."],2:["Trade one observation, not your whole theory.","Evidence is not the same as truth."],3:["Silence is also a vote.","Who is steering the group chat?"],4:["Ask for the second version of every story.","Fatigue makes people honest — and sloppy."],5:["Certainty is a performance.","Leave one truth unsaid if you must — but not the ballot."]};
     var w=whispers[day]||whispers[1];
     if($("homeWhisper")){ $("homeWhisper").hidden=false; $("homeWhisper").textContent=w[Math.floor(Math.random()*w.length)]; }
     var priv=data.private_items||[], pub=data.public_items||[];
@@ -114,7 +114,7 @@ async function loadHome(){
     var ph=$("homePrivate");
     if(ph){
       if(!priv.length){
-        ph.innerHTML='<div class="empty-ritual">'+emptyArt("private")+'<p class="eyebrow red">Nothing in your pocket yet</p><p class="serif empty-title">The Archivist has not singled you out.</p><p class="muted">When private material arrives, it lands here — not on the group board. Until then, talk to the room.</p></div>';
+        ph.innerHTML='<div class="empty-ritual">'+emptyArt("private")+'<p class="eyebrow red">Nothing in your pocket yet</p><p class="serif empty-title">The Archivist has not singled you out.</p><p class="muted">When private material arrives, it lands here — not on the group board.</p></div>';
       } else {
         ph.innerHTML=priv.slice(0,6).map(function(item){
           return '<article class="envelope private-drop"><div class="envelope-flap"></div><div class="envelope-body"><div class="row-between"><span class="pill pill-accent">SEALED</span><span class="muted small">'+esc(item.time||"")+'</span></div><h3 class="card-title">'+esc(item.title||"For you")+'</h3><p class="muted">'+esc(item.preview||"")+'</p></div></article>';
@@ -124,7 +124,7 @@ async function loadHome(){
     var fh=$("homeFeed");
     if(fh){
       if(!pub.length){
-        fh.innerHTML='<div class="empty-ritual">'+emptyArt("house")+'<p class="eyebrow">The house has not spoken</p><p class="serif empty-title">'+(day<=1?"Daylight is still clean.":"No new public drop today.")+'</p><p class="muted">'+(day<=1?"Public evidence usually begins once the first cracks show. Use the quiet.":"Check again after the Archivist posts — or go press someone in person.")+'</p></div>';
+        fh.innerHTML='<div class="empty-ritual">'+emptyArt("house")+'<p class="eyebrow">The house has not spoken</p><p class="serif empty-title">'+(day<=1?"Daylight is still clean.":"No new public drop today.")+'</p><p class="muted">Check again after the Archivist posts — or go press someone in person.</p></div>';
       } else {
         fh.innerHTML=pub.slice(0,8).map(function(item){
           return '<article class="card"><div class="row-between"><span class="pill pill-neutral">HOUSE</span><span class="muted small">'+esc(item.time||"")+'</span></div><h3 class="card-title">'+esc(item.title||"Update")+'</h3><p class="muted">'+esc(item.preview||"")+'</p></article>';
@@ -170,6 +170,32 @@ async function loadEvidence(){
     renderEvidence(active?active.getAttribute("data-ev-filter"):"all");
   }catch(e){ $("evidenceList").innerHTML='<div class="card error">'+esc(e.message)+'</div>'; }
 }
+function closeEvidenceSheet(){
+  var m=$("evidenceModal");
+  if(!m) return;
+  m.hidden=true;
+  m.setAttribute("aria-hidden","true");
+  document.body.classList.remove("sheet-open");
+}
+function openEvidenceSheet(e){
+  var m=$("evidenceModal");
+  if(!m || !e) return;
+  var rel=(e.reliability||"").toLowerCase();
+  var kind=evidenceKind(e);
+  var relLabel=rel==="solid"?"Solid":(rel==="unclear"?"Unclear":"Posted");
+  if($("sheetProp")) $("sheetProp").innerHTML=kindGlyph(kind);
+  if($("sheetNo")) $("sheetNo").textContent="E"+(e.no!=null?e.no:"?");
+  if($("sheetRel")){ $("sheetRel").textContent=relLabel; $("sheetRel").className="ev-rel"+(rel?" rel-"+rel:""); }
+  if($("sheetDay")) $("sheetDay").textContent=e.day!=null?("Day "+e.day):"";
+  if($("sheetTitle")) $("sheetTitle").textContent=e.title||"Evidence";
+  if($("sheetBody")) $("sheetBody").innerHTML="<p>"+esc(e.text||"")+"</p>";
+  m.className="sheet-modal kind-"+kind+(rel?" rel-"+rel:"");
+  m.hidden=false;
+  m.setAttribute("aria-hidden","false");
+  document.body.classList.add("sheet-open");
+  var closeBtn=m.querySelector(".sheet-close");
+  if(closeBtn) closeBtn.focus();
+}
 function renderEvidence(filter){
   var list=window.__evidence||[];
   var filtered=list.filter(function(e){
@@ -187,12 +213,20 @@ function renderEvidence(filter){
   var html="";
   days.forEach(function(d){
     html+='<div class="ev-day-label">Day '+esc(d)+'</div><div class="ev-row">';
-    html+=byDay[d].map(function(e){
+    html+=byDay[d].map(function(e, idx){
       var rel=(e.reliability||"").toLowerCase();
       var kind=evidenceKind(e);
       var relLabel=rel==="solid"?"Solid":(rel==="unclear"?"Unclear":"Posted");
-      var preview=(e.text||"").trim().slice(0,90);
-      return '<details class="ev-card kind-'+kind+(rel?" rel-"+rel:"")+'">'+'<summary>'+'<span class="ev-prop">'+kindGlyph(kind)+'</span>'+'<span class="ev-main">'+'<span class="ev-meta"><span class="ev-no">E'+esc(e.no)+'</span><span class="ev-rel">'+esc(relLabel)+'</span></span>'+'<span class="ev-title">'+esc(e.title||"Evidence")+'</span>'+'<span class="ev-preview muted">'+esc(preview)+(preview.length>=90?"…":"")+'</span>'+'</span>'+'</summary>'+'<div class="ev-body"><p>'+esc(e.text||"")+'</p></div>'+'</details>';
+      var preview=(e.text||"").trim().slice(0,72);
+      var key=String(e.no)+"-"+String(e.day)+"-"+idx;
+      return '<button type="button" class="ev-card kind-'+kind+(rel?" rel-"+rel:"")+'" data-ev-key="'+esc(key)+'">'+
+        '<span class="ev-prop">'+kindGlyph(kind)+'</span>'+
+        '<span class="ev-main">'+
+        '<span class="ev-meta"><span class="ev-no">E'+esc(e.no)+'</span><span class="ev-rel">'+esc(relLabel)+'</span></span>'+
+        '<span class="ev-title">'+esc(e.title||"Evidence")+'</span>'+
+        '<span class="ev-preview muted">'+esc(preview)+(preview.length>=72?"…":"")+'</span>'+
+        '<span class="ev-open-hint">Tap to open</span>'+
+        '</span></button>';
     }).join("");
     html+='</div>';
   });
@@ -247,10 +281,24 @@ function init(){
   document.querySelectorAll(".tab").forEach(function(b){ b.addEventListener("click",function(){ tab(b.getAttribute("data-tab")); }); });
   document.body.addEventListener("click",function(e){
     var m=e.target.closest(".more-card,[data-go]");
-    if(!m) return;
-    var go=m.getAttribute("data-go");
-    if(go){ e.preventDefault(); tab(go); }
+    if(m){ var go=m.getAttribute("data-go"); if(go){ e.preventDefault(); tab(go); return; } }
+    var card=e.target.closest(".ev-card[data-ev-key]");
+    if(card){
+      e.preventDefault();
+      var key=card.getAttribute("data-ev-key")||"";
+      var parts=key.split("-");
+      var no=parts[0], day=parts[1];
+      var item=null;
+      (window.__evidence||[]).some(function(ev){
+        if(String(ev.no)===String(no) && String(ev.day)===String(day)){ item=ev; return true; }
+        return false;
+      });
+      if(item) openEvidenceSheet(item);
+      return;
+    }
+    if(e.target.closest("[data-close-sheet]")){ closeEvidenceSheet(); }
   });
+  document.addEventListener("keydown",function(e){ if(e.key==="Escape") closeEvidenceSheet(); });
   if($("btnJoin"))$("btnJoin").addEventListener("click",async function(){
     try{
       var res=await api("/api/auth/join",{method:"POST",body:JSON.stringify({case_code:$("caseCode").value.trim(),name:$("joinName").value.trim(),pin:$("joinPin").value.trim()})});
