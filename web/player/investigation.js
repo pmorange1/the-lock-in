@@ -176,20 +176,54 @@
     }).join("") || '<div class="card muted">No other players are available to profile.</div>';
   }
 
-  function renderTheories() {
-    var target = $("investigationTheories");
-    if (!target) return;
+  
+function renderTheories() {
+  var target = $("investigationTheories");
+  if (!target) return;
 
-    target.innerHTML = data.theories.map(function (item, index) {
-      return '<article class="card investigation-entry">' +
-        '<div class="eyebrow">WORKING THEORY ' + (index + 1) + '</div>' +
-        '<h3 class="card-title">' + esc(item.title) + '</h3>' +
-        '<p>' + esc(item.body).replace(/\n/g, "<br>") + '</p>' +
-        '<button class="btn secondary small-btn" data-remove-theory="' +
-        index + '">Remove theory</button>' +
-        '</article>';
-    }).join("") || '<div class="card muted">No theories saved yet. Record your first line of thinking above.</div>';
-  }
+  target.innerHTML = data.theories.map(function (item, index) {
+    var structured =
+      item.kind === "deduction" ||
+      item.suspect || item.motive || item.method;
+
+    var detail = structured
+      ? '<div class="saved-deduction">' +
+        (item.suspect
+          ? '<p><span>LEADING SUSPECT</span><strong>' +
+            esc(item.suspect) + '</strong></p>' : '') +
+        (item.motive
+          ? '<p><span>MOTIVE</span>' + esc(item.motive) + '</p>' : '') +
+        (item.method
+          ? '<p><span>METHOD &amp; OPPORTUNITY</span>' +
+            esc(item.method) + '</p>' : '') +
+        (item.confidence
+          ? '<p><span>CONFIDENCE</span>' +
+            esc(item.confidence) + '</p>' : '') +
+        (Array.isArray(item.evidence) && item.evidence.length
+          ? '<p><span>SUPPORTING EVIDENCE</span>' +
+            item.evidence.map(function (key) {
+              return '<em>' + esc(evidenceLabel(key)) + '</em>';
+            }).join('') + '</p>' : '') +
+        '</div>'
+      : '';
+
+    return '<article class="card investigation-entry">' +
+      '<div class="eyebrow">' +
+      (structured ? 'SAVED DEDUCTION ' : 'WORKING THEORY ') +
+      (index + 1) + '</div>' +
+      '<h3 class="card-title">' + esc(item.title) + '</h3>' +
+      detail +
+      (item.body
+        ? '<p>' + esc(item.body).replace(/\n/g, "<br>") + '</p>'
+        : '') +
+      '<button class="btn secondary small-btn" data-remove-theory="' +
+      index + '">Remove ' +
+      (structured ? 'deduction' : 'theory') +
+      '</button></article>';
+  }).join("") ||
+  '<div class="card muted">No deductions saved yet. Start by building a case above, or record a working theory below.</div>';
+}
+
 
   function renderEvidenceMap() {
   var target = $("investigationMap");
@@ -418,9 +452,25 @@
         api("/api/me")
       ]);
 
-      data = results[0].investigation || {
-        links: [], contradictions: [], suspects: {}, theories: []
-      };
+      data = results[0]
+["linkEvidenceA", "linkEvidenceB", "contradictionA",
+ "contradictionB", "deductionEvidence"]
+  .forEach(function (id) {
+    var select = $(id);
+    if (select) select.innerHTML = evidenceOptions();
+  });
+
+var deductionSuspect = $("deductionSuspect");
+
+if (deductionSuspect) {
+  deductionSuspect.innerHTML =
+    '<option value="">Choose a suspect…</option>' +
+    players.map(function (name) {
+      return '<option value="' + esc(name) + '">' +
+        esc(name) + '</option>';
+    }).join("");
+}
+
 
       evidence = results[1] || [];
       var currentName = String(results[3].name || "").toLowerCase();
@@ -496,6 +546,66 @@
       }
     });
 
+var saveDeduction = $("saveDeduction");
+
+if (saveDeduction) {
+  saveDeduction.addEventListener("click", async function () {
+    var suspect = selectedValue("deductionSuspect");
+    var motive = selectedValue("deductionMotive").trim();
+    var method = selectedValue("deductionMethod").trim();
+    var confidence = selectedValue("deductionConfidence");
+    var evidenceSelect = $("deductionEvidence");
+
+    var supportingEvidence = evidenceSelect
+      ? Array.from(evidenceSelect.selectedOptions).map(function (option) {
+          return option.value;
+        })
+      : [];
+
+    if (!suspect || !motive || !method || !supportingEvidence.length) {
+      alert("Choose a suspect, explain the motive and method, and attach at least one piece of evidence.");
+      return;
+    }
+
+    var record = {
+      title: "Deduction: " + suspect,
+      body: "My current explanation for the case.",
+      suspect: suspect,
+      motive: motive,
+      method: method,
+      confidence: confidence,
+      evidence: supportingEvidence,
+      kind: "deduction"
+    };
+
+    data.theories.push(record);
+
+    var status = $("deductionStatus");
+
+    try {
+      await saveAll();
+
+      $("deductionMotive").value = "";
+      $("deductionMethod").value = "";
+      evidenceSelect.selectedIndex = -1;
+
+      if (status) {
+        status.textContent =
+          "Saved privately. Add another deduction whenever your thinking changes.";
+      }
+
+      notify("Deduction saved to your private file");
+    } catch (error) {
+      data.theories.pop();
+
+      if (status) status.textContent =
+        "Could not save: " + error.message;
+
+      alert(error.message);
+    }
+  });
+}
+
     var addTheory = $("addTheory");
     if (addTheory) addTheory.addEventListener("click", async function () {
       var title = selectedValue("theoryTitle").trim();
@@ -538,6 +648,7 @@
       if (button.hasAttribute("data-map-evidence")) {
   mapSelection = button.getAttribute("data-map-evidence");
   renderEvidenceMap();
+  renderEvidenceTimeline();
   return;
 }
 
