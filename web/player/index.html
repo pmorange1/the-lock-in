@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0c0b0a">
 <title>The Lock-In — Player</title>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=IBM+Plex+Mono:wght@500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/player/styles.css?v=17">
+<link rel="stylesheet" href="/player/styles.css?v=18">
 </head>
 <body>
 <div id="toast" class="toast" hidden></div>
@@ -53,14 +53,12 @@
         <p class="muted" id="homeSub"></p>
         <span id="homeDayBadge" class="pill pill-neutral" hidden>DAY —</span>
       </div>
-
       <div class="next-move card" id="homeNextMove">
         <p class="eyebrow">Your next move</p>
         <h2 class="serif" id="nextMoveTitle">Talk to the other guests.</h2>
         <p class="muted" id="nextMoveBody">Compare what people remember. The app is a torch — not the conversation.</p>
         <button type="button" class="btn" id="nextMoveBtn" hidden>Open</button>
       </div>
-
       <div class="stat-row" id="homeStats">
         <button type="button" class="stat-chip" data-go="home">
           <b id="statPrivate">0</b>
@@ -75,31 +73,27 @@
           <span>Tools</span>
         </button>
       </div>
-
       <div id="homeGuide" class="callout" hidden></div>
-
       <h2 class="section" id="privateAnchor">For you only</h2>
       <p class="muted small section-hint">Private drops. Not on the group board.</p>
       <div id="homePrivate" class="stack"></div>
-
       <h2 class="section">Latest from the house</h2>
       <p class="muted small section-hint">What everyone can see today.</p>
       <div id="homeFeed" class="stack"></div>
-
       <div id="homeActions" class="stack" hidden></div>
       <div id="homeDayTrack" class="day-track" hidden aria-hidden="true"></div>
     </div>
 
     <div id="tab-dossier" class="tab-panel" hidden>
-      <div class="panel-head">
+      <div class="panel-head story-head">
         <div class="row-between">
           <p class="eyebrow red">YOUR STORY · PRIVATE</p>
-          <span id="dossierCategoryBadge" class="pill" hidden></span>
+          <span id="dossierCategoryBadge" class="pill pill-accent" hidden></span>
         </div>
         <h1 class="serif" id="dossierTitle">My story</h1>
         <p class="muted" id="dossierRole"></p>
       </div>
-      <div id="dossierStructured" class="stack"><div class="card muted">Loading…</div></div>
+      <div id="dossierStructured" class="story-stack"><div class="card muted">Loading your story…</div></div>
     </div>
 
     <div id="tab-evidence" class="tab-panel" hidden>
@@ -223,18 +217,11 @@
           <button id="btnFinalVote" class="btn">Seal ballot</button>
           <p id="finalStatus" class="muted small"></p>
         </div>
-        <div class="card" id="pathCommitCard" hidden>
-          <h2 class="card-title">Commit your path</h2>
-          <p id="pathCommitHelp" class="muted small"></p>
-          <label>Your choice<select id="pathCommitSelect"></select></label>
-          <button id="btnPathCommit" class="btn">Seal private choice</button>
-          <p id="pathCommitStatus" class="muted small"></p>
-        </div>
       </div>
     </div>
   </main>
 </section>
-<script src="/player/app.js?v=17"></script>
+<script src="/player/app.js?v=18"></script>
 <script src="/player/private_today.js?v=1"></script>
 </body>
 </html>
