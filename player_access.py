@@ -84,6 +84,7 @@ def build_player_access(scenario: dict) -> dict:
         "case_name": case_name,
         "players": players,
         "created_at": int(time.time()),
+        "invites": {},
     }
     save_access(data)
     return data
@@ -150,47 +151,88 @@ def parse_token(token: str) -> dict:
     }
 
 
-def gm_invite_list():
-    data = load_access()
-    if not data:
-        return None
-    return {
-        "case_code": data["case_code"],
-        "case_name": data.get("case_name"),
-        "players": [
-            {"name": p["name"], "pin": p["pin"], "is_archivist": p["is_archivist"]}
-            for p in data["players"]
-        ],
-    }
-
-
 def issue_magic(name: str, role_key: str, case_code: str, ttl_s: int = 60 * 60 * 24 * 21) -> str:
     return issue_token(name, role_key, case_code, ttl_s=ttl_s)
 
 
+def _short_id() -> str:
+    alphabet = "abcdefghijkmnopqrstuvwxyz23456789"
+    return "".join(secrets.choice(alphabet) for _ in range(8))
+
+
+def redeem_invite(invite_id: str) -> dict:
+    """Exchange a short invite id for a session token."""
+    data = load_access()
+    if not data:
+        raise ValueError("No active case — ask the GM to start one")
+    invites = data.get("invites") or {}
+    row = invites.get((invite_id or "").strip().lower())
+    if not row:
+        raise ValueError("Invite link is invalid or expired — ask the GM for a fresh link")
+    if int(row.get("exp") or 0) < int(time.time()):
+        raise ValueError("Invite link expired — ask the GM for a fresh link")
+    match = next(
+        (p for p in data["players"] if p["name"] == row["name"] and p["role_key"] == row["role_key"]),
+        None,
+    )
+    if not match:
+        raise ValueError("Player no longer in this case")
+    token = issue_token(match["name"], match["role_key"], data["case_code"])
+    return {
+        "token": token,
+        "player": {
+            "name": match["name"],
+            "role_key": match["role_key"],
+            "is_archivist": match["is_archivist"],
+        },
+        "case_name": data.get("case_name"),
+        "case_code": data.get("case_code"),
+    }
+
+
 def invite_links(base_url: str = "") -> dict | None:
+    """Build short, chat-safe magic links (/player?i=xxxxxxxx)."""
     from urllib.parse import urlencode
     data = load_access()
     if not data:
         return None
     base = (base_url or "").rstrip("/")
+    invites = dict(data.get("invites") or {})
+    now = int(time.time())
+    invites = {k: v for k, v in invites.items() if int(v.get("exp") or 0) > now}
     players = []
+    exp = now + 60 * 60 * 24 * 21
     for p in data["players"]:
+        sid = next((k for k, v in invites.items() if v.get("name") == p["name"] and v.get("role_key") == p["role_key"]), None)
+        if not sid:
+            sid = _short_id()
+            while sid in invites:
+                sid = _short_id()
+        invites[sid] = {
+            "name": p["name"],
+            "role_key": p["role_key"],
+            "exp": exp,
+        }
+        path = f"/player?i={sid}"
         tok = issue_magic(p["name"], p["role_key"], data["case_code"])
-        q = urlencode({
+        long_q = urlencode({
             "token": tok,
             "code": data["case_code"],
             "name": p["name"],
             "pin": p["pin"],
         })
-        path = f"/player?{q}"
         players.append({
             "name": p["name"],
             "pin": p["pin"],
             "is_archivist": p["is_archivist"],
+            "invite_id": sid,
             "magic_path": path,
             "magic_url": f"{base}{path}" if base else path,
+            "backup_path": f"/player?{long_q}",
+            "backup_url": f"{base}/player?{long_q}" if base else f"/player?{long_q}",
         })
+    data["invites"] = invites
+    save_access(data)
     return {
         "case_code": data["case_code"],
         "case_name": data.get("case_name"),
