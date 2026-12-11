@@ -333,7 +333,7 @@ def register_player_routes(app, load_json, require_scenario):
             "notes": data.get(case_key, {}).get(player_key, {})
         }
 
-        @app.get("/api/me/investigation")
+    @app.get("/api/me/investigation")
     def get_me_investigation(
         authorization: Optional[str] = Header(default=None)
     ):
