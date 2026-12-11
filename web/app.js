@@ -29,8 +29,8 @@ function itemCard(i){
   var isDm=i.target_type==="dm";
   var who=isDm?("Private → "+esc(i.recipient||"player")):"Group · everyone";
   var dest=isDm?("Posts to <b>"+esc(i.recipient||"")+"</b> only (For you feed)"):"Posts to every player's Today feed";
-  return '<article class="message-card'+(done?" is-posted":"")+'">'+'
-    <div class="msg-top"><span class="msg-who">'+who+'</span><span class="msg-time">'+esc(i.time||"")+'</span></div>'+
+  return '<article class="message-card'+(done?" is-posted":"")+'">'+
+    '<div class="msg-top"><span class="msg-who">'+who+'</span><span class="msg-time">'+esc(i.time||"")+'</span></div>'+
     '<h3 class="msg-title">'+esc(i.title||"Message")+'</h3>'+
     '<p class="msg-body">'+esc((i.body||"").replace(/\*/g,"").replace(/_/g,"").slice(0,220))+'</p>'+
     '<p class="msg-dest muted small">'+dest+'</p>'+
