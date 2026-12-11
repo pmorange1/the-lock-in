@@ -746,6 +746,130 @@ label {
     font-size: 2.55rem;
   }
 
+/* Five-day broadcast progression */
+
+.day-signal {
+  margin: 1rem 0 1.15rem;
+  padding: .95rem .8rem;
+  background: #191617;
+  border: 1px solid #443330;
+  border-radius: 5px;
+}
+
+.day-signal-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: .5rem;
+  margin-bottom: 1rem;
+  color: #b9a99a;
+  font-family: var(--mono);
+  font-size: .59rem;
+  letter-spacing: .1em;
+}
+
+#signalProgress {
+  color: #e15a50;
+}
+
+.signal-track {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0,1fr));
+  gap: .25rem;
+  position: relative;
+}
+
+.signal-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .45rem;
+  min-width: 0;
+  position: relative;
+  opacity: .4;
+}
+
+.signal-day::before {
+  content: "";
+  position: absolute;
+  height: 2px;
+  background: #55423d;
+  left: -50%;
+  right: 50%;
+  top: 14px;
+}
+
+.signal-day:first-child::before {
+  display: none;
+}
+
+.signal-node {
+  display: grid;
+  place-items: center;
+  position: relative;
+  z-index: 1;
+  width: 29px;
+  height: 29px;
+  border: 1px solid #6a5148;
+  border-radius: 50%;
+  background: #211a19;
+  color: #c2ad9c;
+  font-family: var(--mono);
+  font-size: .62rem;
+}
+
+.signal-label {
+  font-size: .56rem;
+  font-weight: 700;
+  color: #b7a99d;
+  letter-spacing: .025em;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.signal-day.is-past {
+  opacity: .85;
+}
+
+.signal-day.is-past .signal-node {
+  background: #642622;
+  border-color: #b4423a;
+  color: #fff0df;
+}
+
+.signal-day.is-past::before {
+  background: #a83a34;
+}
+
+.signal-day.is-current {
+  opacity: 1;
+}
+
+.signal-day.is-current .signal-node {
+  background: #d02e2e;
+  color: white;
+  border: 2px solid #f18b7b;
+  box-shadow: 0 0 0 5px rgba(208,46,46,.13),
+              0 0 18px rgba(208,46,46,.4);
+}
+
+.signal-day.is-current .signal-label {
+  color: #fff0df;
+}
+
+.signal-day.is-future {
+  opacity: .3;
+}
+
+@media(max-width:360px) {
+  .signal-label {
+    font-size: .5rem;
+  }
+  .day-signal {
+    padding-left: .5rem;
+    padding-right: .5rem;
+  }
+}
+
   .tab {
     font-size: .59rem;
   }
