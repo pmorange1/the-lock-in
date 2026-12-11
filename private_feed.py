@@ -1,4 +1,3 @@
-
 """Player-private DM drops from the schedule and ability outcomes."""
 
 import json
@@ -29,28 +28,32 @@ def player_private_items(
     for e in sched or []:
         if (e.get("target_type") or "").lower() != "dm":
             continue
-        if norm_name(e.get("recipient_name")) != norm_name(player_name):
+        # Schedule builders use either recipient_name or recipient
+        to = e.get("recipient_name") or e.get("recipient") or e.get("to") or ""
+        if norm_name(to) != norm_name(player_name):
             continue
 
         eid = e.get("id") or ""
         send_at = e.get("send_at") or ""
         send_date = send_at[:10] if len(send_at) >= 10 else ""
 
-        if eid in released_ids:
+        # GM must post (release) before players see it — dossiers auto-available
+        is_dossier = eid.startswith("priv_dossier_")
+        if is_dossier:
             pass
+        elif eid not in released_ids:
+            continue
         elif current_date and send_date and send_date > current_date:
             continue
-        elif released_ids and eid not in released_ids and not eid.startswith("priv_dossier_"):
-            continue
 
-        msg = e.get("message") or ""
+        msg = e.get("message") or e.get("body") or ""
         is_dossier = (
             eid.startswith("priv_dossier_")
             or "SECRET ROLE" in msg.upper()[:80]
         )
 
         first = msg.strip().splitlines()[0] if msg.strip() else ""
-        title_line = first.replace("*", "").replace("_", "").strip()[:70]
+        title_line = (e.get("title") or first).replace("*", "").replace("_", "").strip()[:70]
 
         if is_dossier:
             title = "Your private case file"
@@ -60,7 +63,10 @@ def player_private_items(
         else:
             title = title_line or "Private intel"
             plain = msg.replace("*", "").replace("_", "").strip()
-            preview = plain[:180]
+            preview = plain
+            if title and preview.upper().startswith(title.upper()):
+                preview = preview[len(title):].lstrip(" —–-:|").strip()
+            preview = preview[:180]
             body = msg
             kind = (
                 "intel"
@@ -77,7 +83,7 @@ def player_private_items(
             "title": title,
             "preview": preview,
             "body": body,
-            "recipient_name": e.get("recipient_name") or player_name,
+            "recipient_name": e.get("recipient_name") or e.get("recipient") or player_name,
             "released": eid in released_ids,
         })
 
@@ -120,7 +126,6 @@ def player_private_items(
                 })
 
     except Exception:
-        # A missing or unreadable ability log must not break the private feed.
         pass
 
     out.sort(
