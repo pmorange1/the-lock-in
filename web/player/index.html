@@ -6,8 +6,7 @@
 <meta name="theme-color" content="#171515">
 <title>The Lock-In — Player</title>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=IBM+Plex+Mono:wght@400;500&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;1,8..60,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/player/styles.css?v=37">
-<link rel="stylesheet" href="/player/theme-extras.css?v=1">
+<link rel="stylesheet" href="/player/styles.css?v=38">
 </head>
 <body class="is-join">
 <div id="toast" class="toast" hidden></div>
@@ -29,21 +28,16 @@
 </section>
 <section id="view-app" class="view" hidden>
   <header class="app-header">
-    <div class="header-row">
-      <div>
-        <p class="eyebrow" id="caseLabel">CASE</p>
-        <h1 class="serif" id="homeDay">Today</h1>
-      </div>
-      <div class="player-id-chip" id="playerIdChip" hidden>
-        <span class="pid-label">YOU</span>
-        <span class="pid-name" id="whoLabel">—</span>
-      </div>
+    <div>
+      <p class="eyebrow" id="caseLabel">CASE</p>
+      <h1 class="serif" id="homeDay">Today</h1>
+      <p class="muted small" id="whoLabel"></p>
     </div>
   </header>
   <main class="app-main">
     <div id="tab-home" class="tab-panel">
-      <div class="case-hero" id="caseHero" hidden>
-        <img id="caseHeroImg" alt="" />
+      <div class="case-hero" id="caseHero" data-loc="manor" hidden>
+        <div class="case-hero-art" aria-hidden="true"></div>
         <div class="case-hero-fade"><p class="case-hero-venue" id="caseHeroVenue"></p></div>
       </div>
       <p class="serif home-mood" id="homeMood"></p>
@@ -99,8 +93,9 @@
       </div>
       <div id="evidenceFilters" class="filter-bar" role="group">
         <button type="button" class="filter-pill active" data-ev-filter="all">All</button>
-        <button type="button" class="filter-pill" data-ev-filter="solid">Solid</button>
-        <button type="button" class="filter-pill" data-ev-filter="unclear">Unclear</button>
+        <button type="button" class="filter-pill" data-ev-filter="house">House</button>
+        <button type="button" class="filter-pill" data-ev-filter="private">Private</button>
+        <button type="button" class="filter-pill" data-ev-filter="find">Finds</button>
       </div>
       <div id="evidenceList" class="ev-grid"></div>
     </div>
@@ -109,7 +104,7 @@
       <h1 class="serif">Tools</h1>
       <button type="button" class="more-card" data-go="abilities"><span class="more-ico">⚡</span><span><b>Powers</b><small>Use your once-per-game ability</small></span></button>
       <button type="button" class="more-card" data-go="ask"><span class="more-ico">?</span><span><b>Ask the Archivist</b><small>Office hours</small></span></button>
-      <button type="button" class="more-card" data-go="moments"><span class="more-ico">◉</span><span><b>Votes & moments</b><small>Day 3–5 group actions</small></span></button>
+      <button type="button" class="more-card" data-go="moments"><span class="more-ico">◉</span><span><b>Votes &amp; moments</b><small>Day 3–5 group actions</small></span></button>
       <button type="button" class="btn secondary" id="btnLogout">Log out</button>
     </div>
     <div id="tab-abilities" class="tab-panel" hidden>
@@ -137,7 +132,7 @@
     </div>
     <div id="tab-moments" class="tab-panel" hidden>
       <p class="eyebrow red">GROUP MOMENTS</p>
-      <h1 class="serif">Votes & pressure</h1>
+      <h1 class="serif">Votes &amp; pressure</h1>
       <div class="card">
         <h3 class="card-title">Top suspects (Day 3)</h3>
         <label>Suspect one<select id="suspectA"></select></label>
@@ -184,11 +179,6 @@
     <p class="sheet-foot muted small">Shared with the whole house</p>
   </div>
 </div>
-<script src="/player/locations.js?v=3"></script>
-<script src="/player/loc-chalet.js?v=1"></script>
-<script src="/player/loc-cotswolds.js?v=1"></script>
-<script src="/player/loc-offsite.js?v=1"></script>
-<script src="/player/loc-wedding.js?v=1"></script>
-<script src="/player/app.js?v=36"></script>
+<script src="/player/app.js?v=38"></script>
 </body>
 </html>
