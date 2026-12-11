@@ -29,15 +29,14 @@ function itemCard(i){
   var isDm=i.target_type==="dm";
   var who=isDm?("Private → "+esc(i.recipient||"player")):"Group · everyone";
   var dest=isDm?("Posts to <b>"+esc(i.recipient||"")+"</b> only (For you feed)"):"Posts to every player's Today feed";
-  return '<article class="message-card'+(done?" is-posted":"")+'">'+
-    '<div class="msg-top"><span class="msg-who">'+who+'</span><span class="msg-time">'+esc(i.time||"")+'</span></div>'+
-    '<h3 class="msg-title">'+esc(i.title||"Message")+'</h3>'+
-    '<p class="msg-body">'+esc((i.body||"").replace(/\*/g,"").replace(/_/g,"").slice(0,220))+'</p>'+
-    '<p class="msg-dest muted small">'+dest+'</p>'+
-    '<div class="button-row">'+
-    '<button class="btn" data-post="'+esc(i.id)+'" '+(done?"disabled":"")+'>'+(done?"✓ Posted":"Post to app")+'</button>'+
-    '<button class="btn secondary" data-copy="'+esc(i.id)+'">Copy</button>'+
-    '</div></article>';
+  var html="<article class=\"message-card"+(done?" is-posted":"")+"\">";
+  html+="<div class=\"msg-top\"><span class=\"msg-who\">"+who+"</span><span class=\"msg-time\">"+esc(i.time||"")+"</span></div>";
+  html+="<h3 class=\"msg-title\">"+esc(i.title||"Message")+"</h3>";
+  html+="<p class=\"msg-body\">"+esc((i.body||"").replace(/\*/g,"").replace(/_/g,"").slice(0,220))+"</p>";
+  html+="<p class=\"msg-dest muted small\">"+dest+"</p>";
+  html+="<div class=\"button-row\"><button class=\"btn\" data-post=\""+esc(i.id)+"\" "+(done?"disabled":"")+">"+(done?"✓ Posted":"Post to app")+"</button>";
+  html+="<button class=\"btn secondary\" data-copy=\""+esc(i.id)+"\">Copy</button></div></article>";
+  return html;
 }
 function renderToday(){
 if(!DATA)return;
@@ -150,21 +149,7 @@ function init(){
   document.querySelectorAll(".nav-item").forEach(function(b){b.addEventListener("click",function(){view(b.dataset.view);});});
   document.querySelectorAll(".bottom-nav button").forEach(function(b){b.addEventListener("click",function(){view(b.dataset.view);});});
   document.querySelectorAll("[data-jump]").forEach(function(b){b.addEventListener("click",function(){view(b.getAttribute("data-jump"));});});
-  document.querySelectorAll("[data-subtabs]").forEach(function(bar){
-    bar.addEventListener("click",function(e){
-      var b=e.target.closest("[data-sub]"); if(!b) return;
-      var name=b.getAttribute("data-sub");
-      bar.querySelectorAll("[data-sub]").forEach(function(x){x.classList.toggle("active",x===b);});
-      document.querySelectorAll("[data-subpanel]").forEach(function(p){
-        if(p.closest(".view")!==bar.closest(".view")&&!bar.contains(p)) return;
-        var match=p.getAttribute("data-subpanel")===name;
-        if(p.hasAttribute("data-subpanel")) p.hidden=!match;
-      });
-    });
-  });
-  if($("refreshDashboard")){
-    $("refreshDashboard").addEventListener("click", loadDashboardActivity);
-  }
+  if($("refreshDashboard"))$("refreshDashboard").addEventListener("click", loadDashboardActivity);
   if($("openMasterBtn"))$("openMasterBtn").addEventListener("click",function(){var el=$("masterInline");if(el&&DATA){el.hidden=false;el.textContent=DATA.master_file||"No master file.";}openMaster();});
   document.body.addEventListener("click",handleItems);
   if($("dayPills"))$("dayPills").addEventListener("click",function(e){var b=e.target.closest("[data-day]");if(!b||b.disabled)return;currentDay=Number(b.dataset.day);renderToday();});
@@ -177,22 +162,10 @@ function init(){
   if($("buildReveal"))$("buildReveal").addEventListener("click",function(){api("/api/games/current/day5/reveal",{method:"POST",body:"{}"}).then(function(r){$("revealBody").hidden=false;$("revealBody").textContent=r.reveal_preview||"";}).catch(function(e){toast(e.message);});});
   document.querySelectorAll("[data-close]").forEach(function(b){b.addEventListener("click",function(){if($("masterModal"))$("masterModal").hidden=true;if($("msgModal"))$("msgModal").hidden=true;});});
   if($("copyMsg"))$("copyMsg").addEventListener("click",function(){copy($("msgModalBody").textContent);});
-  loadData().then(function() {
-    renderDashboardStats();
-    loadDashboardActivity();
-  }).catch(function(e) {
-    toast(e.message);
-  });
-  var dashboardObserver = new MutationObserver(renderDashboardStats);
-  ["dueList", "sentList"].forEach(function(id) {
-    if ($(id)) {
-      dashboardObserver.observe($(id), { childList: true, subtree: true });
-    }
-  });
-  api("/api/cases").then(function(list){
-    cases=list||[];
-    if($("caseSelect"))$("caseSelect").innerHTML=cases.map(function(c){return '<option value="'+esc(c.id)+'">'+esc(c.name||c.id)+'</option>';}).join("");
-  }).catch(function(){});
+  loadData().then(function(){renderDashboardStats();loadDashboardActivity();}).catch(function(e){toast(e.message);});
+  var dashboardObserver=new MutationObserver(renderDashboardStats);
+  ["dueList","sentList"].forEach(function(id){if($(id))dashboardObserver.observe($(id),{childList:true,subtree:true});});
+  api("/api/cases").then(function(list){cases=list||[];if($("caseSelect"))$("caseSelect").innerHTML=cases.map(function(c){return '<option value="'+esc(c.id)+'">'+esc(c.name||c.id)+'</option>';}).join("");}).catch(function(){});
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
 })();
