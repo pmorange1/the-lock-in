@@ -471,7 +471,7 @@ textarea:focus:not(:focus-visible){outline:none}
   bottom: 0;
 
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 2px;
 
   padding:
@@ -528,6 +528,7 @@ textarea:focus:not(:focus-visible){outline:none}
 .tab[data-tab="home"]::before { content: "⌂"; }
 .tab[data-tab="dossier"]::before { content: "▤"; }
 .tab[data-tab="evidence"]::before { content: "⌕"; }
+.tab[data-tab="investigation"]::before { content: "⌖"; }
 .tab[data-tab="ask"]::before { content: "✉"; }
 .tab[data-tab="abilities"]::before { content: "✦"; }
 .tab[data-tab="moments"]::before { content: "◈"; }
@@ -923,4 +924,24 @@ textarea {
   .investigation-stat span {
     font-size: .56rem;
   }
+}
+
+/* Phone dock fix: a blurred/filtered ancestor becomes the containing block for
+   position:fixed children (iOS Safari especially), which pinned the bottom dock
+   to the header instead of the screen. Drop the header blur on phones — its
+   background is already near-opaque — so the dock anchors to the viewport. */
+@media (max-width: 719px) {
+  .chrome-sticky {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: rgba(12, 11, 10, .98);
+  }
+  /* Seven tabs: let the longest label shrink rather than overflow */
+  .tab { overflow: hidden; text-overflow: ellipsis; }
+}
+
+.tab-short{display:none}
+@media (max-width: 719px){
+  .tab-long{display:none}
+  .tab-short{display:inline}
 }
