@@ -21,6 +21,16 @@
       .replace(/'/g, "&#39;");
   }
 
+  // #toast is a DOM element, so window.toast is not the app's toast function.
+  function notify(message) {
+    var el = $("toast");
+    if (!el) return;
+    el.textContent = message;
+    el.hidden = false;
+    clearTimeout(notify.timer);
+    notify.timer = setTimeout(function () { el.hidden = true; }, 2200);
+  }
+
   function token() {
     return localStorage.getItem(TOKEN_KEY) || "";
   }
@@ -258,7 +268,7 @@
       try {
         await saveAll();
         $("linkReason").value = "";
-        if (window.toast) window.toast("Connection saved privately");
+        notify("Connection saved privately");
       } catch (error) {
         data.links.pop();
         alert(error.message);
@@ -281,7 +291,7 @@
       try {
         await saveAll();
         $("contradictionReason").value = "";
-        if (window.toast) window.toast("Contradiction saved privately");
+        notify("Contradiction saved privately");
       } catch (error) {
         data.contradictions.pop();
         alert(error.message);
@@ -304,7 +314,7 @@
         await saveAll();
         $("theoryTitle").value = "";
         $("theoryBody").value = "";
-        if (window.toast) window.toast("Theory saved privately");
+        notify("Theory saved privately");
       } catch (error) {
         data.theories.pop();
         alert(error.message);
@@ -337,12 +347,12 @@
           await saveAll();
           var state = document.querySelector('[data-suspect-state="' + CSS.escape(name) + '"]');
           if (state) state.textContent = "Saved privately";
-          if (window.toast) window.toast("Suspect profile saved");
+          notify("Suspect profile saved");
           return;
         }
 
         await saveAll();
-        if (window.toast) window.toast("Private casework updated");
+        notify("Private casework updated");
       } catch (error) {
         alert(error.message);
       }
