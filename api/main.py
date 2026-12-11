@@ -1,4 +1,10 @@
-"""FastAPI entry for The Lock-In Archivist Companion."""
+"""
+The Lock-In — FastAPI layer
+Serves API + Archivist Companion + Player app.
+
+  uvicorn api.main:app --reload --port 8000
+"""
+
 from __future__ import annotations
 
 import json
@@ -10,20 +16,23 @@ from typing import Optional
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
-from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-# Mutable game state lives in DATA_DIR when set (Railway volume), else repo root.
-from paths import DATA, ROOT as ENGINE_ROOT, ensure_data_dir
+from paths import DATA, ensure_data_dir
 ensure_data_dir()
 os.chdir(str(DATA))
 
 WEB = ROOT / "web"
 
-app = FastAPI(title="The Lock-In", version="1.0")
+app = FastAPI(
+    title="The Lock-In API",
+    description="API + Archivist Companion + Player app for The Lock-In",
+    version="0.8.0",
+)
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -34,8 +43,8 @@ app.add_middleware(
 
 
 def load_json(name: str):
-    from paths import data_file, ROOT as ER
-    for p in (data_file(name), ER / name, Path(name)):
+    from paths import data_file
+    for p in (data_file(name), ROOT / name, Path(name)):
         if p.exists():
             return json.loads(p.read_text(encoding="utf-8"))
     return None
@@ -44,13 +53,14 @@ def load_json(name: str):
 def require_scenario() -> dict:
     s = load_json("scenario.json")
     if not s:
-        raise HTTPException(404, "No active case — generate one from Setup")
+        raise HTTPException(404, "No active case. Start a game first.")
     return s
 
 
 def try_build_web_data():
     try:
-        from scripts.build_web_data import main as build
+        sys.path.insert(0, str(ROOT / "scripts"))
+        from build_web_data import main as build
         build()
     except Exception:
         pass
@@ -61,6 +71,38 @@ class StartGameRequest(BaseModel):
     start_date: Optional[str] = None
     seed: Optional[int] = None
     archivist_variant: Optional[str] = None
+
+
+class RosterUpdate(BaseModel):
+    archivist_name: Optional[str] = None
+
+
+class RosterAddPlayer(BaseModel):
+    name: str
+    phone: Optional[str] = None
+
+
+class SuspectsRequest(BaseModel):
+    player: str
+    suspect_a: str
+    suspect_b: str
+
+
+class ChallengeRequest(BaseModel):
+    player: str
+    evidence_no: int
+
+
+class AbilityUseRequest(BaseModel):
+    player: str
+    key: str
+    arg: Optional[str] = None
+    day: Optional[str] = None
+    preview: bool = True
+
+
+class OfficeAnswerRequest(BaseModel):
+    answer: str
 
 
 @app.get("/health")
@@ -98,7 +140,8 @@ def start_game(body: StartGameRequest):
         s = require_scenario()
         invites = None
         try:
-            from player_access import invite_links
+            from player_access import invite_links, build_player_access
+            build_player_access(s)
             invites = invite_links("")
         except Exception:
             pass
@@ -134,37 +177,143 @@ def current_game():
     }
 
 
-@app.get("/data.json")
-def data_json():
-    try_build_web_data()
-    p = WEB / "data.json"
-    if p.exists():
-        return json.loads(p.read_text(encoding="utf-8"))
-    # minimal fallback
-    s = load_json("scenario.json") or {}
-    sched = load_json("master_schedule.json") or []
-    from game_day import day_info
-    info = day_info(sched)
-    return {
-        "case_name": (s.get("case") or {}).get("name"),
-        "case_id": (s.get("case") or {}).get("id"),
-        "current_day": info.get("current_day"),
-        "dates": info.get("dates") or [],
-        "items": [],
-        "players": [],
-        "total": s.get("total"),
-    }
+@app.get("/api/games/current/dossier/{player_name}")
+def dossier(player_name: str):
+    from dossiers import render_dossier
+    s = require_scenario()
+    return {"text": render_dossier(player_name, s)}
 
 
-# Player + GM routes registered from modules
-from player_routes import register_player_routes
-register_player_routes(app, load_json, require_scenario)
+@app.get("/api/games/current/master")
+def archivist_file():
+    p = Path("archivist_master_file.txt")
+    if not p.exists():
+        p = ROOT / "archivist_master_file.txt"
+    if not p.exists():
+        raise HTTPException(404, "No master file")
+    return {"text": p.read_text(encoding="utf-8")}
 
-try:
-    from lock_routes import register_lock_routes
-    register_lock_routes(app, require_scenario)
-except Exception:
-    pass
+
+@app.get("/api/games/current/evidence")
+def evidence():
+    s = require_scenario()
+    return s.get("evidence") or []
+
+
+@app.get("/api/games/current/schedule")
+def schedule(target_type: Optional[str] = Query(None)):
+    data = load_json("master_schedule.json") or []
+    if target_type:
+        data = [e for e in data if e.get("target_type") == target_type]
+    return data
+
+
+@app.post("/api/games/current/suspects")
+def post_suspects(body: SuspectsRequest):
+    from soft_pressure import record_suspects
+    try:
+        msg = record_suspects(require_scenario(), body.player, body.suspect_a, body.suspect_b)
+        return {"ok": True, "message": msg}
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
+@app.get("/api/games/current/suspects/recap")
+def get_suspects_recap():
+    from soft_pressure import suspects_recap
+    return {"text": suspects_recap(require_scenario())}
+
+
+@app.post("/api/games/current/challenge")
+def post_challenge(body: ChallengeRequest):
+    from soft_pressure import record_challenge
+    try:
+        msg = record_challenge(require_scenario(), body.player, body.evidence_no)
+        return {"ok": True, "message": msg}
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
+@app.get("/api/games/current/challenge/result")
+def get_challenge_result():
+    from soft_pressure import challenge_result
+    return {"text": challenge_result(require_scenario())}
+
+
+@app.get("/api/games/current/abilities/{player_name}")
+def ability_status(player_name: str):
+    from abilities import status_for
+    from skin import sk
+    s = require_scenario()
+    try:
+        role, rows = status_for(s, player_name)
+        return {
+            "player": player_name,
+            "role": role,
+            "abilities": [
+                {"key": ab["key"], "name": ab["name"], "limit": ab["limit"], "used": used, "blurb": sk(ab["blurb"], s)}
+                for ab, used in rows
+            ],
+        }
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
+@app.post("/api/games/current/abilities/use")
+def ability_use(body: AbilityUseRequest):
+    from abilities import use_ability
+    s = require_scenario()
+    try:
+        result = use_ability(s, body.player, body.key, body.arg, day=body.day, preview=body.preview)
+        return {"ok": True, "preview": body.preview, **{k: result.get(k) for k in ("reply", "public", "gm_note", "tips")}}
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
+@app.post("/api/games/current/day5/reveal")
+def build_reveal():
+    try:
+        from build_day5_reveal import build_reveal_text
+        text = build_reveal_text(require_scenario())
+        return {"reveal_preview": text}
+    except Exception as e:
+        raise HTTPException(400, str(e))
+
+
+@app.get("/api/roster")
+def get_roster():
+    from roster import load_roster
+    r = load_roster()
+    return r
+
+
+@app.put("/api/roster")
+def put_roster(body: RosterUpdate):
+    from roster import load_roster, save_roster, set_archivist
+    r = load_roster()
+    if body.archivist_name:
+        r = set_archivist(body.archivist_name)
+    else:
+        r = save_roster(r)
+    return r
+
+
+@app.post("/api/roster/players")
+def roster_add(body: RosterAddPlayer):
+    from roster import add_player
+    try:
+        return add_player(body.name, body.phone or "")
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
+@app.delete("/api/roster/players/{name}")
+def roster_remove(name: str):
+    from roster import remove_player
+    try:
+        return remove_player(name)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
 
 
 @app.get("/api/gm/office-hours")
@@ -173,8 +322,9 @@ def gm_office_hours():
     from game_config import OFFICE_HOURS_QUESTIONS as OHQ
     s = load_json("scenario.json") or {}
     players = []
+    arch = (s.get("archivist") or {}).get("role")
     for role, p in (s.get("players") or {}).items():
-        if role == (s.get("archivist") or {}).get("role"):
+        if role == arch:
             continue
         try:
             left = remaining(p["name"])
@@ -182,10 +332,6 @@ def gm_office_hours():
             left = OHQ
         players.append({"name": p["name"], "remaining": left})
     return {"questions": list_questions(), "players": players, "max": OHQ}
-
-
-class OfficeAnswerRequest(BaseModel):
-    answer: str
 
 
 @app.post("/api/gm/office-hours/{qid}/answer")
@@ -216,41 +362,84 @@ def refresh_invites(request: Request):
     return invite_links(base)
 
 
-# Static web
-if WEB.exists():
-    app.mount("/assets", StaticFiles(directory=str(WEB)), name="assets")
+from player_routes import register_player_routes
+register_player_routes(app, load_json, require_scenario)
+
+try:
+    from lock_routes import register_lock_routes
+    register_lock_routes(app, require_scenario)
+except Exception:
+    pass
+
+
+@app.get("/data.json")
+def data_json():
+    try_build_web_data()
+    p = WEB / "data.json"
+    if p.exists():
+        return FileResponse(p, media_type="application/json")
+    s = load_json("scenario.json") or {}
+    sched = load_json("master_schedule.json") or []
+    from game_day import day_info
+    info = day_info(sched)
+    return {
+        "case_name": (s.get("case") or {}).get("name"),
+        "case_id": (s.get("case") or {}).get("id"),
+        "current_day": info.get("current_day") or 1,
+        "dates": info.get("dates") or [],
+        "items": [],
+        "players": [],
+        "total": s.get("total"),
+    }
 
 
 @app.get("/")
 def index():
-    idx = WEB / "index.html"
-    if idx.exists():
-        return FileResponse(idx)
+    index_path = WEB / "index.html"
+    if index_path.exists():
+        return FileResponse(index_path)
     return {"ok": True, "service": "the-lock-in"}
+
+
+@app.get("/app.js")
+def app_js():
+    path = WEB / "app.js"
+    if path.exists():
+        return FileResponse(path, media_type="application/javascript")
+    raise HTTPException(404)
+
+
+@app.get("/styles.css")
+def styles_css():
+    path = WEB / "styles.css"
+    if path.exists():
+        return FileResponse(path, media_type="text/css")
+    raise HTTPException(404)
 
 
 @app.get("/player")
 @app.get("/player/")
 def player_index():
-    idx = WEB / "player" / "index.html"
-    if idx.exists():
-        return FileResponse(idx)
+    path = WEB / "player" / "index.html"
+    if path.exists():
+        return FileResponse(path)
     raise HTTPException(404, "Player UI missing")
 
 
-@app.get("/player/{path:path}")
-def player_static(path: str):
-    target = WEB / "player" / path
-    if target.exists() and target.is_file():
-        return FileResponse(target)
+@app.get("/player/{rest:path}")
+def player_static(rest: str):
+    path = WEB / "player" / rest
+    if path.exists() and path.is_file():
+        media = "text/css" if rest.endswith(".css") else ("application/javascript" if rest.endswith(".js") else None)
+        return FileResponse(path, media_type=media)
     raise HTTPException(404)
 
 
-@app.get("/{path:path}")
-def web_static(path: str):
-    if path.startswith("api/"):
+@app.get("/{rest:path}")
+def web_fallback(rest: str):
+    if rest.startswith("api/"):
         raise HTTPException(404)
-    target = WEB / path
-    if target.exists() and target.is_file():
-        return FileResponse(target)
+    path = WEB / rest
+    if path.exists() and path.is_file():
+        return FileResponse(path)
     raise HTTPException(404)
