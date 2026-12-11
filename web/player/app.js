@@ -5,7 +5,7 @@ var seenPostIds=(function(){try{return new Set(JSON.parse(localStorage.getItem("
 function markSeen(ids){(ids||[]).forEach(function(id){if(id)seenPostIds.add(id);});try{localStorage.setItem("lockin_seen_posts",JSON.stringify(Array.from(seenPostIds)));}catch(e){}}
 function isNewPost(id){return !!(id&&!seenPostIds.has(id));}
 var $=function(id){return document.getElementById(id);};
-function esc(v){return String(v==null?"":v).split("&").join("&").split("<").join("<").split(">").join(">").split('"').join(""");}
+function esc(v){return String(v==null?"":v).split("&").join("&"+"amp;").split("<").join("&"+"lt;").split(">").join("&"+"gt;").split('"').join("&"+"quot;");}
 function toast(msg){var n=$("toast");if(!n)return;n.textContent=msg;n.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(function(){n.hidden=true;},2400);}
 async function api(path,opts){
   opts=opts||{};
@@ -17,13 +17,17 @@ async function api(path,opts){
   return j;
 }
 function showApp(){
-  if($("view-join")) $("view-join").hidden=true;
-  if($("view-app")) $("view-app").hidden=false;
+  var join=$("view-join")||$("joinScreen");
+  var appv=$("view-app")||$("appScreen");
+  if(join) join.hidden=true;
+  if(appv) appv.hidden=false;
   document.body.classList.add("is-logged-in"); document.body.classList.remove("is-join");
 }
 function showJoin(){
-  if($("view-app")) $("view-app").hidden=true;
-  if($("view-join")) $("view-join").hidden=false;
+  var join=$("view-join")||$("joinScreen");
+  var appv=$("view-app")||$("appScreen");
+  if(appv) appv.hidden=true;
+  if(join) join.hidden=false;
   document.body.classList.remove("is-logged-in"); document.body.classList.add("is-join");
 }
 async function loadMe(){
@@ -247,7 +251,7 @@ function init(){
   });
   if($("btnLogout")) $("btnLogout").addEventListener("click", function(){ TOKEN=null; try{localStorage.removeItem("lockin_token");}catch(e){} showJoin(); });
   if($("btnSuspects")) $("btnSuspects").addEventListener("click", async function(){ try{ var r=await api("/api/me/suspects",{method:"POST",body:JSON.stringify({suspect_a:($("suspectA")||{}).value||"",suspect_b:($("suspectB")||{}).value||""})}); if($("suspectStatus")) $("suspectStatus").textContent=r.message||"Saved"; }catch(e){ if($("suspectStatus")) $("suspectStatus").textContent=e.message; } });
-  if($("btnChallenge")) $("btnChallenge").addEventListener("click", async function(){ try{ var r=await api("/api/me/challenge",{method:"POST",body:JSON.stringify({evidence_no:Number(($("challengeNo")||{}).value||0)}); if($("challengeStatus")) $("challengeStatus").textContent=r.message||"Saved"; }catch(e){ if($("challengeStatus")) $("challengeStatus").textContent=e.message; } });
+  if($("btnChallenge")) $("btnChallenge").addEventListener("click", async function(){ try{ var r=await api("/api/me/challenge",{method:"POST",body:JSON.stringify({evidence_no:Number(($("challengeNo")||{}).value||0)})); if($("challengeStatus")) $("challengeStatus").textContent=r.message||"Saved"; }catch(e){ if($("challengeStatus")) $("challengeStatus").textContent=e.message; } });
   if($("btnFinalVote")) $("btnFinalVote").addEventListener("click", async function(){ try{ var r=await api("/api/me/final-vote",{method:"POST",body:JSON.stringify({vote:($("finalVote")||{}).value||""})}); if($("finalStatus")) $("finalStatus").textContent=r.message||"Sealed"; }catch(e){ if($("finalStatus")) $("finalStatus").textContent=e.message; } });
   if($("btnAsk")) $("btnAsk").addEventListener("click", async function(){ try{ var r=await api("/api/me/office-hours",{method:"POST",body:JSON.stringify({question:($("ohQuestion")||{}).value||""})}); if($("ohStatus")) $("ohStatus").textContent=r.reply||r.message||"Sent"; }catch(e){ if($("ohStatus")) $("ohStatus").textContent=e.message; } });
   try{
