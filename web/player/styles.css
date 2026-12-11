@@ -119,3 +119,645 @@ body.sheet-open{overflow:hidden}
 .more-ico{width:2.1rem;height:2.1rem;border-radius:.55rem;display:grid;place-items:center;background:var(--gold-soft);color:var(--accent-2);flex:0 0 2.1rem;font-family:var(--serif)}
 .more-card b{display:block;font-family:var(--serif);font-size:1.05rem;font-weight:500}.more-card small{display:block;color:var(--muted);font-size:.82rem;margin-top:.2rem;line-height:1.4;font-family:var(--sans)}
 .card-title{font-family:var(--serif);font-size:1.1rem;font-weight:500;margin:.35rem 0 .3rem;color:var(--ink)}
+
+/* =========================================
+   THE LOCK-IN — MIDNIGHT CASEFILE THEME
+   Player app visual refresh
+   ========================================= */
+
+:root {
+  --bg: #101011;
+  --bg-elev: #191819;
+  --card: #1b1919;
+  --ink: #f5ead7;
+  --ink-soft: #e8ddce;
+  --muted: #aaa096;
+  --line: #39302d;
+  --line-strong: #58413a;
+  --accent: #d52d2d;
+  --accent-2: #c7a783;
+  --accent-soft: rgba(213,45,45,.14);
+  --gold-soft: rgba(199,167,131,.12);
+  --paper: #e9d5b5;
+  --paper-ink: #211a17;
+  --radius: 12px;
+  --shadow: 0 12px 30px rgba(0,0,0,.3);
+}
+
+html {
+  background: var(--bg);
+  scroll-behavior: smooth;
+}
+
+body {
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(130,35,30,.16), transparent 48%),
+    repeating-linear-gradient(
+      0deg,
+      rgba(255,255,255,.009) 0px,
+      rgba(255,255,255,.009) 1px,
+      transparent 1px,
+      transparent 4px
+    ),
+    #101011;
+  color: var(--ink-soft);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  font-family: Inter, system-ui, sans-serif;
+}
+
+button, input, select, textarea {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  touch-action: manipulation;
+}
+
+/* Broadcast identity */
+
+.broadcast-masthead {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 1rem 1.1rem .8rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #49302d;
+  background: rgba(16,16,17,.96);
+}
+
+.broadcast-brand {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+}
+
+.broadcast-mark {
+  color: var(--accent);
+  font-size: 2rem;
+  line-height: 1;
+  text-shadow: 0 0 18px rgba(213,45,45,.45);
+}
+
+.broadcast-name {
+  font-family: Impact, "Arial Narrow", sans-serif;
+  font-size: 1.35rem;
+  letter-spacing: .055em;
+  color: #f2e5d2;
+}
+
+.broadcast-status {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  color: #c7b9a8;
+  font-size: .58rem;
+  letter-spacing: .12em;
+  font-weight: 700;
+}
+
+.live-dot {
+  background: #e23434;
+  box-shadow: 0 0 10px rgba(226,52,52,.8);
+}
+
+/* Fixed bottom navigation */
+
+.chrome-sticky {
+  position: fixed !important;
+  top: auto !important;
+  bottom: 0 !important;
+  left: 0;
+  right: 0;
+  z-index: 60;
+  width: 100%;
+  border-top: 1px solid #443633;
+  border-bottom: 0;
+  background: rgba(15,15,16,.97);
+  backdrop-filter: blur(18px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.tabs-four {
+  max-width: 40rem;
+  margin: 0 auto;
+  min-height: 64px;
+  padding: .25rem .35rem 0;
+}
+
+.tab {
+  position: relative;
+  min-height: 58px;
+  padding: .55rem .15rem;
+  color: #a99d91;
+  font-size: .64rem;
+  letter-spacing: .07em;
+  font-weight: 700;
+}
+
+.tab::before {
+  display: block;
+  font-size: 1.2rem;
+  line-height: 1.35;
+  margin-bottom: .12rem;
+  color: #b8aa9b;
+}
+
+.tab[data-tab="home"]::before { content: "◉"; }
+.tab[data-tab="dossier"]::before { content: "▤"; }
+.tab[data-tab="evidence"]::before { content: "▧"; }
+.tab[data-tab="more"]::before { content: "•••"; }
+
+.tab.active {
+  color: #fff0dd;
+  box-shadow: inset 0 2px 0 var(--accent);
+}
+
+.tab.active::before {
+  color: #f0443e;
+}
+
+.app-main {
+  max-width: 40rem;
+  padding: 1rem 1rem calc(6.5rem + env(safe-area-inset-bottom, 0px));
+}
+
+/* Today — broadcast briefing */
+
+.companion-hero {
+  position: relative;
+  overflow: hidden;
+  min-height: 220px;
+  padding: 1.2rem 1.1rem;
+  border: 1px solid #593532;
+  border-radius: 5px;
+  background:
+    linear-gradient(90deg, rgba(10,10,12,.96), rgba(10,10,12,.35)),
+    radial-gradient(ellipse at 80% 20%, rgba(160,40,35,.3), transparent 50%),
+    linear-gradient(145deg, #292021, #111113 70%);
+  box-shadow: 0 12px 35px rgba(0,0,0,.35);
+}
+
+.companion-hero::after {
+  content: "ON AIR  /  PRIVATE TRANSMISSION";
+  display: block;
+  margin-top: 1.2rem;
+  padding-top: .55rem;
+  border-top: 1px solid rgba(213,45,45,.55);
+  color: #d5b8a0;
+  font-family: var(--mono);
+  font-size: .58rem;
+  letter-spacing: .12em;
+}
+
+.companion-kicker {
+  color: #e5c7a5;
+  font-size: .62rem;
+  letter-spacing: .13em;
+}
+
+.companion-hero .eyebrow {
+  color: #ed5a51;
+  margin-top: 1rem;
+}
+
+.companion-hero h1 {
+  font-family: Impact, "Arial Narrow", sans-serif;
+  font-size: clamp(2.5rem, 11vw, 3.7rem);
+  text-transform: uppercase;
+  letter-spacing: .015em;
+  line-height: .96;
+  max-width: 9ch;
+  color: #f3e5d1;
+}
+
+.companion-hero p {
+  max-width: 28rem;
+}
+
+.home-whisper {
+  margin: .8rem 0;
+  padding: .8rem 1rem;
+  border-left: 3px solid var(--accent);
+  background: #1c1717;
+  color: #e4c9b4;
+}
+
+.next-move {
+  position: relative;
+  overflow: hidden;
+  border: 0 !important;
+  border-radius: 5px !important;
+  background:
+    repeating-linear-gradient(0deg, rgba(70,45,25,.035) 0 1px, transparent 1px 4px),
+    linear-gradient(135deg, #f0dfc2, #d9bd98) !important;
+  color: var(--paper-ink);
+  box-shadow: 0 8px 22px rgba(0,0,0,.28);
+}
+
+.next-move .eyebrow {
+  color: #9f2824;
+  font-weight: 800;
+}
+
+.next-move h2,
+.next-move p {
+  color: var(--paper-ink) !important;
+}
+
+.next-move h2 {
+  font-family: Georgia, serif;
+  font-size: 1.45rem;
+}
+
+.next-move .btn {
+  width: 100%;
+  margin-top: .5rem;
+  background: #9e2020;
+  color: white;
+  border-radius: 4px;
+  min-height: 46px;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+}
+
+/* Compact activity counters */
+
+.stat-row {
+  gap: .45rem;
+}
+
+.stat-chip {
+  border-radius: 5px;
+  background: #1a1919;
+  border-color: #413432;
+  padding: .7rem .3rem;
+}
+
+.stat-chip b {
+  color: #e34a42;
+  font-family: Impact, sans-serif;
+  font-size: 1.55rem;
+}
+
+.stat-chip span {
+  color: #b8aa9d;
+}
+
+/* Section headings */
+
+.section {
+  color: #e0c5a7;
+  font-size: .72rem;
+  letter-spacing: .13em;
+  margin-top: 1.6rem;
+}
+
+.section-hint {
+  color: #9c9187;
+}
+
+/* Private transmissions */
+
+.envelope {
+  border: 1px solid #765044;
+  border-radius: 5px;
+  background: linear-gradient(145deg, #30201d, #191516);
+}
+
+.envelope-flap {
+  background: #842d29;
+  height: 4px;
+}
+
+.private-drop .card-title {
+  color: #f2ddc5;
+}
+
+/* My Story — confidential dossier */
+
+.panel-head h1,
+.ev-hero h1 {
+  font-family: Impact, "Arial Narrow", sans-serif;
+  font-size: 2.4rem;
+  text-transform: uppercase;
+  letter-spacing: .025em;
+}
+
+.story-hero {
+  border: 0;
+  border-radius: 5px;
+  color: var(--paper-ink);
+  background:
+    repeating-linear-gradient(0deg, rgba(70,45,25,.035) 0 1px, transparent 1px 4px),
+    linear-gradient(135deg, #efdfc4, #d6b991);
+  box-shadow: 0 10px 25px rgba(0,0,0,.25);
+}
+
+.story-hero,
+.story-hero p,
+.story-hero h2,
+.story-hero h3 {
+  color: var(--paper-ink);
+}
+
+.story-seal {
+  color: #922722;
+}
+
+.story-lock {
+  color: #5e4b3c;
+  border-color: rgba(60,40,30,.3);
+}
+
+.story-role {
+  color: #241a16;
+  font-family: Impact, "Arial Narrow", sans-serif;
+  text-transform: uppercase;
+  font-size: 2.1rem;
+}
+
+.story-objective {
+  border: 0;
+  border-left: 4px solid #a52c28;
+  border-radius: 4px;
+  background: #e5d1b1;
+  color: #261d18;
+}
+
+.story-objective,
+.story-objective p,
+.story-objective div {
+  color: #261d18;
+}
+
+.story-objective-text {
+  color: #261d18;
+}
+
+.story-reveal {
+  border: 1px solid #5b3934;
+  border-radius: 5px;
+  background: #1c1818;
+}
+
+.story-reveal.secret {
+  border-color: #a33b34;
+  background: linear-gradient(145deg, #2a1b1b, #191516);
+}
+
+.story-reveal-title {
+  color: #f1dfca;
+}
+
+/* Evidence — physical artefact gallery */
+
+.ev-hero {
+  border-radius: 5px;
+  border-color: #4b3833;
+  background: linear-gradient(145deg, #211b1b, #151415);
+}
+
+.filter-bar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: .35rem;
+}
+
+.filter-pill {
+  min-height: 38px;
+  border-radius: 4px;
+  text-align: center;
+  background: #211d1c;
+  border-color: #54403b;
+  color: #d4c3b0;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  font-size: .65rem;
+}
+
+.filter-pill.active {
+  background: #9d2424;
+  border-color: #d74b43;
+  color: white;
+}
+
+.ev-grid {
+  gap: .65rem;
+}
+
+@media (min-width: 360px) {
+  .ev-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .6rem;
+  }
+}
+
+button.ev-card {
+  display: flex;
+  flex-direction: column;
+  gap: .5rem;
+  min-width: 0;
+  padding: .65rem;
+  border: 1px solid #4b3933;
+  border-radius: 5px;
+  background:
+    repeating-linear-gradient(0deg, rgba(70,45,25,.025) 0 1px, transparent 1px 4px),
+    linear-gradient(145deg, #e9d8bc, #d8bd98);
+  color: #211a17;
+  box-shadow: 0 7px 18px rgba(0,0,0,.25);
+}
+
+button.ev-card .ev-title,
+button.ev-card .ev-preview,
+button.ev-card .ev-no,
+button.ev-card .ev-rel,
+button.ev-card .ev-open-hint {
+  color: #281d18;
+}
+
+button.ev-card .ev-title {
+  font-family: Georgia, serif;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+button.ev-card .ev-preview {
+  color: #57463a;
+}
+
+button.ev-card .ev-prop {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 100px;
+  border: 1px solid rgba(60,40,30,.2);
+  background: linear-gradient(145deg, #c8b08f, #a99070);
+}
+
+button.ev-card .ev-prop .prop {
+  width: 4.5rem;
+  height: 4.5rem;
+}
+
+button.ev-card .ev-meta {
+  flex-wrap: wrap;
+}
+
+button.ev-card .ev-rel {
+  border-color: rgba(40,25,15,.3);
+}
+
+button.ev-card:active {
+  transform: scale(.975);
+}
+
+/* Evidence detail sheet */
+
+.sheet-panel {
+  background:
+    repeating-linear-gradient(0deg, rgba(70,45,25,.03) 0 1px, transparent 1px 4px),
+    linear-gradient(145deg, #f0dfc2, #d8bd98) !important;
+  color: #211a17;
+  border-color: #a88c6c;
+}
+
+.sheet-panel,
+.sheet-panel p,
+.sheet-panel h2,
+.sheet-panel .muted,
+.sheet-panel .sheet-title,
+.sheet-panel .sheet-body {
+  color: #261d18;
+}
+
+.sheet-title {
+  font-family: Impact, "Arial Narrow", sans-serif;
+  text-transform: uppercase;
+  font-size: 1.8rem;
+}
+
+.sheet-close {
+  background: #211a17;
+  color: #f3e4d0;
+  border-color: #211a17;
+}
+
+/* More — keep tools clear and accessible */
+
+.more-identity,
+.more-card,
+.card {
+  border-radius: 5px;
+}
+
+.more-card {
+  min-height: 66px;
+  align-items: center;
+  background: #1b1919;
+  border-color: #403330;
+}
+
+.more-ico {
+  border-radius: 4px;
+  background: #3a2020;
+  color: #f05a50;
+}
+
+.more-card b {
+  color: #f0dfca;
+  font-family: Inter, sans-serif;
+  font-weight: 700;
+}
+
+.more-card small {
+  color: #a99b8f;
+}
+
+/* Inputs and buttons */
+
+.btn {
+  min-height: 44px;
+  border-radius: 4px;
+  background: #a52828;
+  color: #fff3e6;
+  font-weight: 700;
+  letter-spacing: .035em;
+}
+
+.btn.ghost,
+.btn.secondary {
+  background: transparent;
+  border: 1px solid #70534b;
+  color: #f0dfca;
+}
+
+input, select, textarea {
+  min-height: 44px;
+  border-radius: 4px;
+  background: #171516;
+  border-color: #59433d;
+  color: #f4e6d4;
+  font-size: 16px;
+}
+
+label {
+  color: #c6b5a5;
+}
+
+/* Join screen */
+
+.join-card {
+  padding: 1.3rem;
+  border: 1px solid #59413b;
+  border-radius: 5px;
+  background: #191617;
+  box-shadow: 0 20px 55px rgba(0,0,0,.45);
+}
+
+.join-badge {
+  color: #ed554c;
+}
+
+.join-card h1 {
+  font-family: Impact, "Arial Narrow", sans-serif;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+
+.join-card .card {
+  background: #211b1a;
+  border-color: #57413b;
+}
+
+/* Small-screen refinements */
+
+@media (max-width: 380px) {
+  .app-main {
+    padding-left: .8rem;
+    padding-right: .8rem;
+  }
+
+  .companion-hero {
+    min-height: 195px;
+  }
+
+  .companion-hero h1 {
+    font-size: 2.55rem;
+  }
+
+  .tab {
+    font-size: .59rem;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .companion-hero {
+    animation: broadcastReveal .5s ease-out both;
+  }
+
+  @keyframes broadcastReveal {
+    from { opacity: .65; transform: translateY(7px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}
