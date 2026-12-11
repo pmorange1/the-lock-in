@@ -84,6 +84,23 @@ async function loadHome(){
     var data=await api("/api/public/today");
     var day=data.current_day||1; window.__lockinDay=day;
     var total=data.total_days||5;
+    
+var progressLabel=$("signalProgress");
+if(progressLabel){
+  progressLabel.textContent="DAY "+day+" OF "+total;
+}
+document.querySelectorAll(".signal-day").forEach(function(node){
+  var signalDay=Number(node.getAttribute("data-signal-day"));
+  node.classList.toggle("is-past",signalDay<day);
+  node.classList.toggle("is-current",signalDay===day);
+  node.classList.toggle("is-future",signalDay>day);
+  if(signalDay===day){
+    node.setAttribute("aria-current","step");
+  }else{
+    node.removeAttribute("aria-current");
+  }
+});
+
     var remain=Math.max(0, total-day);
     if($("homeDay")){
       if(remain===0) $("homeDay").textContent="Final day";
