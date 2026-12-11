@@ -1,20 +1,24 @@
-"""Register /player/locations/{name}.jpg routes from embedded modules."""
+"""Register /player/locations/{name}.jpg from static files under web/player/locations/."""
 from __future__ import annotations
-from fastapi.responses import Response
+from pathlib import Path
+from fastapi import HTTPException
+from fastapi.responses import FileResponse
+
+ROOT = Path(__file__).resolve().parent
+WEB = ROOT / "web"
+ALLOWED = {"chalet", "cotswolds", "offsite", "wedding"}
 
 def register_location_routes(app):
-    images = {}
-    for mod_name in ("loc_img_chalet", "loc_img_cotswolds", "loc_img_offsite", "loc_img_wedding"):
-        try:
-            mod = __import__(mod_name)
-            images[mod.NAME] = mod.DATA
-        except Exception:
-            pass
-
     @app.get("/player/locations/{name}.jpg")
     def location_jpg(name: str):
         key = (name or "").lower().strip()
-        data = images.get(key)
-        if not data:
-            return Response(status_code=404)
-        return Response(content=data, media_type="image/jpeg", headers={"Cache-Control": "public, max-age=86400"})
+        if key not in ALLOWED:
+            raise HTTPException(404, "Unknown location")
+        p = WEB / "player" / "locations" / f"{key}.jpg"
+        if not p.exists():
+            raise HTTPException(404, "Location image not found")
+        return FileResponse(
+            p,
+            media_type="image/jpeg",
+            headers={"Cache-Control": "public, max-age=86400"},
+        )
