@@ -453,7 +453,7 @@ def player_index():
 
 @app.get("/player/{asset}")
 def player_asset(asset: str):
-    if asset not in ("app.js", "styles.css", "private_today.js"):
+    if asset not in ("app.js", "styles.css", "private_today.js", "investigation.js"):
         raise HTTPException(404)
     path = WEB / "player" / asset
     if not path.exists():
