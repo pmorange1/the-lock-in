@@ -250,23 +250,41 @@ function init(){
       renderEvidence(b.getAttribute("data-ev-filter"));
     });
   });
+  function finishLogin(){
+    return loadMe().then(function(){
+      showApp(); tab("home");
+      try{ history.replaceState({}, "", "/player"); }catch(e){}
+    });
+  }
+  function joinWithForm(){
+    var code=($("caseCode").value||"").trim();
+    var name=($("joinName").value||"").trim();
+    var pin=($("joinPin").value||"").trim();
+    if(!code||!name||!pin) return Promise.reject(new Error("Missing join details"));
+    return api("/api/auth/join",{method:"POST",body:JSON.stringify({case_code:code,name:name,pin:pin})}).then(function(res){
+      TOKEN=res.token; try{localStorage.setItem("lockin_token",TOKEN);}catch(e){}
+      return finishLogin();
+    });
+  }
   try{
     var q=new URLSearchParams(location.search);
     if(q.get("code")){ $("caseCode").value=q.get("code")||""; }
     if(q.get("name")){ $("joinName").value=q.get("name")||""; }
     if(q.get("pin")){ $("joinPin").value=q.get("pin")||""; }
-    if(q.get("token")){
-      var rawTok=q.get("token");
-      api("/api/auth/magic?token="+encodeURIComponent(rawTok),{method:"POST"}).then(function(res){
-        TOKEN=res.token; try{localStorage.setItem("lockin_token",TOKEN);}catch(e){}
-        return loadMe();
-      }).then(function(){
-        showApp(); tab("home");
-        try{ history.replaceState({}, "", "/player"); }catch(e){}
-      }).catch(function(err){
+    var hasInvite = !!(q.get("token") || (q.get("code") && q.get("name") && q.get("pin")));
+    if(hasInvite){
+      var chain = Promise.resolve();
+      if(q.get("token")){
+        chain = api("/api/auth/magic?token="+encodeURIComponent(q.get("token")),{method:"POST"}).then(function(res){
+          TOKEN=res.token; try{localStorage.setItem("lockin_token",TOKEN);}catch(e){}
+          return finishLogin();
+        });
+      } else {
+        chain = joinWithForm();
+      }
+      chain.catch(function(){ return joinWithForm(); }).catch(function(err){
         showJoin();
-        if($("joinErr")){ $("joinErr").hidden=false; $("joinErr").textContent=(err&&err.message)?err.message:"Invite link expired — enter PIN or ask the GM for a fresh link."; }
-        toast("Invite link failed. Use the form or ask for a new link.");
+        if($("joinErr")){ $("joinErr").hidden=false; $("joinErr").textContent=(err&&err.message)?err.message:"Could not open your file — check the details or ask for a fresh link."; }
       });
       return;
     }
