@@ -103,10 +103,8 @@ document.querySelectorAll(".signal-day").forEach(function(node){
 
     var remain=Math.max(0, total-day);
     if($("homeDay")){
-      if(remain===0) $("homeDay").textContent="Final day";
-      else if(remain===1) $("homeDay").textContent="One day remains";
-      else $("homeDay").textContent=remain+" days remain";
-    }
+       $("homeDay").textContent="Day "+day;
+    } 
     if($("homeDayBadge")){ $("homeDayBadge").textContent="DAY "+day; $("homeDayBadge").hidden=false; }
     if($("homeSub")) $("homeSub").textContent=(data.case_name||"The house")+(data.date?" · "+data.date:"");
     var moods={1:["The house is quiet. That will not last.","Everyone is still performing politeness."],2:["Stories are starting to diverge.","Someone smiled too long at breakfast."],3:["Someone is keeping score.","Trust is becoming a limited resource."],4:["The walls are thinner tonight.","Late evidence always arrives with an agenda."],5:["Last chance to decide who you trust.","The house is waiting for a name."]};
