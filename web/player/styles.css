@@ -730,8 +730,8 @@ label {
   border-color: #57413b;
 }
 
-/* Small-screen refinements */
 
+/* Small-screen refinements */
 @media (max-width: 380px) {
   .app-main {
     padding-left: .8rem;
@@ -746,8 +746,12 @@ label {
     font-size: 2.55rem;
   }
 
-/* Five-day broadcast progression */
+  .tab {
+    font-size: .59rem;
+  }
+}
 
+/* Five-day broadcast progression */
 .day-signal {
   margin: 1rem 0 1.15rem;
   padding: .95rem .8rem;
@@ -773,7 +777,7 @@ label {
 
 .signal-track {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0,1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: .25rem;
   position: relative;
 }
@@ -860,18 +864,14 @@ label {
   opacity: .3;
 }
 
-@media(max-width:360px) {
+@media (max-width: 360px) {
   .signal-label {
     font-size: .5rem;
   }
+
   .day-signal {
     padding-left: .5rem;
     padding-right: .5rem;
-  }
-}
-
-  .tab {
-    font-size: .59rem;
   }
 }
 
@@ -881,7 +881,14 @@ label {
   }
 
   @keyframes broadcastReveal {
-    from { opacity: .65; transform: translateY(7px); }
-    to { opacity: 1; transform: translateY(0); }
+    from {
+      opacity: .65;
+      transform: translateY(7px);
+    }
+
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
   }
 }
