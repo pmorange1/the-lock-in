@@ -22,10 +22,7 @@ function cleanAbility(s){
 var TABS=["home","dossier","evidence","more","investigation","ask","abilities","moments"];
 var PRIMARY_TABS=["home","dossier","evidence","more"];
 function tab(name){
-  TABS.forEach(function(t){
-    var panel=$("tab-"+t);
-    if(panel) panel.hidden=t!==name;
-  });
+  TABS.forEach(function(t){ var panel=$("tab-"+t); if(panel) panel.hidden=t!==name; });
   var primary = PRIMARY_TABS.indexOf(name)>=0 ? name : "more";
   document.querySelectorAll("#playerTabs .tab").forEach(function(b){
     var on=b.getAttribute("data-tab")===primary;
@@ -64,45 +61,33 @@ async function loadHome(){
     if($("homeSub")) $("homeSub").textContent=(data.case_name||"The house")+(data.date?" · "+data.date:"");
     var moods={1:"The house is quiet. That will not last.",2:"Stories are starting to diverge.",3:"Someone is keeping score.",4:"The walls are thinner tonight.",5:"Last chance to decide who you trust."};
     if($("homeMood")) $("homeMood").textContent=moods[day]||"The house is changing.";
-    var nextTitle="Talk to the other guests.";
-    var nextBody="Compare what people remember. The app is a torch — not the conversation.";
-    var nextTab=null;
-    if(day===1){ nextTitle="Read your private story, then talk."; nextBody="Open My story alone. Then ask two people where they were near Door 1."; nextTab="dossier"; }
-    else if(day===2){ nextTitle="Check the board, then compare notes face to face."; nextBody="Evidence is landing. One good conversation beats five vague questions."; nextTab="evidence"; }
-    else if(day===3){ nextTitle="Name two people you distrust — then defend it out loud."; nextBody="Seal suspects when ready under More → Votes. The real work is the argument."; nextTab="moments"; }
-    else if(day===4){ nextTitle="Challenge one public fact."; nextBody="Which item feels planted? Push someone on Door 1 before you lock a challenge."; nextTab="moments"; }
-    else if(day>=5){ nextTitle="Seal your final ballot."; nextBody="Vote for the Killer when you are ready. You can revise until the Archivist closes voting."; nextTab="moments"; }
-    if((data.private_count||0)>0 && day===1){ nextTitle="You have private material waiting."; nextBody="Read what only you can see, then decide who to test with it."; nextTab="home"; }
+    var nextTitle="Talk to the other guests.", nextBody="Compare what people remember.", nextTab=null;
+    if(day===1){ nextTitle="Read your private story, then talk."; nextBody="Open My story alone. Then ask two people about Door 1."; nextTab="dossier"; }
+    else if(day===2){ nextTitle="Check the board, then compare notes face to face."; nextTab="evidence"; }
+    else if(day===3){ nextTitle="Name two people you distrust — then defend it out loud."; nextTab="moments"; }
+    else if(day===4){ nextTitle="Challenge one public fact."; nextTab="moments"; }
+    else if(day>=5){ nextTitle="Seal your final ballot."; nextTab="moments"; }
     if($("nextMoveTitle")) $("nextMoveTitle").textContent=nextTitle;
     if($("nextMoveBody")) $("nextMoveBody").textContent=nextBody;
     var nbtn=$("nextMoveBtn");
     if(nbtn){
-      if(nextTab && nextTab!=="home"){ nbtn.hidden=false; nbtn.textContent = nextTab==="dossier"?"Open My story":(nextTab==="evidence"?"Open Evidence":"Open Votes"); nbtn.onclick=function(){ tab(nextTab); }; }
+      if(nextTab&&nextTab!=="home"){ nbtn.hidden=false; nbtn.textContent=nextTab==="dossier"?"Open My story":(nextTab==="evidence"?"Open Evidence":"Open Votes"); nbtn.onclick=function(){ tab(nextTab); }; }
       else nbtn.hidden=true;
     }
-    var priv=(data.private_items||[]);
-    var pub=(data.public_items||[]);
+    var priv=data.private_items||[], pub=data.public_items||[];
     if($("statPrivate")) $("statPrivate").textContent=String(data.private_count!=null?data.private_count:priv.length);
     if($("statEvidence")) $("statEvidence").textContent=String(pub.length);
-    if($("statActions")) $("statActions").textContent="···";
-    if($("homeGuide")) $("homeGuide").hidden=true;
     var ph=$("homePrivate");
     if(ph){
-      if(!priv.length){ ph.innerHTML='<div class="card muted">Nothing private yet. When the Archivist posts to you, it appears here.</div>'; }
-      else {
-        ph.innerHTML=priv.slice(0,6).map(function(item){
-          return '<article class="card private-drop">'+'<div class="row-between"><span class="pill pill-accent">PRIVATE</span><span class="muted small">'+esc(item.time||"")+'</span></div>'+'<h3 class="card-title">'+esc(item.title||"For you")+'</h3>'+'<p class="muted">'+esc(item.preview||"")+'</p>'+'</article>';
-        }).join("");
-      }
+      ph.innerHTML=priv.length?priv.slice(0,6).map(function(item){
+        return '<article class="card private-drop"><div class="row-between"><span class="pill pill-accent">PRIVATE</span><span class="muted small">'+esc(item.time||"")+'</span></div><h3 class="card-title">'+esc(item.title||"For you")+'</h3><p class="muted">'+esc(item.preview||"")+'</p></article>';
+      }).join(""):'<div class="card muted">Nothing private yet.</div>';
     }
     var fh=$("homeFeed");
     if(fh){
-      if(!pub.length){ fh.innerHTML='<div class="card muted">No public updates posted yet today.</div>'; }
-      else {
-        fh.innerHTML=pub.slice(0,8).map(function(item){
-          return '<article class="card">'+'<div class="row-between"><span class="pill pill-neutral">HOUSE</span><span class="muted small">'+esc(item.time||"")+'</span></div>'+'<h3 class="card-title">'+esc(item.title||"Update")+'</h3>'+'<p class="muted">'+esc(item.preview||"")+'</p>'+'</article>';
-        }).join("");
-      }
+      fh.innerHTML=pub.length?pub.slice(0,8).map(function(item){
+        return '<article class="card"><div class="row-between"><span class="pill pill-neutral">HOUSE</span><span class="muted small">'+esc(item.time||"")+'</span></div><h3 class="card-title">'+esc(item.title||"Update")+'</h3><p class="muted">'+esc(item.preview||"")+'</p></article>';
+      }).join(""):'<div class="card muted">No public updates posted yet today.</div>';
     }
   }catch(e){ toast(e.message||"Could not load today"); }
 }
@@ -115,70 +100,24 @@ async function loadDossier(){
     $("dossierRole").textContent=d.oneline||"";
     if(d.category){ $("dossierCategoryBadge").hidden=false; $("dossierCategoryBadge").textContent=String(d.category).toUpperCase(); }
     else if(isKiller){ $("dossierCategoryBadge").hidden=false; $("dossierCategoryBadge").textContent="KILLER"; }
-
-    function bullets(items){
-      return '<ul class="story-list">'+(items||[]).map(function(x){return '<li>'+esc(x)+'</li>';}).join("")+'</ul>';
-    }
+    function bullets(items){ return '<ul class="story-list">'+(items||[]).map(function(x){return '<li>'+esc(x)+'</li>';}).join("")+'</ul>'; }
     function revealCard(opts){
-      var tone=opts.tone||"";
-      var open=!!opts.open;
-      return '<details class="story-reveal '+tone+'" '+(open?"open":"")+'>'+'
-        <summary>'+'
-          <span class="story-reveal-label">'+esc(opts.label)+'</span>'+'
-          <span class="story-reveal-title">'+esc(opts.title)+'</span>'+'
-          <span class="story-reveal-hint">'+(open?"Tap to hide":"Tap to reveal")+'</span>'+'
-        </summary>'+'
-        <div class="story-reveal-body">'+opts.bodyHtml+'</div>'+'
-      </details>';
+      var tone=opts.tone||"", open=!!opts.open;
+      return '<details class="story-reveal '+tone+'" '+(open?"open":"")+'>'+'<summary>'+'<span class="story-reveal-label">'+esc(opts.label)+'</span>'+'<span class="story-reveal-title">'+esc(opts.title)+'</span>'+'<span class="story-reveal-hint">'+(open?"Tap to hide":"Tap to reveal")+'</span>'+'</summary>'+'<div class="story-reveal-body">'+opts.bodyHtml+'</div>'+'</details>';
     }
-
     var parts=[];
-    parts.push(
-      '<div class="story-hero'+(isKiller?" is-killer":"")+'">'+'
-        <div class="story-hero-top">'+'
-          <span class="story-seal">'+(isKiller?"CLASSIFIED · HOSTILE":"CLASSIFIED · EYES ONLY")+'</span>'+'
-          '+(d.lock_id?('<span class="story-lock">ID '+esc(d.lock_id)+'</span>'):'')+'
-        </div>'+'
-        <p class="eyebrow red">You are</p>'+'
-        <h2 class="serif story-role">'+esc(role)+'</h2>'+'
-        '+(d.oneline?('<p class="story-oneline">'+esc(d.oneline)+'</p>'):'')+'
-        '+(d.lock_note?('<p class="muted small">'+esc(d.lock_note)+'</p>'):'<p class="muted small">Keep this page private. Show nothing unless you choose to.</p>')+'
-      </div>'
-    );
-    if(d.objective){
-      parts.push(
-        '<div class="story-objective">'+'
-          <p class="eyebrow">What you want</p>'+'
-          <p class="story-objective-text">'+esc(d.objective)+'</p>'+'
-        </div>'
-      );
-    }
-    if((d.knows||[]).length){
-      parts.push(revealCard({label:"01",title:"What you know",bodyHtml:bullets(d.knows),open:true}));
-    }
-    if((d.did||[]).length){
-      parts.push(revealCard({label:"02",title:"What you did that night",bodyHtml:bullets(d.did),open:false}));
-    }
-    if((d.secret||[]).length){
-      parts.push(revealCard({label:"03",tone:"secret",title:"Your secret",bodyHtml:'<p class="muted small" style="margin:0 0 .4rem">Do not show this casually.</p>'+bullets(d.secret),open:false}));
-    }
-    if((d.abilities||[]).length){
-      parts.push(revealCard({label:"04",title:"Your powers",bodyHtml:bullets((d.abilities||[]).map(cleanAbility))+'<button type="button" class="btn" data-go="abilities" style="margin-top:.55rem">Use a power</button>',open:false}));
-    }
-    if((d.scoring||[]).length){
-      parts.push(revealCard({label:"PTS",title:"How you score",bodyHtml:'<div class="score-chips">'+(d.scoring||[]).map(function(s){return '<div class="score-chip"><b>'+esc(s.pts||"")+'</b><span>'+esc(s.label||"")+'</span></div>';}).join("")+'</div>',open:false}));
-    }
-    if(d.archivist_note){
-      parts.push('<div class="callout">'+esc(d.archivist_note)+'</div>');
-    }
+    parts.push('<div class="story-hero'+(isKiller?" is-killer":"")+'">'+'<div class="story-hero-top">'+'<span class="story-seal">'+(isKiller?"CLASSIFIED · HOSTILE":"CLASSIFIED · EYES ONLY")+'</span>'+(d.lock_id?('<span class="story-lock">ID '+esc(d.lock_id)+'</span>'):'')+'</div>'+'<p class="eyebrow red">You are</p>'+'<h2 class="serif story-role">'+esc(role)+'</h2>'+(d.oneline?('<p class="story-oneline">'+esc(d.oneline)+'</p>'):'')+'<p class="muted small">Keep this page private.</p>'+'</div>');
+    if(d.objective) parts.push('<div class="story-objective"><p class="eyebrow">What you want</p><p class="story-objective-text">'+esc(d.objective)+'</p></div>');
+    if((d.knows||[]).length) parts.push(revealCard({label:"01",title:"What you know",bodyHtml:bullets(d.knows),open:true}));
+    if((d.did||[]).length) parts.push(revealCard({label:"02",title:"What you did that night",bodyHtml:bullets(d.did),open:false}));
+    if((d.secret||[]).length) parts.push(revealCard({label:"03",tone:"secret",title:"Your secret",bodyHtml:'<p class="muted small" style="margin:0 0 .4rem">Do not show this casually.</p>'+bullets(d.secret),open:false}));
+    if((d.abilities||[]).length) parts.push(revealCard({label:"04",title:"Your powers",bodyHtml:bullets((d.abilities||[]).map(cleanAbility))+'<button type="button" class="btn" data-go="abilities" style="margin-top:.55rem">Use a power</button>',open:false}));
+    if((d.scoring||[]).length) parts.push(revealCard({label:"PTS",title:"How you score",bodyHtml:'<div class="score-chips">'+(d.scoring||[]).map(function(s){return '<div class="score-chip"><b>'+esc(s.pts||"")+'</b><span>'+esc(s.label||"")+'</span></div>';}).join("")+'</div>',open:false}));
+    if(d.archivist_note) parts.push('<div class="callout">'+esc(d.archivist_note)+'</div>');
     parts.push('<p class="story-foot muted small">This is your private story. The house only learns what you say out loud.</p>');
-
-    $("dossierStructured").innerHTML=parts.join("")||'<div class="card muted">No story loaded.</div>';
+    $("dossierStructured").innerHTML=parts.join("");
     $("dossierStructured").querySelectorAll("details.story-reveal").forEach(function(det){
-      det.addEventListener("toggle",function(){
-        var hint=det.querySelector(".story-reveal-hint");
-        if(hint) hint.textContent=det.open?"Tap to hide":"Tap to reveal";
-      });
+      det.addEventListener("toggle",function(){ var hint=det.querySelector(".story-reveal-hint"); if(hint) hint.textContent=det.open?"Tap to hide":"Tap to reveal"; });
     });
   }catch(e){ $("dossierStructured").innerHTML='<div class="card error">'+esc(e.message)+'</div>'; }
 }
@@ -230,8 +169,8 @@ async function loadPlayers(){
 async function loadFinalVote(){
   try{
     var st=await api("/api/me/final-vote");
-    if(st.locked){ $("finalStatus").textContent="Voting is closed."; $("btnFinalVote").disabled=true; }
-    else if(st.submitted){ $("finalStatus").textContent="Ballot sealed. You can revise until close."; }
+    if(st.locked){ $("finalStatus").textContent="Voting is closed."; if($("btnFinalVote"))$("btnFinalVote").disabled=true; }
+    else if(st.submitted){ $("finalStatus").textContent="Ballot sealed."; }
   }catch(e){}
 }
 function loadNotes(){
@@ -291,13 +230,13 @@ function init(){
   });
   if($("btnFinalVote"))$("btnFinalVote").addEventListener("click",async function(){
     try{
-      var exposed=[].slice.call($("finalExposed").selectedOptions||[]).map(function(o){return o.value;});
+      var exposed=[].slice.call(($("finalExposed")&&$("finalExposed").selectedOptions)||[]).map(function(o){return o.value;});
       var r=await api("/api/me/final-vote",{method:"POST",body:JSON.stringify({vote:$("finalVote").value,exposed:exposed,lookout_path:($("finalLookoutPath")&&$("finalLookoutPath").value)||null})});
       $("finalStatus").textContent=r.message||"Sealed";
     }catch(e){ $("finalStatus").textContent=e.message; }
   });
   if($("addTheory"))$("addTheory").addEventListener("click",function(){
-    var title=($("theoryTitle").value||"").trim(); var body=($("theoryBody").value||"").trim();
+    var title=($("theoryTitle").value||"").trim(), body=($("theoryBody").value||"").trim();
     if(!title&&!body) return;
     var notes=[]; try{notes=JSON.parse(localStorage.getItem("lockin_notes")||"[]");}catch(e){}
     notes.unshift({title:title||"Note",body:body});
@@ -313,16 +252,24 @@ function init(){
   });
   try{
     var q=new URLSearchParams(location.search);
-    if(q.get("token")){
-      api("/api/auth/magic?token="+encodeURIComponent(q.get("token")),{method:"POST"}).then(function(res){
-        TOKEN=res.token; try{localStorage.setItem("lockin_token",TOKEN);}catch(e){}
-        return loadMe();
-      }).then(function(){ showApp(); tab("home"); history.replaceState({}, "", "/player"); }).catch(function(){ showJoin(); });
-      return;
-    }
     if(q.get("code")){ $("caseCode").value=q.get("code")||""; }
     if(q.get("name")){ $("joinName").value=q.get("name")||""; }
     if(q.get("pin")){ $("joinPin").value=q.get("pin")||""; }
+    if(q.get("token")){
+      var rawTok=q.get("token");
+      api("/api/auth/magic?token="+encodeURIComponent(rawTok),{method:"POST"}).then(function(res){
+        TOKEN=res.token; try{localStorage.setItem("lockin_token",TOKEN);}catch(e){}
+        return loadMe();
+      }).then(function(){
+        showApp(); tab("home");
+        try{ history.replaceState({}, "", "/player"); }catch(e){}
+      }).catch(function(err){
+        showJoin();
+        if($("joinErr")){ $("joinErr").hidden=false; $("joinErr").textContent=(err&&err.message)?err.message:"Invite link expired — enter PIN or ask the GM for a fresh link."; }
+        toast("Invite link failed. Use the form or ask for a new link.");
+      });
+      return;
+    }
   }catch(e){}
   bootFromStorage();
 }
