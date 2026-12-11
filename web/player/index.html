@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#101011">
+<meta name="theme-color" content="#f4efe6">
 <title>The Lock-In — Player</title>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=IBM+Plex+Mono:wght@400;500&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;1,8..60,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/player/styles.css?v=33">
+<link rel="stylesheet" href="/player/styles.css?v=34">
 </head>
 <body class="is-join">
 <div id="toast" class="toast" hidden></div>
@@ -33,7 +33,6 @@
       <h1 class="serif" id="homeDay">Today</h1>
       <p class="muted small" id="whoLabel"></p>
     </div>
-    <p class="eyebrow" id="homeDayBadge" hidden>DAY</p>
   </header>
   <main class="app-main">
     <div id="tab-home" class="tab-panel">
@@ -84,39 +83,71 @@
       <div class="ev-hero">
         <div class="row-between">
           <p class="eyebrow red">THE BOARD</p>
-          <span id="evidenceCountBadge" class="muted small"></span>
+          <span id="evidenceCountBadge" class="pill pill-neutral">0</span>
         </div>
         <h1 class="serif">Evidence</h1>
       </div>
-      <div id="evidenceFilters" class="filters"></div>
-      <div id="evidenceList" class="stack"></div>
+      <div id="evidenceFilters" class="filter-bar" role="group">
+        <button type="button" class="filter-pill active" data-ev-filter="all">All</button>
+        <button type="button" class="filter-pill" data-ev-filter="solid">Solid</button>
+        <button type="button" class="filter-pill" data-ev-filter="unclear">Unclear</button>
+      </div>
+      <div id="evidenceList" class="ev-grid"></div>
     </div>
     <div id="tab-more" class="tab-panel" hidden>
       <p class="eyebrow red">More</p>
       <h1 class="serif">Tools</h1>
-      <button type="button" class="more-card" data-go="abilities">Powers</button>
-      <button type="button" class="more-card" data-go="ask">Ask the Archivist</button>
-      <button type="button" class="more-card" data-go="moments">Votes & moments</button>
+      <button type="button" class="more-card" data-go="abilities"><span class="more-ico">⚡</span><span><b>Powers</b><small>Use your once-per-game ability</small></span></button>
+      <button type="button" class="more-card" data-go="ask"><span class="more-ico">?</span><span><b>Ask the Archivist</b><small>Office hours</small></span></button>
+      <button type="button" class="more-card" data-go="moments"><span class="more-ico">◉</span><span><b>Votes &amp; moments</b><small>Day 3–5 group actions</small></span></button>
       <button type="button" class="btn secondary" id="btnLogout">Log out</button>
     </div>
-    <div id="tab-abilities" class="tab-panel" hidden><div id="abilityList" class="stack"></div></div>
+    <div id="tab-abilities" class="tab-panel" hidden>
+      <p class="eyebrow red">POWERS</p>
+      <h1 class="serif">Your abilities</h1>
+      <div id="abilityList" class="stack"></div>
+      <div id="abilityRunner" class="card" hidden>
+        <h2 id="abilityTitle" class="card-title">Ability</h2>
+        <label>Extra detail<input id="abilityArg" placeholder="Optional"></label>
+        <div class="row" style="gap:.5rem;margin-top:.75rem;flex-wrap:wrap">
+          <button type="button" class="btn secondary" id="previewAbility">Preview</button>
+          <button type="button" class="btn" id="useAbility">Use now</button>
+        </div>
+        <pre id="abilityResult" class="mono" hidden></pre>
+      </div>
+    </div>
     <div id="tab-ask" class="tab-panel" hidden>
-      <textarea id="ohQuestion" rows="3" placeholder="Your question"></textarea>
-      <button type="button" class="btn" id="btnAsk">Send</button>
-      <p id="ohStatus" class="muted"></p>
+      <p class="eyebrow red">OFFICE HOURS</p>
+      <h1 class="serif">Ask the Archivist</h1>
+      <div class="card">
+        <label>Your question<textarea id="ohQuestion" rows="3" placeholder="What do you want to know?"></textarea></label>
+        <button type="button" class="btn" id="btnAsk">Send</button>
+        <p id="ohStatus" class="muted small"></p>
+      </div>
     </div>
     <div id="tab-moments" class="tab-panel" hidden>
-      <div class="card"><h3>Top suspects</h3>
-        <input id="suspectA" placeholder="Suspect A"><input id="suspectB" placeholder="Suspect B">
-        <button class="btn" id="btnSuspects">Save</button><p id="suspectStatus"></p>
+      <p class="eyebrow red">GROUP MOMENTS</p>
+      <h1 class="serif">Votes &amp; pressure</h1>
+      <div class="card">
+        <h3 class="card-title">Top suspects (Day 3)</h3>
+        <label>Suspect one<select id="suspectA"></select></label>
+        <label>Suspect two<select id="suspectB"></select></label>
+        <button id="btnSuspects" class="btn">Seal suspects</button>
+        <p id="suspectStatus" class="muted small"></p>
       </div>
-      <div class="card"><h3>Evidence challenge</h3>
-        <input id="challengeNo" type="number" placeholder="Evidence no">
-        <button class="btn" id="btnChallenge">Submit</button><p id="challengeStatus"></p>
+      <div class="card">
+        <h3 class="card-title">Evidence challenge (Day 4)</h3>
+        <label>Evidence number<input id="challengeNo" type="number" placeholder="e.g. 3"></label>
+        <button id="btnChallenge" class="btn">Submit challenge</button>
+        <p id="challengeStatus" class="muted small"></p>
       </div>
-      <div class="card"><h3>Final vote</h3>
-        <input id="finalVote" placeholder="Name">
-        <button class="btn" id="btnFinalVote">Seal ballot</button><p id="finalStatus"></p>
+      <div class="card">
+        <h3 class="card-title">Final vote (Day 5)</h3>
+        <label>Who is the Killer?<select id="finalVote"></select></label>
+        <label>Secrets exposed<select id="finalExposed" multiple size="5"></select></label>
+        <label>Lookout path<select id="finalLookoutPath"><option value="">Choose…</option><option value="private">PRIVATE</option><option value="shared">SHARED</option></select></label>
+        <button id="btnFinalVote" class="btn">Seal ballot</button>
+        <p id="finalStatus" class="muted small"></p>
       </div>
     </div>
   </main>
@@ -143,6 +174,6 @@
     <p class="sheet-foot muted small">Shared with the whole house</p>
   </div>
 </div>
-<script src="/player/app.js?v=33"></script>
+<script src="/player/app.js?v=34"></script>
 </body>
 </html>
