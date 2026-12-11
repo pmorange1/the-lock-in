@@ -66,38 +66,76 @@ async function loadHome(){
     var day=data.current_day||1; window.__lockinDay=day;
     var total=data.total_days||5;
     var remain=Math.max(0, total-day);
-    if($("homeDay")) $("homeDay").textContent = remain===0 ? "Final day" : (remain===1 ? "One day remains" : (remain+" days remain"));
+    if($("homeDay")){
+      if(remain===0) $("homeDay").textContent="Final day";
+      else if(remain===1) $("homeDay").textContent="One day remains";
+      else $("homeDay").textContent=remain+" days remain";
+    }
     if($("homeDayBadge")){ $("homeDayBadge").textContent="DAY "+day; $("homeDayBadge").hidden=false; }
     if($("homeSub")) $("homeSub").textContent=(data.case_name||"The house")+(data.date?" · "+data.date:"");
-    var moods={1:"The house is quiet. That will not last.",2:"Stories are starting to diverge.",3:"Someone is keeping score.",4:"The walls are thinner tonight.",5:"Last chance to decide who you trust."};
-    if($("homeMood")) $("homeMood").textContent=moods[day]||"The house is changing.";
-    var nextTitle="Talk to the other guests.", nextBody="Compare what people remember.", nextTab=null;
-    if(day===1){ nextTitle="Read your private story, then talk."; nextBody="Open My story alone. Then ask two people about Door 1."; nextTab="dossier"; }
-    else if(day===2){ nextTitle="Check the board, then compare notes face to face."; nextTab="evidence"; }
-    else if(day===3){ nextTitle="Name two people you distrust — then defend it out loud."; nextTab="moments"; }
-    else if(day===4){ nextTitle="Challenge one public fact."; nextTab="moments"; }
-    else if(day>=5){ nextTitle="Seal your final ballot."; nextTab="moments"; }
-    if($("nextMoveTitle")) $("nextMoveTitle").textContent=nextTitle;
-    if($("nextMoveBody")) $("nextMoveBody").textContent=nextBody;
+    var moods={
+      1:["The house is quiet. That will not last.","Everyone is still performing politeness.","The weekend has a pulse. You can feel it under the floorboards."],
+      2:["Stories are starting to diverge.","Someone smiled too long at breakfast.","The walls are learning names."],
+      3:["Someone is keeping score.","Trust is becoming a limited resource.","A careful person would start choosing sides."],
+      4:["The walls are thinner tonight.","Late evidence always arrives with an agenda.","People get louder when they are cornered."],
+      5:["Last chance to decide who you trust.","Whatever you still believe — say it out loud.","The house is waiting for a name."]
+    };
+    var pool=moods[day]||moods[1];
+    if($("homeMood")) $("homeMood").textContent=pool[Math.floor(Math.random()*pool.length)];
+    var social={
+      1:{title:"Find out who was near Door 1.",body:"Ask two people where they were after midnight. Do not use the app as a substitute for the conversation.",tab:"dossier",cta:"Read your story first"},
+      2:{title:"Compare one public fact face to face.",body:"Pick a single piece of evidence and walk it around the room. Watch who gets careful.",tab:"evidence",cta:"Open the board"},
+      3:{title:"Name two people you distrust — then defend it out loud.",body:"The seal under Votes is secondary. The argument is the game.",tab:"moments",cta:"When you are ready"},
+      4:{title:"Challenge one story before the board hardens.",body:"Which account of Door 1 feels rehearsed? Push once, then listen.",tab:"moments",cta:"Open votes"},
+      5:{title:"Say the name you believe.",body:"Seal a ballot when you are ready. Until then — one more hard conversation.",tab:"moments",cta:"Open the ballot"}
+    };
+    var sp=social[day]||social[1];
+    if((data.private_count||0)>0 && day<=2){
+      sp={title:"You are holding private knowledge.",body:"Read it alone. Then decide who is safe to test with a fraction of it.",tab:"home",cta:null};
+    }
+    if($("nextMoveTitle")) $("nextMoveTitle").textContent=sp.title;
+    if($("nextMoveBody")) $("nextMoveBody").textContent=sp.body;
     var nbtn=$("nextMoveBtn");
     if(nbtn){
-      if(nextTab&&nextTab!=="home"){ nbtn.hidden=false; nbtn.textContent=nextTab==="dossier"?"Open My story":(nextTab==="evidence"?"Open Evidence":"Open Votes"); nbtn.onclick=function(){ tab(nextTab); }; }
-      else nbtn.hidden=true;
+      if(sp.tab && sp.tab!=="home" && sp.cta){
+        nbtn.hidden=false; nbtn.textContent=sp.cta;
+        nbtn.onclick=function(){ tab(sp.tab); };
+      } else nbtn.hidden=true;
+    }
+    var whispers={
+      1:["Do not announce your role.","Ask where people slept.","Notice who changes the subject."],
+      2:["Trade one observation, not your whole theory.","If someone is too helpful, ask why.","Evidence is not the same as truth."],
+      3:["Alliances form whether you admit it or not.","Silence is also a vote.","Who is steering the group chat?"],
+      4:["Planted facts love confident speakers.","Ask for the second version of every story.","Fatigue makes people honest — and sloppy."],
+      5:["Certainty is a performance.","You can revise until the Archivist closes the door.","Leave one truth unsaid if you must — but not the ballot."]
+    };
+    var w=whispers[day]||whispers[1];
+    if($("homeWhisper")){
+      $("homeWhisper").hidden=false;
+      $("homeWhisper").textContent=w[Math.floor(Math.random()*w.length)];
     }
     var priv=data.private_items||[], pub=data.public_items||[];
     if($("statPrivate")) $("statPrivate").textContent=String(data.private_count!=null?data.private_count:priv.length);
     if($("statEvidence")) $("statEvidence").textContent=String(pub.length);
     var ph=$("homePrivate");
     if(ph){
-      ph.innerHTML=priv.length?priv.slice(0,6).map(function(item){
-        return '<article class="card private-drop"><div class="row-between"><span class="pill pill-accent">PRIVATE</span><span class="muted small">'+esc(item.time||"")+'</span></div><h3 class="card-title">'+esc(item.title||"For you")+'</h3><p class="muted">'+esc(item.preview||"")+'</p></article>';
-      }).join(""):'<div class="card muted">Nothing private yet.</div>';
+      if(!priv.length){
+        ph.innerHTML='<div class="empty-ritual"><p class="eyebrow red">Nothing in your pocket yet</p><p class="serif empty-title">The Archivist has not singled you out.</p><p class="muted">When private material arrives, it lands here — not on the group board. Until then, talk to the room.</p></div>';
+      } else {
+        ph.innerHTML=priv.slice(0,6).map(function(item){
+          return '<article class="card private-drop"><div class="row-between"><span class="pill pill-accent">PRIVATE</span><span class="muted small">'+esc(item.time||"")+'</span></div><h3 class="card-title">'+esc(item.title||"For you")+'</h3><p class="muted">'+esc(item.preview||"")+'</p></article>';
+        }).join("");
+      }
     }
     var fh=$("homeFeed");
     if(fh){
-      fh.innerHTML=pub.length?pub.slice(0,8).map(function(item){
-        return '<article class="card"><div class="row-between"><span class="pill pill-neutral">HOUSE</span><span class="muted small">'+esc(item.time||"")+'</span></div><h3 class="card-title">'+esc(item.title||"Update")+'</h3><p class="muted">'+esc(item.preview||"")+'</p></article>';
-      }).join(""):'<div class="card muted">No public updates posted yet today.</div>';
+      if(!pub.length){
+        fh.innerHTML='<div class="empty-ritual"><p class="eyebrow">The house has not spoken</p><p class="serif empty-title">'+(day<=1?"Daylight is still clean.":"No new public drop today.")+'</p><p class="muted">'+(day<=1?"Public evidence usually begins once the first cracks show. Use the quiet.":"Check again after the Archivist posts — or go press someone in person.")+'</p></div>';
+      } else {
+        fh.innerHTML=pub.slice(0,8).map(function(item){
+          return '<article class="card"><div class="row-between"><span class="pill pill-neutral">HOUSE</span><span class="muted small">'+esc(item.time||"")+'</span></div><h3 class="card-title">'+esc(item.title||"Update")+'</h3><p class="muted">'+esc(item.preview||"")+'</p></article>';
+        }).join("");
+      }
     }
   }catch(e){ toast(e.message||"Could not load today"); }
 }
