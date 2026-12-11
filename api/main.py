@@ -58,12 +58,12 @@ def require_scenario() -> dict:
 
 
 def try_build_web_data():
-    try:
-        sys.path.insert(0, str(ROOT / "scripts"))
-        from build_web_data import main as build
-        build()
-    except Exception:
-        pass
+    scripts_dir = str(ROOT / "scripts")
+    if scripts_dir not in sys.path:
+        sys.path.insert(0, scripts_dir)
+
+    from build_web_data import build
+    return build()
 
 
 class StartGameRequest(BaseModel):
