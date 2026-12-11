@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14110e">
+<title>The Lock-In — Player</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/player/styles.css?v=29">
+</head>
+<body class="player-body">
+<section id="joinScreen" class="join-screen">
+  <div class="join-card">
+    <p class="eyebrow red">Player file</p>
+    <h1 class="serif">The Lock-In</h1>
+    <p class="muted">Open your invite link, or enter case code, name and PIN.</p>
+    <p id="joinErr" class="error" hidden></p>
+    <p id="joinStatus" class="muted small"></p>
+    <label>Case code <input id="caseCode" autocomplete="off"></label>
+    <label>Your name <input id="joinName" autocomplete="name"></label>
+    <label>PIN <input id="joinPin" inputmode="numeric" autocomplete="one-time-code"></label>
+    <button type="button" class="btn" id="btnJoin">Enter the house</button>
+  </div>
+</section>
+
+<section id="appScreen" hidden>
+  <header class="player-header">
+    <div>
+      <p class="eyebrow" id="homeDayBadge" hidden>DAY</p>
+      <h1 class="serif" id="homeDay">Today</h1>
+      <p class="muted small" id="homeSub"></p>
+    </div>
+  </header>
+  <main class="player-main">
+    <div id="tab-home" class="tab-panel">
+      <div id="homePulse" class="home-pulse" hidden></div>
+      <p id="homeMood" class="serif home-mood"></p>
+      <p id="homeWhisper" class="whisper" hidden></p>
+      <div class="next-move card">
+        <p class="eyebrow red">Next social move</p>
+        <h3 id="nextMoveTitle" class="card-title"></h3>
+        <p id="nextMoveBody" class="muted"></p>
+        <button type="button" class="btn secondary" id="nextMoveBtn" hidden>Open</button>
+      </div>
+      <div class="section-heading"><h2>For you</h2><span id="statPrivate" class="count">0</span></div>
+      <div id="homePrivate"></div>
+      <div class="section-heading"><h2>The house</h2><span id="statEvidence" class="count">0</span></div>
+      <div id="homeFeed"></div>
+    </div>
+    <div id="tab-dossier" class="tab-panel" hidden>
+      <p class="eyebrow red">My story</p>
+      <h1 class="serif" id="dossierTitle">Your role</h1>
+      <p id="dossierRole" class="muted"></p>
+      <span id="dossierCategoryBadge" class="pill" hidden></span>
+      <div id="dossierStructured"></div>
+    </div>
+    <div id="tab-evidence" class="tab-panel" hidden>
+      <p class="eyebrow red">Evidence board</p>
+      <h1 class="serif">Evidence</h1>
+      <span id="evidenceCountBadge" class="muted small"></span>
+      <div id="evidenceFilters" class="filters"></div>
+      <div id="evidenceList"></div>
+    </div>
+    <div id="tab-more" class="tab-panel" hidden>
+      <p class="eyebrow red">More</p>
+      <h1 class="serif">Tools</h1>
+      <button type="button" class="more-card" data-go="abilities">Powers</button>
+      <button type="button" class="more-card" data-go="ask">Ask the Archivist</button>
+      <button type="button" class="more-card" data-go="moments">Votes &amp; moments</button>
+      <button type="button" class="btn secondary" id="btnLogout">Log out</button>
+    </div>
+    <div id="tab-abilities" class="tab-panel" hidden><div id="abilityList"></div></div>
+    <div id="tab-ask" class="tab-panel" hidden>
+      <textarea id="ohQuestion" rows="3" placeholder="Your question"></textarea>
+      <button type="button" class="btn" id="btnAsk">Send</button>
+      <p id="ohStatus" class="muted"></p>
+    </div>
+    <div id="tab-moments" class="tab-panel" hidden>
+      <div class="panel"><h3>Top suspects</h3>
+        <input id="suspectA" placeholder="Suspect A"><input id="suspectB" placeholder="Suspect B">
+        <button class="btn" id="btnSuspects">Save</button><p id="suspectStatus"></p>
+      </div>
+      <div class="panel"><h3>Evidence challenge</h3>
+        <input id="challengeNo" type="number" placeholder="Evidence no">
+        <button class="btn" id="btnChallenge">Submit</button><p id="challengeStatus"></p>
+      </div>
+      <div class="panel"><h3>Final vote</h3>
+        <input id="finalVote" placeholder="Name">
+        <button class="btn" id="btnFinalVote">Seal ballot</button><p id="finalStatus"></p>
+      </div>
+    </div>
+  </main>
+  <nav id="playerTabs" class="player-tabs">
+    <button type="button" class="tab active" data-tab="home">Today</button>
+    <button type="button" class="tab" data-tab="dossier">My story</button>
+    <button type="button" class="tab" data-tab="evidence">Evidence</button>
+    <button type="button" class="tab" data-tab="more">More</button>
+  </nav>
+</section>
+
+<div id="evidenceModal" class="sheet-modal" hidden aria-hidden="true">
+  <div class="sheet-backdrop" data-close-sheet></div>
+  <div class="sheet-panel" role="dialog" aria-modal="true">
+    <button type="button" class="sheet-close" data-close-sheet aria-label="Close">×</button>
+    <div class="sheet-prop" id="sheetProp"></div>
+    <div class="sheet-meta">
+      <span class="ev-no" id="sheetNo"></span>
+      <span class="ev-rel" id="sheetRel"></span>
+      <span class="sheet-day muted small" id="sheetDay"></span>
+    </div>
+    <h2 class="serif sheet-title" id="sheetTitle"></h2>
+    <div class="sheet-body" id="sheetBody"></div>
+    <p class="sheet-foot muted small">Shared with the whole house</p>
+  </div>
+</div>
+<script src="/player/app.js?v=29"></script>
+</body>
+</html>
