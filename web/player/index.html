@@ -171,6 +171,64 @@
         <div id="investigationSuspects" class="stack"></div>
       </section>
 
+      
+<section class="investigation-section deduction-worksheet-section">
+  <div class="deduction-heading">
+    <div>
+      <p class="eyebrow red">PUT THE PIECES TOGETHER</p>
+      <h2 class="section">Build your deduction</h2>
+    </div>
+    <span class="map-live-label">PRIVATE</span>
+  </div>
+
+  <p class="muted small">
+    Make a case, not just a guess. Choose a suspect, explain the motive
+    and method, then attach the evidence that led you there.
+  </p>
+
+  <div class="card deduction-worksheet">
+    <label style="margin-top:0">Who do you think is responsible?
+      <select id="deductionSuspect">
+        <option value="">Choose a suspect…</option>
+      </select>
+    </label>
+
+    <label>What was their motive?
+      <textarea id="deductionMotive" rows="2" maxlength="1200"
+        placeholder="What did they stand to gain, hide or prevent?"></textarea>
+    </label>
+
+    <label>How do you think it happened?
+      <textarea id="deductionMethod" rows="2" maxlength="1200"
+        placeholder="Explain the likely method and opportunity."></textarea>
+    </label>
+
+    <label>How confident are you?
+      <select id="deductionConfidence">
+        <option value="low">Low — a possible explanation</option>
+        <option value="medium" selected>Medium — the pieces are starting to fit</option>
+        <option value="high">High — strong evidence supports this</option>
+      </select>
+    </label>
+
+    <label>Which evidence supports your deduction?
+      <select id="deductionEvidence" multiple size="5"></select>
+    </label>
+
+    <p class="muted tiny">
+      Select every relevant item. Tap an item again to deselect it.
+    </p>
+
+    <button id="saveDeduction" class="btn">
+      Save deduction to my case file
+    </button>
+    <p id="deductionStatus" class="muted small" aria-live="polite">
+      Your saved deductions are private to you.
+    </p>
+  </div>
+</section>
+
+
       <section class="investigation-section">
         <h2 class="section">Theories</h2>
         <p class="muted small">Write down who, how and why while it's fresh.</p>
