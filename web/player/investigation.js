@@ -7,6 +7,7 @@
   var evidence = [];
   var players = [];
   var loaded = false;
+  var mapSelection = "";
 
   function $(id) {
     return document.getElementById(id);
@@ -190,13 +191,139 @@
     }).join("") || '<div class="card muted">No theories saved yet. Record your first line of thinking above.</div>';
   }
 
-  function renderAll() {
-    renderSummary();
-    renderLinks();
-    renderContradictions();
-    renderSuspects();
-    renderTheories();
+  function renderEvidenceMap() {
+  var target = $("investigationMap");
+  var detail = $("investigationMapDetail");
+  if (!target || !detail) return;
+
+  if (!evidence.length) {
+    target.innerHTML =
+      '<div class="card muted">No released evidence is available yet.</div>';
+    detail.innerHTML =
+      '<p class="muted small">The map will grow as evidence is released.</p>';
+    return;
   }
+
+  var positions = {};
+  var width = 1000;
+  var rowGap = 150;
+  var firstY = 65;
+  var rows = Math.ceil(evidence.length / 2);
+  var height = Math.max(160, rows * rowGap + 30);
+
+  evidence.forEach(function (item, index) {
+    var key = evidenceKey(item);
+
+    positions[key] = {
+      x: index % 2 === 0 ? 250 : 750,
+      y: firstY + Math.floor(index / 2) * rowGap
+    };
+  });
+
+  if (!positions[mapSelection]) {
+    mapSelection = evidenceKey(evidence[0]);
+  }
+
+  var lines = [];
+
+  data.links.forEach(function (link) {
+    var a = positions[link.a];
+    var b = positions[link.b];
+    if (!a || !b) return;
+
+    lines.push(
+      '<line class="map-edge" x1="' + a.x + '" y1="' + a.y +
+      '" x2="' + b.x + '" y2="' + b.y + '"></line>'
+    );
+  });
+
+  data.contradictions.forEach(function (link) {
+    var a = positions[link.a];
+    var b = positions[link.b];
+    if (!a || !b) return;
+
+    lines.push(
+      '<line class="map-edge map-edge-conflict" x1="' + a.x +
+      '" y1="' + a.y + '" x2="' + b.x + '" y2="' + b.y +
+      '"></line>'
+    );
+  });
+
+  var nodes = evidence.map(function (item, index) {
+    var key = evidenceKey(item);
+    var position = positions[key];
+    var selected = key === mapSelection;
+
+    return '<button type="button" class="map-node' +
+      (selected ? ' selected' : '') +
+      '" data-map-evidence="' + esc(key) + '"' +
+      ' style="left:' + (position.x / width * 100) +
+      '%;top:' + (position.y - 48) + 'px">' +
+      '<span class="map-node-number">E' + esc(item.no) +
+      ' · DAY ' + esc(item.day) + '</span>' +
+      '<strong>' + esc(item.title || "Untitled evidence") + '</strong>' +
+      '<span class="map-node-hint">Tap to inspect</span>' +
+      '</button>';
+  }).join("");
+
+  target.innerHTML =
+    '<div class="map-canvas" style="height:' + height + 'px">' +
+      '<svg class="map-lines" viewBox="0 0 ' + width + ' ' +
+      height + '" preserveAspectRatio="none" aria-hidden="true">' +
+        lines.join("") +
+      '</svg>' +
+      nodes +
+    '</div>';
+
+  var selectedItem = evidence.find(function (item) {
+    return evidenceKey(item) === mapSelection;
+  });
+
+  if (selectedItem) {
+    var related = [];
+
+    data.links.concat(data.contradictions).forEach(function (link) {
+      if (link.a === mapSelection || link.b === mapSelection) {
+        var other = link.a === mapSelection ? link.b : link.a;
+        var conflict = data.contradictions.indexOf(link) !== -1;
+
+        related.push(
+          '<div class="map-detail-relation' +
+          (conflict ? ' conflict' : '') + '">' +
+          '<span>' + (conflict ? 'CONTRADICTION' : 'CONNECTED TO') +
+          '</span><strong>' + esc(evidenceLabel(other)) +
+          '</strong><p>' + esc(link.reason) + '</p></div>'
+        );
+      }
+    });
+
+    detail.innerHTML =
+      '<div class="map-detail-card">' +
+        '<p class="eyebrow red">SELECTED EVIDENCE · E' +
+        esc(selectedItem.no) + '</p>' +
+        '<h3>' + esc(selectedItem.title) + '</h3>' +
+        '<p class="map-detail-meta">Day ' + esc(selectedItem.day) +
+        (selectedItem.reliability
+          ? ' · ' + esc(selectedItem.reliability)
+          : '') + '</p>' +
+        '<p class="map-detail-text">' +
+        esc(selectedItem.text || "No further description available.") +
+        '</p>' +
+        (related.length
+          ? '<div class="map-detail-relations">' +
+            related.join("") + '</div>'
+          : '<p class="muted small">No recorded connections or contradictions for this item yet.</p>') +
+      '</div>';
+  }
+}
+  function renderAll() {
+  renderSummary();
+  renderEvidenceMap();
+  renderLinks();
+  renderContradictions();
+  renderSuspects();
+  renderTheories();
+}
 
   async function saveAll() {
     await api("/api/me/investigation", {
@@ -323,9 +450,14 @@
 
     document.addEventListener("click", async function (event) {
       var button = event.target.closest(
-        "[data-remove-link],[data-remove-contradiction],[data-remove-theory],[data-save-suspect]"
-      );
+  "[data-map-evidence],[data-remove-link],[data-remove-contradiction],[data-remove-theory],[data-save-suspect]"
+);
       if (!button) return;
+      if (button.hasAttribute("data-map-evidence")) {
+  mapSelection = button.getAttribute("data-map-evidence");
+  renderEvidenceMap();
+  return;
+}
 
       try {
         if (button.hasAttribute("data-remove-link")) {
