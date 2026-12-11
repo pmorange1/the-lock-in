@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1a1815">
+<title>The Lock-In — Archivist Companion</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css?v=16">
+</head>
+<body>
+<aside id="drawer" class="drawer">
+  <div class="brand"><span>🔒</span><div><b>THE LOCK-IN</b><small>Archivist Companion</small></div></div>
+  <p class="nav-label">Run the weekend</p>
+  <nav class="nav-group">
+    <button class="nav-item active" data-view="today">Today</button>
+    <button class="nav-item" data-view="journey">Schedule</button>
+    <button class="nav-item" data-view="players">Players</button>
+    <button class="nav-item" data-view="setup">Setup</button>
+    <button class="nav-item" data-view="files">Case files</button>
+  </nav>
+  <div id="sideMeta" class="drawer-foot">Five days. Everyone has a secret.</div>
+</aside>
+
+<main class="main-wrap">
+<header class="topbar">
+  <div class="topbrand"><b>THE LOCK-IN</b><small>Archivist Companion</small></div>
+  <span class="gm-badge">GM ONLY</span>
+</header>
+
+<div class="content">
+  <div id="notice" class="notice" role="status" hidden></div>
+
+  <section id="view-today" class="view">
+    <div class="mobile-command">
+      <div class="command-kicker"><span class="pulse-dot"></span> ARCHIVIST DESK <span class="command-lock">PRIVATE</span></div>
+      <div class="command-title-row">
+        <div>
+          <p class="eyebrow red">The investigation is live</p>
+          <h1 id="dayTitle" class="serif">Today</h1>
+          <p id="caseSub" class="muted"></p>
+        </div>
+        <div id="dateLabel" class="command-date muted"></div>
+      </div>
+      <div class="command-case">
+        <span class="case-mark">CASE</span>
+        <div>
+          <b id="bannerTitle" class="serif">No active case</b>
+          <small id="bannerMeta"></small>
+        </div>
+        <span class="stamp">GM ONLY</span>
+      </div>
+      <div class="command-stats">
+        <div class="command-stat"><span>DUE NOW</span><b id="dashDue">—</b><small>Messages</small></div>
+        <div class="command-stat"><span>POSTED</span><b id="dashPosted">—</b><small>Released</small></div>
+        <div class="command-stat"><span>PLAYERS</span><b id="dashPlayers">—</b><small>In the house</small></div>
+      </div>
+      <details class="command-more">
+        <summary>Case status &amp; activity</summary>
+        <div class="command-section-head"><span>FIELD ACTIVITY</span>
+          <button id="refreshDashboard" class="text-action" type="button">Refresh ↻</button>
+        </div>
+        <div id="dashboardActivity" class="activity-feed"><p class="empty">No player activity yet.</p></div>
+      </details>
+    </div>
+
+    <div class="run-strip">
+      <div>
+        <p class="eyebrow red">Run mode</p>
+        <h2 class="serif run-heading">Post what the house should know</h2>
+        <p class="muted small">Players only see items after you press <b>Post to app</b>.</p>
+      </div>
+      <button type="button" class="btn" id="btnPostAllDue">Post all due today</button>
+    </div>
+
+    <div id="dayPills" class="day-pills"></div>
+
+    <div class="run-layout">
+      <div class="run-primary">
+        <div class="section-heading">
+          <h2>Due now <span id="dueCount" class="count">0</span></h2>
+          <span class="eyebrow red">Primary action</span>
+        </div>
+        <div id="dueList"></div>
+        <details class="sent-panel" id="sentPanel">
+          <summary id="sentSummary">Already posted (0)</summary>
+          <div id="sentList"></div>
+        </details>
+      </div>
+      <aside class="run-side">
+        <div class="section-heading"><h2>Up next</h2></div>
+        <div id="upNextList"></div>
+        <div class="note">
+          <p class="eyebrow">Delivery</p>
+          <p class="serif" style="margin:.2rem 0">Group → every player's Today. Private → that player's sealed feed only.</p>
+          <small id="motiveLine"></small>
+        </div>
+        <details class="run-tools">
+          <summary>Quick links</summary>
+          <div class="quick-actions compact">
+            <button class="quick-action" data-jump="setup"><span>⚙</span><b>Setup &amp; links</b></button>
+            <button class="quick-action" data-jump="players"><span>♟</span><b>Players</b></button>
+            <button class="quick-action" data-jump="journey"><span>◷</span><b>Full schedule</b></button>
+            <button class="quick-action" data-jump="files"><span>▤</span><b>Case files</b></button>
+          </div>
+        </details>
+      </aside>
+    </div>
+  </section>
+
+  <section id="view-journey" class="view" hidden>
+    <p class="eyebrow red">Full timeline</p>
+    <h1 class="serif">Schedule</h1>
+    <p class="lead">Post group items to everyone's Today feed. Post private items to that player's For you feed.</p>
+    <div id="journeyList"></div>
+  </section>
+
+  <section id="view-players" class="view" hidden>
+    <p class="eyebrow red">People in the house</p>
+    <h1 class="serif">Players</h1>
+    <div id="playersBody" class="panel"><p class="muted">Open Setup for roster and magic links.</p></div>
+  </section>
+
+  <section id="view-setup" class="view" hidden>
+    <p class="eyebrow red">Before and during the weekend</p>
+    <h1 class="serif">Setup</h1>
+    <div class="panel">
+      <h3>New case</h3>
+      <label>Case <select id="caseSelect"></select></label>
+      <label>Archivist agenda <select id="agendaSelect"><option value="">Default</option></select></label>
+      <label>Start date <input id="startDate" type="date"></label>
+      <button class="btn" id="btnNewGame">Start case</button>
+      <p id="ncStatus" class="muted small"></p>
+    </div>
+    <div class="panel">
+      <h3>Magic links</h3>
+      <p>Case code: <b id="blastCaseCode">—</b></p>
+      <button class="btn secondary" id="refreshInvites">Refresh links</button>
+      <div id="blastInviteList"></div>
+    </div>
+    <div class="panel">
+      <h3>Roster</h3>
+      <label>Archivist name <input id="rosterArchivist"></label>
+      <button class="btn secondary" id="rosterSaveArch">Save archivist</button>
+      <div class="row"><input id="rosterNewName" placeholder="Player name"><button class="btn" id="rosterAddBtn">Add</button></div>
+      <div id="rosterList"></div>
+    </div>
+  </section>
+
+  <section id="view-files" class="view" hidden>
+    <p class="eyebrow red">Reference</p>
+    <h1 class="serif">Case files</h1>
+    <button class="btn secondary" id="openMasterBtn">Open master file</button>
+    <pre id="masterInline" hidden class="panel"></pre>
+    <button class="btn" id="buildReveal">Build Day 5 reveal</button>
+    <pre id="revealBody" hidden class="panel"></pre>
+  </section>
+</div>
+</main>
+
+<nav class="bottom-nav" aria-label="Main">
+  <button type="button" data-view="today" class="active"><span class="ico">●</span>Today</button>
+  <button type="button" data-view="journey"><span class="ico">≡</span>Schedule</button>
+  <button type="button" data-view="players"><span class="ico">♟</span>Players</button>
+  <button type="button" data-view="setup"><span class="ico">⚙</span>Setup</button>
+  <button type="button" data-view="files"><span class="ico">▤</span>Files</button>
+</nav>
+
+<div id="masterModal" class="modal" hidden><div class="modal-card"><h3>Master file</h3><pre id="masterBody"></pre><button data-close class="btn secondary">Close</button></div></div>
+<div id="msgModal" class="modal" hidden><div class="modal-card"><h3 id="msgModalTitle">Message</h3><pre id="msgModalBody"></pre><button id="copyMsg" class="btn secondary">Copy</button><button data-close class="btn">Close</button></div></div>
+
+<script src="/app.js?v=17" defer></script>
+<script src="/gm_vote_locks.js" defer></script>
+</body>
+</html>
