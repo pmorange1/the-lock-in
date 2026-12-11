@@ -41,6 +41,19 @@ class FinalVoteRequest(BaseModel):
     lookout_path: Optional[str] = None
 
 
+def _evidence_kind(title: str, text: str) -> str:
+    blob = f"{title} {text}".lower()
+    if any(k in blob for k in ("camera", "cctv", "photo", "image", "footage", "offline", "video")):
+        return "photo"
+    if any(k in blob for k in ("door", "tap", "beep", "access", "wifi", "log", "reboot", "pin", "keypad", "entry")):
+        return "log"
+    if any(k in blob for k in ("glove", "coaster", "bottle", "keycard", "found", "plant", "nitrile", "dropper")):
+        return "object"
+    if any(k in blob for k in ("said", "claim", "statement", "rumour", "testimony", "told")):
+        return "note"
+    return "print"
+
+
 def register_player_routes(app, load_json, require_scenario):
     def require_player(authorization: Optional[str] = None) -> dict:
         if not authorization:
@@ -217,12 +230,15 @@ def register_player_routes(app, load_json, require_scenario):
             if eday > day:
                 continue
             rel = (e.get("reliability") or "").lower().strip()
+            title = sk(e.get("title") or "", s)
+            text = sk(e.get("text", ""), s)
             out.append({
                 "no": e.get("no"),
                 "day": eday,
-                "title": sk(e.get("title") or "", s),
+                "title": title,
                 "reliability": safe_rel.get(rel),
-                "text": sk(e.get("text", ""), s),
+                "text": text,
+                "display_kind": _evidence_kind(title, text),
             })
         out.sort(key=lambda x: (x.get("day") or 0, x.get("no") or 0))
         return out
