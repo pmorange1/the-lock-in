@@ -73,6 +73,14 @@ def register_player_routes(app, load_json, require_scenario):
         except ValueError as e:
             raise HTTPException(400, str(e))
 
+    @app.post("/api/auth/invite")
+    def auth_invite(invite: str = Query(..., alias="i")):
+        try:
+            from player_access import redeem_invite
+            return redeem_invite(invite)
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+
     @app.post("/api/auth/magic")
     def auth_magic(token: str = Query(...)):
         try:
@@ -363,7 +371,7 @@ def register_player_routes(app, load_json, require_scenario):
             role, rows = status_for(s, p["name"])
             return {
                 "player": p["name"],
-                "role": role,
+            "role": role,
                 "abilities": [
                     {"key": ab["key"], "name": ab["name"], "limit": ab["limit"], "used": used, "blurb": sk(ab["blurb"], s)}
                     for ab, used in rows
