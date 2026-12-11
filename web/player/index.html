@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0c0b0a">
 <title>The Lock-In — Player</title>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=IBM+Plex+Mono:wght@500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/player/styles.css?v=16">
+<link rel="stylesheet" href="/player/styles.css?v=17">
 </head>
 <body>
 <div id="toast" class="toast" hidden></div>
@@ -14,7 +14,7 @@
   <div class="join-card">
     <div class="join-badge">SEALED CASE FILE</div>
     <h1 class="serif">The Lock-In</h1>
-    <p class="muted">This is your private case file for the weekend. Use the invite link from your GM, or enter the details below.</p>
+    <p class="muted">Your private companion for the weekend. Use the invite from your GM, or enter the details below.</p>
     <div class="card join-form">
       <label>Case code<input id="caseCode" autocomplete="off" autocapitalize="characters" placeholder="e.g. FERN-7K2"></label>
       <label>Your name (exactly as listed)<input id="joinName" autocomplete="name" placeholder="e.g. Sam Alexander"></label>
@@ -34,55 +34,82 @@
     </div>
     <button id="btnLogout" class="btn ghost">Log out</button>
   </header>
-  <nav class="tabs" id="playerTabs" aria-label="Player navigation">
+  <nav class="tabs tabs-four" id="playerTabs" aria-label="Player navigation">
     <button data-tab="home" class="tab active" aria-selected="true">Today</button>
-    <button data-tab="dossier" class="tab" aria-selected="false">My file</button>
+    <button data-tab="dossier" class="tab" aria-selected="false">My story</button>
     <button data-tab="evidence" class="tab" aria-selected="false">Evidence</button>
-    <button data-tab="investigation" class="tab" aria-selected="false" aria-label="Investigation"><span class="tab-long">Investigation</span><span class="tab-short">Theories</span></button>
-    <button data-tab="ask" class="tab" aria-selected="false">Ask</button>
-    <button data-tab="abilities" class="tab" aria-selected="false">Powers</button>
-    <button data-tab="moments" class="tab" aria-selected="false">Votes</button>
+    <button data-tab="more" class="tab" aria-selected="false">More</button>
   </nav>
-</div>
-  <main class="main">
+  </div>
+  <main class="app-main">
     <div id="tab-home" class="tab-panel">
-      <div class="panel-head">
-        <div class="row-between">
-          <p class="eyebrow red">TODAY'S BRIEFING</p>
-          <span id="homeDayBadge" class="pill pill-neutral">DAY —</span>
+      <div class="companion-hero">
+        <div class="companion-kicker">
+          <span class="live-dot"></span>
+          THE LOCK-IN · PRIVATE
         </div>
+        <p class="eyebrow red" id="homeMood">The house is changing.</p>
         <h1 class="serif" id="homeDay">Day —</h1>
         <p class="muted" id="homeSub"></p>
+        <span id="homeDayBadge" class="pill pill-neutral" hidden>DAY —</span>
       </div>
-      <div id="homeDayTrack" class="day-track" aria-hidden="true"></div>
+
+      <div class="next-move card" id="homeNextMove">
+        <p class="eyebrow">Your next move</p>
+        <h2 class="serif" id="nextMoveTitle">Talk to the other guests.</h2>
+        <p class="muted" id="nextMoveBody">Compare what people remember. The app is a torch — not the conversation.</p>
+        <button type="button" class="btn" id="nextMoveBtn" hidden>Open</button>
+      </div>
+
+      <div class="stat-row" id="homeStats">
+        <button type="button" class="stat-chip" data-go="home">
+          <b id="statPrivate">0</b>
+          <span>Private</span>
+        </button>
+        <button type="button" class="stat-chip" data-go="evidence">
+          <b id="statEvidence">0</b>
+          <span>Evidence</span>
+        </button>
+        <button type="button" class="stat-chip" data-go="more">
+          <b id="statActions">···</b>
+          <span>Tools</span>
+        </button>
+      </div>
+
       <div id="homeGuide" class="callout" hidden></div>
-      <h2 class="section">What to do</h2>
-      <div id="homeActions" class="stack"></div>
-      <h2 class="section">For you <span id="privateCountBadge" class="pill pill-accent" hidden>0</span></h2>
-      <p class="muted small" style="margin-top:-.35rem">Private drops only you can see. Not on the group board.</p>
+
+      <h2 class="section" id="privateAnchor">For you only</h2>
+      <p class="muted small section-hint">Private drops. Not on the group board.</p>
       <div id="homePrivate" class="stack"></div>
-      <h2 class="section">Public updates today</h2>
+
+      <h2 class="section">Latest from the house</h2>
+      <p class="muted small section-hint">What everyone can see today.</p>
       <div id="homeFeed" class="stack"></div>
+
+      <div id="homeActions" class="stack" hidden></div>
+      <div id="homeDayTrack" class="day-track" hidden aria-hidden="true"></div>
     </div>
+
     <div id="tab-dossier" class="tab-panel" hidden>
       <div class="panel-head">
         <div class="row-between">
-          <p class="eyebrow red">EYES ONLY · PRIVATE FILE</p>
+          <p class="eyebrow red">YOUR STORY · PRIVATE</p>
           <span id="dossierCategoryBadge" class="pill" hidden></span>
         </div>
-        <h1 class="serif" id="dossierTitle">Your dossier</h1>
+        <h1 class="serif" id="dossierTitle">My story</h1>
         <p class="muted" id="dossierRole"></p>
       </div>
-      <div id="dossierStructured" class="stack"><div class="card muted">Loading file…</div></div>
+      <div id="dossierStructured" class="stack"><div class="card muted">Loading…</div></div>
     </div>
+
     <div id="tab-evidence" class="tab-panel" hidden>
       <div class="panel-head">
         <div class="row-between">
           <p class="eyebrow red">SHARED RECORD</p>
           <span id="evidenceCountBadge" class="pill pill-neutral">0 ITEMS</span>
         </div>
-        <h1 class="serif">Evidence board</h1>
-        <p class="muted">Released evidence appears here. Your assessments and theory notes are private to your account.</p>
+        <h1 class="serif">Evidence</h1>
+        <p class="muted">Facts the house has seen. Tap a card to open it.</p>
       </div>
       <div id="evidenceFilters" class="filter-bar" role="group">
         <button type="button" class="filter-pill active" data-ev-filter="all">All</button>
@@ -91,216 +118,102 @@
       </div>
       <div id="evidenceList" class="stack"></div>
     </div>
+
+    <div id="tab-more" class="tab-panel" hidden>
+      <div class="panel-head">
+        <p class="eyebrow red">TOOLS</p>
+        <h1 class="serif">More</h1>
+        <p class="muted">Powers, questions, votes, and a private notebook. Use these when you need them — the game still lives in conversation.</p>
+      </div>
+      <div class="more-menu stack">
+        <button type="button" class="more-card" data-go="abilities">
+          <span class="more-ico">✦</span>
+          <span><b>Powers</b><small>Role abilities — preview safely, spend when ready</small></span>
+        </button>
+        <button type="button" class="more-card" data-go="ask">
+          <span class="more-ico">?</span>
+          <span><b>Ask the Archivist</b><small>Limited office hours each day</small></span>
+        </button>
+        <button type="button" class="more-card" data-go="moments">
+          <span class="more-ico">◉</span>
+          <span><b>Votes &amp; moments</b><small>Day 3 suspects, Day 4 challenge, Day 5 ballot</small></span>
+        </button>
+        <button type="button" class="more-card" data-go="investigation">
+          <span class="more-ico">✎</span>
+          <span><b>Notebook</b><small>Optional private notes — no scoring, no homework</small></span>
+        </button>
+      </div>
+    </div>
+
     <div id="tab-investigation" class="tab-panel" hidden>
       <div class="panel-head">
-        <p class="eyebrow red">PRIVATE CASEWORK</p>
-        <h1 class="serif">Investigation</h1>
-        <p class="muted">Link evidence, flag contradictions, profile suspects and draft theories. Only you can see this page.</p>
-      </div>
-      <div id="investigationSummary" class="investigation-summary"></div>
-      <section class="investigation-map-section">
-  <div class="investigation-map-heading">
-    <div>
-      <p class="eyebrow red">CASE CONNECTIONS</p>
-      <h2 class="section">Evidence map</h2>
-    </div>
-    <span class="map-live-label">LIVE BOARD</span>
-  </div>
-
-  <p class="muted small">
-    Tap any evidence card to inspect it. Lines show the relationships
-    you have recorded.
-  </p>
-
-  <div class="investigation-map-legend">
-    <span><i class="map-legend-line"></i> Connection</span>
-    <span><i class="map-legend-line conflict"></i> Contradiction</span>
-  </div>
-
-  <div id="investigationMap" class="investigation-map">
-    <div class="card muted">Your evidence map will appear here.</div>
-  </div>
-
-  <div id="investigationMapDetail" class="investigation-map-detail" aria-live="polite">
-    <p class="muted small">Select an evidence card to inspect its details.</p>
-  </div>
-</section>
-      <section class="investigation-timeline-section">
-  <div class="investigation-map-heading">
-    <div>
-      <p class="eyebrow red">THE CASE UNFOLDS</p>
-      <h2 class="section">Investigation timeline</h2>
-    </div>
-    <span class="map-live-label">DAY BY DAY</span>
-  </div>
-  <p class="muted small">
-    Follow the discoveries in the order they entered the case.
-  </p>
-  <div id="investigationTimeline" class="investigation-timeline">
-    <div class="card muted">Your timeline will appear here.</div>
-  </div>
-</section>
-
-      <section class="investigation-section">
-        <h2 class="section">Connections</h2>
-        <p class="muted small">Two pieces of evidence that point the same way.</p>
-        <div class="card">
-          <label style="margin-top:0">First item<select id="linkEvidenceA"></select></label>
-          <label>Second item<select id="linkEvidenceB"></select></label>
-          <label>Why they connect<textarea id="linkReason" rows="2" maxlength="1000"></textarea></label>
-          <button id="addEvidenceLink" class="btn">Save connection</button>
-        </div>
-        <div id="investigationLinks" class="stack"></div>
-      </section>
-
-      <section class="investigation-section">
-        <h2 class="section">Contradictions</h2>
-        <p class="muted small">Two things that cannot both be true.</p>
-        <div class="card">
-          <label style="margin-top:0">This item<select id="contradictionA"></select></label>
-          <label>Conflicts with<select id="contradictionB"></select></label>
-          <label>What doesn't add up<textarea id="contradictionReason" rows="2" maxlength="1000"></textarea></label>
-          <button id="addContradiction" class="btn">Flag contradiction</button>
-        </div>
-        <div id="investigationContradictions" class="stack"></div>
-      </section>
-
-      <section class="investigation-section">
-        <h2 class="section">Suspects</h2>
-        <p class="muted small">Your private read on everyone else in the house.</p>
-        <div id="investigationSuspects" class="stack"></div>
-      </section>
-
-      
-<section class="investigation-section deduction-worksheet-section">
-  <div class="deduction-heading">
-    <div>
-      <p class="eyebrow red">PUT THE PIECES TOGETHER</p>
-      <h2 class="section">Build your deduction</h2>
-    </div>
-    <span class="map-live-label">PRIVATE</span>
-  </div>
-
-  <p class="muted small">
-    Make a case, not just a guess. Choose a suspect, explain the motive
-    and method, then attach the evidence that led you there.
-  </p>
-
-  <div class="card deduction-worksheet">
-    <label style="margin-top:0">Who do you think is responsible?
-      <select id="deductionSuspect">
-        <option value="">Choose a suspect…</option>
-      </select>
-    </label>
-
-    <label>What was their motive?
-      <textarea id="deductionMotive" rows="2" maxlength="1200"
-        placeholder="What did they stand to gain, hide or prevent?"></textarea>
-    </label>
-
-    <label>How do you think it happened?
-      <textarea id="deductionMethod" rows="2" maxlength="1200"
-        placeholder="Explain the likely method and opportunity."></textarea>
-    </label>
-
-    <label>How confident are you?
-      <select id="deductionConfidence">
-        <option value="low">Low — a possible explanation</option>
-        <option value="medium" selected>Medium — the pieces are starting to fit</option>
-        <option value="high">High — strong evidence supports this</option>
-      </select>
-    </label>
-
-    <label>Which evidence supports your deduction?
-      <select id="deductionEvidence" multiple size="5"></select>
-    </label>
-
-    <p class="muted tiny">
-      Select every relevant item. Tap an item again to deselect it.
-    </p>
-
-    <button id="saveDeduction" class="btn">
-      Save deduction to my case file
-    </button>
-    <p id="deductionStatus" class="muted small" aria-live="polite">
-      Your saved deductions are private to you.
-    </p>
-  </div>
-</section>
-
-
-      <section class="investigation-section">
-        <h2 class="section">Theories</h2>
-        <p class="muted small">Write down who, how and why while it's fresh.</p>
-        <div class="card">
-          <label style="margin-top:0">Title<input id="theoryTitle" maxlength="100"></label>
-          <label>Your theory<textarea id="theoryBody" rows="4" maxlength="2000"></textarea></label>
-          <button id="addTheory" class="btn">Save theory</button>
-        </div>
-        <div id="investigationTheories" class="stack"></div>
-      </section>
-
-      <p class="investigation-privacy muted small">Nothing on this page is shared with other players or the Archivist.</p>
-    </div>
-    <div id="tab-ask" class="tab-panel" hidden>
-      <div class="panel-head">
-        <div class="row-between">
-          <p class="eyebrow red">OFFICE HOURS</p>
-          <span id="askQuotaBadge" class="pill pill-accent">— LEFT</span>
-        </div>
-        <h1 class="serif">Ask the Archivist</h1>
-        <p class="muted" id="askLeft">—</p>
+        <p class="eyebrow red">OPTIONAL</p>
+        <h1 class="serif">Notebook</h1>
+        <p class="muted">Private notes only. Nothing here scores points — talk to people.</p>
       </div>
       <div class="card">
-        <label style="margin-top:0">Your question<textarea id="askQ" rows="3"></textarea></label>
-        <button id="btnAsk" class="btn">Send to Archivist</button>
+        <label>Title<input id="theoryTitle" maxlength="100"></label>
+        <label>Your note<textarea id="theoryBody" rows="4" maxlength="2000"></textarea></label>
+        <button id="addTheory" class="btn">Save note</button>
+        <div id="theoryList" class="stack" style="margin-top:.75rem"></div>
+      </div>
+    </div>
+
+    <div id="tab-ask" class="tab-panel" hidden>
+      <div class="panel-head">
+        <p class="eyebrow red">OFFICE HOURS</p>
+        <h1 class="serif">Ask the Archivist</h1>
+        <p class="muted" id="askQuota">Questions left today: —</p>
+      </div>
+      <div class="card">
+        <label>Your question<textarea id="askQuestion" rows="3" maxlength="500"></textarea></label>
+        <button id="btnAsk" class="btn">Send question</button>
         <p id="askStatus" class="muted small"></p>
       </div>
-      <h2 class="section">Your recent questions</h2>
       <div id="askHistory" class="stack"></div>
     </div>
+
     <div id="tab-abilities" class="tab-panel" hidden>
       <div class="panel-head">
-        <div class="row-between">
-          <p class="eyebrow red">ROLE POWER</p>
-          <span id="abilityCountBadge" class="pill pill-neutral">0 POWERS</span>
-        </div>
-        <h1 class="serif">Abilities</h1>
+        <p class="eyebrow red">ROLE POWERS</p>
+        <h1 class="serif">Powers</h1>
+        <p class="muted">Preview safely. Spending is permanent for the day or game.</p>
       </div>
       <div id="abilityList" class="stack"></div>
-      <div id="abilityRunner" class="card runner-card" hidden>
-        <h2 class="card-title" id="abilityTitle">Ability</h2>
-        <p class="muted small" id="abilityBlurb"></p>
-        <label>Argument<input id="abilityArg"></label>
-        <div class="row-btns">
-          <button id="btnPreviewAbility" class="btn secondary">Preview</button>
-          <button id="btnUseAbility" class="btn">Use for real</button>
+      <div id="abilityRunner" class="card" hidden>
+        <h2 id="abilityTitle" class="card-title">Ability</h2>
+        <p id="abilityBlurb" class="muted"></p>
+        <label>Extra detail<input id="abilityArg" placeholder="Optional"></label>
+        <div class="row" style="gap:.4rem;flex-wrap:wrap">
+          <button id="previewAbility" class="btn ghost">Preview</button>
+          <button id="useAbility" class="btn">Use for real</button>
         </div>
-        <div id="abilityResult" class="result-card" hidden></div>
+        <pre id="abilityResult" class="mono" hidden></pre>
       </div>
     </div>
+
     <div id="tab-moments" class="tab-panel" hidden>
       <div class="panel-head">
         <p class="eyebrow red">GROUP MOMENTS</p>
         <h1 class="serif">Votes</h1>
+        <p class="muted">Day 3 suspects, Day 4 challenge, Day 5 final ballot.</p>
       </div>
-      <div class="stack">
-        <div class="card moment-card">
-          <h2 class="card-title">Top two suspects</h2>
-          <label>Suspect one<select id="susA"></select></label>
-          <label>Suspect two<select id="susB"></select></label>
-          <button id="btnSuspects" class="btn">Submit suspects</button>
-          <p id="susStatus" class="muted small"></p>
+      <div id="momentsBody" class="stack">
+        <div class="card moment-card" data-moment="3">
+          <h2 class="card-title">Day 3 · Suspects</h2>
+          <label>Suspect one<select id="suspectA"></select></label>
+          <label>Suspect two<select id="suspectB"></select></label>
+          <button id="btnSuspects" class="btn">Seal suspects</button>
+          <p id="suspectStatus" class="muted small"></p>
         </div>
-        <div class="card moment-card">
-          <h2 class="card-title">Evidence challenge</h2>
-          <label>Evidence number<input id="chNo" type="number" min="1" value="1"></label>
-          <button id="btnChallenge" class="btn">Submit challenge</button>
-          <p id="chStatus" class="muted small"></p>
+        <div class="card moment-card" data-moment="4">
+          <h2 class="card-title">Day 4 · Evidence challenge</h2>
+          <label>Evidence number<input id="challengeNo" type="number" min="1" value="1"></label>
+          <button id="btnChallenge" class="btn">Seal challenge</button>
+          <p id="challengeStatus" class="muted small"></p>
         </div>
-        <div class="card moment-card" id="finalVoteCard">
-          <h2 class="card-title">Final vote</h2>
-          <div id="finalReceipt" class="callout" hidden></div>
+        <div class="card moment-card" data-moment="5">
+          <h2 class="card-title">Day 5 · Final ballot</h2>
           <label>Who is the Killer?<select id="finalVote"></select></label>
           <label>Secrets<select id="finalExposed" multiple size="5"></select></label>
           <div id="lookoutPathWrap" hidden>
@@ -321,8 +234,7 @@
     </div>
   </main>
 </section>
-<script src="/player/app.js?v=15"></script>
+<script src="/player/app.js?v=17"></script>
 <script src="/player/private_today.js?v=1"></script>
-<script src="/player/investigation.js?v=2"></script>
 </body>
 </html>
