@@ -54,6 +54,44 @@ def _evidence_kind(title: str, text: str) -> str:
     return "print"
 
 
+def message_catalog(load_json) -> list[dict]:
+    """Merge master_schedule with web/data.json items so GM posts always resolve."""
+    sched = list(load_json("master_schedule.json") or [])
+    by_id = {e.get("id"): dict(e) for e in sched if e.get("id")}
+    from pathlib import Path as _P
+    import json as _json
+    for candidate in (_P("web/data.json"), _P("/app/web/data.json")):
+        if not candidate.exists():
+            continue
+        try:
+            payload = _json.loads(candidate.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        for it in payload.get("items") or []:
+            eid = it.get("id")
+            if not eid:
+                continue
+            if eid in by_id:
+                row = by_id[eid]
+                if not row.get("recipient_name") and it.get("recipient"):
+                    row["recipient_name"] = it.get("recipient")
+                if not row.get("message") and it.get("body"):
+                    row["message"] = it.get("body")
+                if not row.get("title") and it.get("title"):
+                    row["title"] = it.get("title")
+            else:
+                by_id[eid] = {
+                    "id": eid,
+                    "send_at": it.get("send_at") or f"{it.get('date') or ''} {it.get('time') or ''}".strip(),
+                    "target_type": it.get("target_type") or "group",
+                    "recipient_name": it.get("recipient") if it.get("target_type") == "dm" else None,
+                    "message": it.get("body") or it.get("message") or "",
+                    "title": it.get("title") or "",
+                }
+        break
+    return list(by_id.values())
+
+
 def register_player_routes(app, load_json, require_scenario):
     def require_player(authorization: Optional[str] = None) -> dict:
         if not authorization:
@@ -255,9 +293,10 @@ def register_player_routes(app, load_json, require_scenario):
     def public_today(authorization: Optional[str] = Header(default=None)):
         p = require_player(authorization)
         s = load_json("scenario.json") or {}
-        sched = load_json("master_schedule.json") or []
+        sched = message_catalog(load_json)
+        raw_sched = load_json("master_schedule.json") or []
         from game_day import day_info
-        info = day_info(sched)
+        info = day_info(raw_sched)
         day, date = info["current_day"], info["date"]
         try:
             from message_releases import list_released
@@ -269,18 +308,23 @@ def register_player_routes(app, load_json, require_scenario):
             if e.get("target_type") != "group":
                 continue
             eid = e.get("id") or ""
-            send_at = e.get("send_at") or ""
             if eid not in released:
-                if date and not send_at.startswith(date):
-                    continue
-            msg = e.get("message") or ""
-            title = msg.strip().split("\n")[0].replace("*", "").replace("_", "").strip()[:70]
+                continue
+            send_at = e.get("send_at") or ""
+            msg = e.get("message") or e.get("body") or ""
+            title = (e.get("title") or "").strip()
+            if not title:
+                title = msg.strip().split("\n")[0].replace("*", "").replace("_", "").strip()[:70]
+            plain = msg.replace("*", "").replace("_", "").strip()
+            preview = plain
+            if title and preview.upper().startswith(title.upper()):
+                preview = preview[len(title):].lstrip(" —–-:|").strip()
             public.append({
                 "id": eid,
                 "time": send_at[11:16] if len(send_at) >= 16 else "",
                 "title": title or eid,
-                "preview": msg.replace("*", "").replace("_", "").strip()[:180],
-                "released": eid in released,
+                "preview": preview[:180],
+                "released": True,
             })
         from office_hours import remaining
         from game_config import OFFICE_HOURS_QUESTIONS as OHQ
@@ -371,7 +415,7 @@ def register_player_routes(app, load_json, require_scenario):
             role, rows = status_for(s, p["name"])
             return {
                 "player": p["name"],
-            "role": role,
+                "role": role,
                 "abilities": [
                     {"key": ab["key"], "name": ab["name"], "limit": ab["limit"], "used": used, "blurb": sk(ab["blurb"], s)}
                     for ab, used in rows
@@ -403,19 +447,19 @@ def register_player_routes(app, load_json, require_scenario):
         p = require_player(authorization)
         if p.get("is_archivist"):
             return {"items": [], "count": 0, "note": "Archivist uses the GM Companion schedule."}
-        sched = load_json("master_schedule.json") or []
+        raw_sched = load_json("master_schedule.json") or []
         from game_day import day_info
         from private_feed import player_private_items
-        info = day_info(sched)
-        items = player_private_items(sched, p["name"], info.get("date"))
+        info = day_info(raw_sched)
+        items = player_private_items(message_catalog(load_json), p["name"], info.get("date"))
         return {"items": items, "count": len(items), "current_day": info.get("current_day"), "date": info.get("date")}
 
     @app.post("/api/gm/messages/{msg_id}/release")
     def gm_release_message(msg_id: str):
         from message_releases import release
-        sched = load_json("master_schedule.json") or []
-        if not any((e.get("id") == msg_id) for e in sched):
-            raise HTTPException(404, "Message not in schedule")
+        if not msg_id or not str(msg_id).strip():
+            raise HTTPException(400, "Message id required")
+        # Always allow — GM UI is source of truth. Catalog is used for player delivery.
         return release(msg_id)
 
     @app.get("/api/gm/messages/released")
