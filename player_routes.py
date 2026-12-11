@@ -35,6 +35,12 @@ class PlayerEvidenceNoteRequest(BaseModel):
     evidence_key: str
     status: str = "unmarked"
     note: str = ""
+
+class PlayerInvestigationRequest(BaseModel):
+    links: list[dict] = []
+    contradictions: list[dict] = []
+    suspects: dict = {}
+    theories: list[dict] = []
     
 class FinalVoteRequest(BaseModel):
     vote: str = ""
@@ -327,6 +333,125 @@ def register_player_routes(app, load_json, require_scenario):
             "notes": data.get(case_key, {}).get(player_key, {})
         }
 
+        @app.get("/api/me/investigation")
+    def get_me_investigation(
+        authorization: Optional[str] = Header(default=None)
+    ):
+        p = require_player(authorization)
+
+        if p.get("is_archivist"):
+            raise HTTPException(400, "Investigation is for investigators.")
+
+        import json
+        from pathlib import Path
+
+        path = Path("player_investigations.json")
+
+        try:
+            stored = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+        except (OSError, json.JSONDecodeError):
+            raise HTTPException(500, "Could not read your private investigation.")
+
+        case_key = str(p.get("case_code") or "").strip().lower()
+        player_key = str(p.get("name") or "").strip().lower()
+
+        investigation = (
+            stored.get(case_key, {}).get(player_key, {})
+        )
+
+        return {
+            "investigation": {
+                "links": investigation.get("links", []),
+                "contradictions": investigation.get("contradictions", []),
+                "suspects": investigation.get("suspects", {}),
+                "theories": investigation.get("theories", [])
+            }
+        }
+
+    @app.post("/api/me/investigation")
+    def save_me_investigation(
+        body: PlayerInvestigationRequest,
+        authorization: Optional[str] = Header(default=None)
+    ):
+        p = require_player(authorization)
+
+        if p.get("is_archivist"):
+            raise HTTPException(400, "Investigation is for investigators.")
+
+        if len(body.links) > 100 or len(body.contradictions) > 100:
+            raise HTTPException(400, "Too many investigation entries.")
+
+        if len(body.theories) > 100 or len(body.suspects) > 100:
+            raise HTTPException(400, "Too many investigation entries.")
+
+        for item in body.links + body.contradictions:
+            if (
+                not isinstance(item.get("a"), str)
+                or not isinstance(item.get("b"), str)
+                or not isinstance(item.get("reason"), str)
+                or len(item.get("a", "")) > 240
+                or len(item.get("b", "")) > 240
+                or len(item.get("reason", "")) > 1000
+            ):
+                raise HTTPException(400, "Invalid evidence connection.")
+
+        for name, item in body.suspects.items():
+            if (
+                not isinstance(name, str)
+                or len(name) > 100
+                or not isinstance(item, dict)
+                or item.get("level") not in {
+                    "watch", "possible", "strong", "unlikely"
+                }
+                or not isinstance(item.get("note", ""), str)
+                or len(item.get("note", "")) > 1200
+            ):
+                raise HTTPException(400, "Invalid suspect profile.")
+
+        for item in body.theories:
+            if (
+                not isinstance(item.get("title"), str)
+                or not isinstance(item.get("body"), str)
+                or len(item.get("title", "")) > 100
+                or len(item.get("body", "")) > 2000
+            ):
+                raise HTTPException(400, "Invalid investigation theory.")
+
+        import json
+        import os
+        from pathlib import Path
+
+        path = Path("player_investigations.json")
+
+        try:
+            stored = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+        except (OSError, json.JSONDecodeError):
+            raise HTTPException(500, "Could not read your private investigation.")
+
+        case_key = str(p.get("case_code") or "").strip().lower()
+        player_key = str(p.get("name") or "").strip().lower()
+
+        case_data = stored.setdefault(case_key, {})
+        case_data[player_key] = {
+            "links": body.links,
+            "contradictions": body.contradictions,
+            "suspects": body.suspects,
+            "theories": body.theories
+        }
+
+        temp_path = path.with_suffix(".tmp")
+
+        try:
+            temp_path.write_text(
+                json.dumps(stored, ensure_ascii=False, indent=2),
+                encoding="utf-8"
+            )
+            os.replace(temp_path, path)
+        except OSError:
+            raise HTTPException(500, "Could not save your private investigation.")
+
+        return {"ok": True, "saved": True}
+        
     @app.post("/api/me/evidence-notes")
     def save_me_evidence_note(
         body: PlayerEvidenceNoteRequest,
