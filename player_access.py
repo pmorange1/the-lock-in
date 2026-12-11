@@ -15,14 +15,22 @@ SECRET_PATH = ROOT / ".player_token_secret"
 
 
 def _secret() -> bytes:
-    env = os.environ.get("PLAYER_TOKEN_SECRET", "").strip()
-    if env:
-        return env.encode("utf-8")
+    """Stable signing secret.
+
+    Prefer env (survives Railway restarts). File is only a local dev fallback.
+    Without a stable secret, magic links die on every deploy.
+    """
+    for key in ("PLAYER_TOKEN_SECRET", "SECRET_KEY", "JWT_SECRET"):
+        env = os.environ.get(key, "").strip()
+        if env:
+            return env.encode("utf-8")
     if SECRET_PATH.exists():
-        return SECRET_PATH.read_text(encoding="utf-8").strip().encode("utf-8")
+        val = SECRET_PATH.read_text(encoding="utf-8").strip()
+        if val:
+            return val.encode("utf-8")
     val = secrets.token_hex(32)
-    SECRET_PATH.write_text(val, encoding="utf-8")
     try:
+        SECRET_PATH.write_text(val, encoding="utf-8")
         SECRET_PATH.chmod(0o600)
     except OSError:
         pass
@@ -40,10 +48,13 @@ def _case_code() -> str:
     )
 
 
-def load_access():
+def load_access() -> dict | None:
     if not ACCESS_PATH.exists():
         return None
-    return json.loads(ACCESS_PATH.read_text(encoding="utf-8"))
+    try:
+        return json.loads(ACCESS_PATH.read_text(encoding="utf-8"))
+    except Exception:
+        return None
 
 
 def save_access(data: dict) -> None:
@@ -51,25 +62,29 @@ def save_access(data: dict) -> None:
 
 
 def build_player_access(scenario: dict) -> dict:
-    """Create case code + per-player PINs after a game is generated."""
+    """Create PINs + access rows for the current cast."""
     players = []
-    for role, p in scenario.get("players", {}).items():
+    arch = (scenario.get("archivist") or {}).get("role")
+    case = scenario.get("case") or {}
+    case_name = case.get("name") or "The Lock-In"
+    code = _case_code()
+    for role_key, p in (scenario.get("players") or {}).items():
         pin = f"{secrets.randbelow(10000):04d}"
         salt = secrets.token_hex(8)
         players.append({
             "name": p["name"],
-            "role_key": role,
-            "is_archivist": role == scenario.get("archivist", {}).get("role"),
+            "role_key": role_key,
+            "is_archivist": role_key == arch,
             "pin": pin,
             "pin_salt": salt,
             "pin_hash": _hash_pin(pin, salt),
+            "phone": p.get("phone") or "",
         })
     data = {
-        "case_code": _case_code(),
-        "case_id": scenario.get("case", {}).get("id", ""),
-        "case_name": scenario.get("case", {}).get("name", "The Lock-In"),
-        "created_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "case_code": code,
+        "case_name": case_name,
         "players": players,
+        "created_at": int(time.time()),
     }
     save_access(data)
     return data
@@ -78,16 +93,18 @@ def build_player_access(scenario: dict) -> dict:
 def verify_join(case_code: str, name: str, pin: str) -> dict:
     data = load_access()
     if not data:
-        raise ValueError("No active case. Ask the GM to start a game.")
-    if (case_code or "").strip().upper() != data.get("case_code", "").upper():
-        raise ValueError("Case code not recognised.")
-    name_l = (name or "").strip().lower()
+        raise ValueError("No active case — ask the GM to start one")
+    if (case_code or "").strip().upper() != (data.get("case_code") or "").upper():
+        raise ValueError("Wrong case code")
+    name = (name or "").strip()
     pin = (pin or "").strip()
-    match = next((p for p in data["players"] if p["name"].lower() == name_l), None)
+    match = next((p for p in data["players"] if p["name"].lower() == name.lower()), None)
     if not match:
-        raise ValueError("Name not found in this case. Use the exact name the GM gave you.")
+        raise ValueError("Name not on the roster — use the exact spelling")
     if _hash_pin(pin, match["pin_salt"]) != match["pin_hash"]:
-        raise ValueError("PIN incorrect.")
+        # allow plain compare for freshly displayed pins if hash missing
+        if pin != match.get("pin"):
+            raise ValueError("Wrong PIN")
     token = issue_token(match["name"], match["role_key"], data["case_code"])
     return {
         "token": token,
