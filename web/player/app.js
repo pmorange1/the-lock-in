@@ -43,12 +43,22 @@ function applyMomentFocus(day){
     c.style.opacity = (!m || m===day || day>=5) ? "1" : ".55";
   });
 }
-function showApp(){ $("view-join").hidden=true; $("view-app").hidden=false; }
-function showJoin(){ $("view-app").hidden=true; $("view-join").hidden=false; }
+function showApp(){
+  $("view-join").hidden=true;
+  $("view-app").hidden=false;
+  document.body.classList.add("is-logged-in");
+  document.body.classList.remove("is-join");
+}
+function showJoin(){
+  $("view-app").hidden=true;
+  $("view-join").hidden=false;
+  document.body.classList.remove("is-logged-in");
+  document.body.classList.add("is-join");
+}
 async function loadMe(){
   ME=await api("/api/me");
-  $("caseLabel").textContent=ME.case_name||"CASE";
-  $("whoLabel").textContent=ME.name+(ME.is_archivist?" · Archivist":"");
+  if($("caseLabel")) $("caseLabel").textContent=ME.case_name||"CASE";
+  if($("whoLabel")) $("whoLabel").textContent=ME.name+(ME.is_archivist?" · Archivist":"");
 }
 async function loadHome(){
   try{
@@ -124,9 +134,11 @@ async function loadDossier(){
 async function loadEvidence(){
   try{
     var list=await api("/api/public/evidence");
-    $("evidenceCountBadge").textContent=(list.length||0)+" ITEMS";
+    var n=(list||[]).length;
+    if($("evidenceCountBadge")) $("evidenceCountBadge").textContent=n? (n+" item"+(n===1?"":"s")) : "Empty";
     window.__evidence=list||[];
-    renderEvidence("all");
+    var active=document.querySelector("#evidenceFilters .filter-pill.active");
+    renderEvidence(active?active.getAttribute("data-ev-filter"):"all");
   }catch(e){ $("evidenceList").innerHTML='<div class="card error">'+esc(e.message)+'</div>'; }
 }
 function renderEvidence(filter){
@@ -136,9 +148,25 @@ function renderEvidence(filter){
     if(filter==="unclear") return (e.reliability||"")==="unclear";
     return true;
   });
-  $("evidenceList").innerHTML=filtered.map(function(e){
-    return '<details class="card"><summary><b>E'+esc(e.no)+' · '+esc(e.title)+'</b> <span class="pill">'+esc(e.reliability||"")+'</span></summary><p>'+esc(e.text)+'</p></details>';
-  }).join("")||'<div class="card muted">No evidence released yet.</div>';
+  if(!filtered.length){
+    $("evidenceList").innerHTML='<div class="ev-empty"><p class="serif">The board is still clear.</p><p class="muted small">When the Archivist posts evidence, it appears here for everyone.</p></div>';
+    return;
+  }
+  var byDay={};
+  filtered.forEach(function(e){ var d=String(e.day||"?"); (byDay[d]=byDay[d]||[]).push(e); });
+  var days=Object.keys(byDay).sort(function(a,b){return Number(a)-Number(b);});
+  var html="";
+  days.forEach(function(d){
+    html+='<div class="ev-day-label">Day '+esc(d)+'</div>';
+    html+=byDay[d].map(function(e){
+      var rel=(e.reliability||"").toLowerCase();
+      var relClass=rel==="solid"?"rel-solid":(rel==="unclear"?"rel-unclear":"rel-unknown");
+      var relLabel=rel==="solid"?"Solid":(rel==="unclear"?"Unclear":"Posted");
+      var preview=(e.text||"").trim().slice(0,110);
+      return '<details class="ev-card '+relClass+'">'+'<summary>'+'<span class="ev-no">E'+esc(e.no)+'</span>'+'<span class="ev-main">'+'<span class="ev-title">'+esc(e.title||"Evidence")+'</span>'+'<span class="ev-preview muted">'+esc(preview)+(preview.length>=110?"…":"")+'</span>'+'</span>'+'<span class="ev-rel">'+esc(relLabel)+'</span>'+'</summary>'+'<div class="ev-body"><p>'+esc(e.text||"")+'</p></div>'+'</details>';
+    }).join("");
+  });
+  $("evidenceList").innerHTML=html;
 }
 async function loadAsk(){
   try{
