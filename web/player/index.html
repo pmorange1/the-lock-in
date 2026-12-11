@@ -55,8 +55,36 @@
         <h1 class="serif" id="homeDay">Day —</h1>
         <p class="muted" id="homeSub"></p>
         <span id="homeDayBadge" class="pill pill-neutral" hidden>DAY —</span>
-      </div>
-      <p id="homeWhisper" class="home-whisper" hidden></p>
+      
+      <section class="day-signal" aria-label="Five day story progress">
+        <div class="day-signal-heading">
+          <span>THE STORY SO FAR</span>
+          <span id="signalProgress">DAY 1 OF 5</span>
+        </div>
+        <div class="signal-track" id="signalTrack">
+          <div class="signal-day" data-signal-day="1">
+            <span class="signal-node">01</span>
+            <span class="signal-label">Arrival</span>
+          </div>
+          <div class="signal-day" data-signal-day="2">
+            <span class="signal-node">02</span>
+            <span class="signal-label">Doubt</span>
+          </div>
+          <div class="signal-day" data-signal-day="3">
+            <span class="signal-node">03</span>
+            <span class="signal-label">Secrets</span>
+          </div>
+          <div class="signal-day" data-signal-day="4">
+            <span class="signal-node">04</span>
+            <span class="signal-label">Pressure</span>
+          </div>
+          <div class="signal-day" data-signal-day="5">
+            <span class="signal-node">05</span>
+            <span class="signal-label">Verdict</span>
+          </div>
+        </div>
+      </section>
+
       <div class="next-move card" id="homeNextMove">
         <p class="eyebrow">Your next move</p>
         <h2 class="serif" id="nextMoveTitle">Talk to the other guests.</h2>
