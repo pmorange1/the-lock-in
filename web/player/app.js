@@ -388,26 +388,62 @@ function init(){
     if(hasInvite){
       showJoin();
       setJoinStatus("Opening your invite…");
+      
       var chain;
+
       if(shortId){
-        chain = api("/api/auth/invite?i="+encodeURIComponent(shortId),{method:"POST"}).then(acceptSession);
+        chain = api(
+          "/api/auth/invite?i="+encodeURIComponent(shortId),
+          {method:"POST"}
+        ).then(acceptSession).catch(function(inviteErr){
+
+          // Only try the signed-token backup if one exists.
+          if(q.get("token")){
+            return api(
+              "/api/auth/magic?token="+encodeURIComponent(q.get("token")),
+              {method:"POST"}
+            ).then(acceptSession).catch(function(tokenErr){
+              throw new Error(
+                "Invite redemption failed. Short invite: "+
+                inviteErr.message+
+                ". Backup token: "+
+                tokenErr.message
+              );
+            });
+          }
+
+          // Preserve the real invite error.
+          throw inviteErr;
+        });
+
       } else if(q.get("token")){
-        chain = api("/api/auth/magic?token="+encodeURIComponent(q.get("token")),{method:"POST"}).then(acceptSession);
+
+        chain = api(
+          "/api/auth/magic?token="+encodeURIComponent(q.get("token")),
+          {method:"POST"}
+        ).then(acceptSession);
+
       } else {
+
         chain = joinWithForm();
+
       }
-      chain = chain.catch(function(){
-        if(q.get("token") && shortId){
-          return api("/api/auth/magic?token="+encodeURIComponent(q.get("token")),{method:"POST"}).then(acceptSession);
-        }
-        return Promise.reject(new Error("invite failed"));
-      }).catch(function(){ return joinWithForm(); });
+
       chain.catch(function(err){
         showJoin();
         setJoinStatus("");
-        if($("joinErr")){ $("joinErr").hidden=false; $("joinErr").textContent=(err&&err.message)?err.message:"Could not open your file — ask the GM for a fresh link."; }
+
+        if($("joinErr")){
+          $("joinErr").hidden=false;
+          $("joinErr").textContent =
+            (err && err.message)
+            ? err.message
+            : "Could not open your file — ask the GM for a fresh link.";
+        }
       });
+
       return;
+
     }
   }catch(e){}
   bootFromStorage();
