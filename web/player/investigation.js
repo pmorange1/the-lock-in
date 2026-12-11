@@ -316,9 +316,80 @@
       '</div>';
   }
 }
+  function renderEvidenceTimeline() {
+  var target = $("investigationTimeline");
+  if (!target) return;
+
+  if (!evidence.length) {
+    target.innerHTML =
+      '<div class="card muted">No released evidence yet. Your timeline will build as the case unfolds.</div>';
+    return;
+  }
+
+  var ordered = evidence.slice().sort(function (a, b) {
+    var dayDiff = Number(a.day || 0) - Number(b.day || 0);
+    if (dayDiff !== 0) return dayDiff;
+    return Number(a.no || 0) - Number(b.no || 0);
+  });
+
+  var currentDay = null;
+  var html = "";
+
+  ordered.forEach(function (item) {
+    var key = evidenceKey(item);
+
+    if (currentDay !== item.day) {
+      currentDay = item.day;
+      html +=
+        '<div class="timeline-day-heading">' +
+          '<span class="timeline-day-marker"></span>' +
+          '<span>DAY ' + esc(currentDay) + '</span>' +
+        '</div>';
+    }
+
+    var connections = data.links.filter(function (link) {
+      return link.a === key || link.b === key;
+    }).length;
+
+    var conflicts = data.contradictions.filter(function (link) {
+      return link.a === key || link.b === key;
+    }).length;
+
+    html +=
+      '<button type="button" class="timeline-evidence' +
+      (mapSelection === key ? ' selected' : '') +
+      '" data-timeline-evidence="' + esc(key) + '">' +
+        '<span class="timeline-evidence-top">' +
+          '<span class="timeline-evidence-number">E' +
+          esc(item.no) + '</span>' +
+          '<span class="timeline-evidence-status">' +
+          (conflicts
+            ? '<span class="timeline-conflict-count">' +
+              conflicts + ' contradiction' +
+              (conflicts === 1 ? '' : 's') + '</span>'
+            : '') +
+          (connections
+            ? '<span class="timeline-link-count">' +
+              connections + ' connection' +
+              (connections === 1 ? '' : 's') + '</span>'
+            : '') +
+          '</span>' +
+        '</span>' +
+        '<strong>' + esc(item.title || "Untitled evidence") +
+        '</strong>' +
+        '<span class="timeline-evidence-preview">' +
+        esc(item.text || "No description available.") +
+        '</span>' +
+        '<span class="timeline-open-hint">VIEW ON EVIDENCE MAP →</span>' +
+      '</button>';
+  });
+
+  target.innerHTML = html;
+}
   function renderAll() {
   renderSummary();
   renderEvidenceMap();
+  renderEvidenceTimeline();
   renderLinks();
   renderContradictions();
   renderSuspects();
@@ -450,9 +521,20 @@
 
     document.addEventListener("click", async function (event) {
       var button = event.target.closest(
-  "[data-map-evidence],[data-remove-link],[data-remove-contradiction],[data-remove-theory],[data-save-suspect]"
+  "[data-map-evidence],[data-timeline-evidence],[data-remove-link],[data-remove-contradiction],[data-remove-theory],[data-save-suspect]"
 );
       if (!button) return;
+      if (button.hasAttribute("data-timeline-evidence")) {
+  mapSelection = button.getAttribute("data-timeline-evidence");
+  renderEvidenceMap();
+  renderEvidenceTimeline();
+
+  var map = $("investigationMapDetail");
+  if (map) {
+    map.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+  return;
+}
       if (button.hasAttribute("data-map-evidence")) {
   mapSelection = button.getAttribute("data-map-evidence");
   renderEvidenceMap();
