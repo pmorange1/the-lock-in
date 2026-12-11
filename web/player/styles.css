@@ -1157,3 +1157,139 @@ textarea {
     font-size: .88rem;
   }
 }
+/* Private investigation timeline */
+
+.investigation-timeline-section {
+  margin: 2rem 0;
+}
+
+.investigation-timeline {
+  position: relative;
+  padding: .2rem 0 .5rem .9rem;
+}
+
+.investigation-timeline::before {
+  content: "";
+  position: absolute;
+  left: .28rem;
+  top: .5rem;
+  bottom: .8rem;
+  width: 2px;
+  background: linear-gradient(
+    to bottom,
+    var(--accent-2),
+    var(--line),
+    transparent
+  );
+}
+
+.timeline-day-heading {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  margin: 1.15rem 0 .65rem;
+  padding-left: .1rem;
+  color: var(--accent-2);
+  font-family: var(--mono);
+  font-size: .68rem;
+  letter-spacing: .1em;
+}
+
+.timeline-day-marker {
+  position: relative;
+  z-index: 1;
+  width: .65rem;
+  height: .65rem;
+  flex: 0 0 .65rem;
+  border-radius: 50%;
+  background: var(--accent-2);
+  box-shadow: 0 0 12px rgba(201, 162, 39, .35);
+}
+
+.timeline-evidence {
+  display: block;
+  width: 100%;
+  margin: 0 0 .65rem;
+  padding: .85rem;
+  border: 1px solid var(--line-strong);
+  border-radius: .7rem;
+  background: var(--bg-elev);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.timeline-evidence.selected {
+  border-color: var(--accent-2);
+  box-shadow: 0 0 0 2px rgba(201, 162, 39, .12);
+}
+
+.timeline-evidence-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: .5rem;
+  margin-bottom: .4rem;
+}
+
+.timeline-evidence-number {
+  color: var(--accent-2);
+  font-family: var(--mono);
+  font-size: .65rem;
+}
+
+.timeline-evidence-status {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: .3rem;
+  font-size: .58rem;
+}
+
+.timeline-link-count,
+.timeline-conflict-count {
+  padding: .2rem .35rem;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  color: var(--muted);
+}
+
+.timeline-conflict-count {
+  color: var(--accent);
+  border-color: rgba(212, 84, 60, .4);
+}
+
+.timeline-evidence strong {
+  display: block;
+  font-family: var(--serif);
+  font-size: 1.12rem;
+  line-height: 1.25;
+}
+
+.timeline-evidence-preview {
+  display: -webkit-box;
+  margin-top: .4rem;
+  color: var(--muted);
+  font-size: .78rem;
+  line-height: 1.45;
+  overflow: hidden;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.timeline-open-hint {
+  display: block;
+  margin-top: .65rem;
+  color: var(--accent-2);
+  font-family: var(--mono);
+  font-size: .58rem;
+  letter-spacing: .06em;
+}
+
+@media (min-width: 720px) {
+  .timeline-evidence {
+    max-width: 650px;
+  }
+}
