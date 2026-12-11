@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#161412">
 <title>The Lock-In — Player</title>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=IBM+Plex+Mono:wght@400;500&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;1,8..60,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/player/styles.css?v=22">
+<link rel="stylesheet" href="/player/styles.css?v=23">
 </head>
 <body class="is-join">
 <div id="toast" class="toast" hidden></div>
@@ -20,9 +20,10 @@
       <label>Your name (exactly as listed)<input id="joinName" autocomplete="name" placeholder="e.g. Sam Alexander"></label>
       <label>PIN<input id="joinPin" inputmode="numeric" maxlength="6" placeholder="4 digits"></label>
       <button id="btnJoin" class="btn">Open my file</button>
+      <p id="joinStatus" class="muted small" hidden style="margin-top:.65rem"></p>
       <p id="joinErr" class="error" hidden></p>
     </div>
-    <p class="join-hint">Tip: a magic invite link fills these in and signs you in automatically.</p>
+    <p class="join-hint">Tip: a magic invite link signs you in automatically.</p>
   </div>
 </section>
 <section id="view-app" class="view" hidden>
@@ -169,6 +170,6 @@
     </div>
   </main>
 </section>
-<script src="/player/app.js?v=22"></script>
+<script src="/player/app.js?v=23"></script>
 </body>
 </html>
