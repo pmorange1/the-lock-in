@@ -269,7 +269,7 @@ function renderDossierCards(d){
     return !!(code&&name&&pin);
   }
 
-  var TABS=["home","dossier","evidence","ask","abilities","moments"];
+  var TABS=["home","dossier","evidence","investigation","ask","abilities","moments"];
   function applyMomentFocus(day){
     day=Number(day)||1;
     var cards=document.querySelectorAll("#tab-moments .moment-card");
@@ -291,6 +291,7 @@ function renderDossierCards(d){
     });
     if(name==="dossier") loadDossier();
     if(name==="evidence") loadEvidence();
+    if(name==="investigation" && window.loadInvestigation) window.loadInvestigation();
     if(name==="moments"){ loadPlayers(); loadFinalVote(); loadMomentReceipts(); applyMomentFocus(window.__lockinDay||1); }
     if(name==="home") loadHome();
     if(name==="ask") loadAsk();
