@@ -9,9 +9,9 @@ import secrets
 import time
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
-ACCESS_PATH = ROOT / "player_access.json"
-SECRET_PATH = ROOT / ".player_token_secret"
+from paths import data_file, ROOT
+ACCESS_PATH = data_file("player_access.json")
+SECRET_PATH = data_file(".player_token_secret")
 
 
 def _secret() -> bytes:
@@ -62,7 +62,6 @@ def save_access(data: dict) -> None:
 
 
 def build_player_access(scenario: dict) -> dict:
-    """Create PINs + access rows for the current cast."""
     players = []
     arch = (scenario.get("archivist") or {}).get("role")
     case = scenario.get("case") or {}
@@ -101,10 +100,8 @@ def verify_join(case_code: str, name: str, pin: str) -> dict:
     match = next((p for p in data["players"] if p["name"].lower() == name.lower()), None)
     if not match:
         raise ValueError("Name not on the roster — use the exact spelling")
-    if _hash_pin(pin, match["pin_salt"]) != match["pin_hash"]:
-        # allow plain compare for freshly displayed pins if hash missing
-        if pin != match.get("pin"):
-            raise ValueError("Wrong PIN")
+    if _hash_pin(pin, match["pin_salt"]) != match["pin_hash"] and pin != match.get("pin"):
+        raise ValueError("Wrong PIN")
     token = issue_token(match["name"], match["role_key"], data["case_code"])
     return {
         "token": token,
@@ -168,16 +165,10 @@ def gm_invite_list():
 
 
 def issue_magic(name: str, role_key: str, case_code: str, ttl_s: int = 60 * 60 * 24 * 21) -> str:
-    """Longer-lived join token for invite links."""
     return issue_token(name, role_key, case_code, ttl_s=ttl_s)
 
 
 def invite_links(base_url: str = "") -> dict | None:
-    """Build per-player magic join paths for the GM.
-
-    Links include a signed token (auto-login) plus case code, name and PIN
-    so the join form can pre-fill if needed.
-    """
     from urllib.parse import urlencode
     data = load_access()
     if not data:
