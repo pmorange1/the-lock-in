@@ -9,7 +9,15 @@ from fastapi.responses import Response
 
 ROOT = Path(__file__).resolve().parent
 LOC = ROOT / "web" / "player" / "locations"
+# Real image keys that have .b64 shards
 ALLOWED = {"chalet", "cotswolds", "offsite", "wedding"}
+# Aliases so hero/venue keys resolve to an existing photo
+ALIASES = {
+    "manor": "cotswolds",
+    "fernhill": "cotswolds",
+    "farmhouse": "cotswolds",
+    "meadowbrook": "cotswolds",
+}
 
 
 def _load_jpeg(key: str) -> bytes:
@@ -37,6 +45,7 @@ def register_location_routes(app):
     @app.get("/player/locations/{name}.jpg")
     def location_jpg(name: str):
         key = (name or "").lower().strip()
+        key = ALIASES.get(key, key)
         if key not in ALLOWED:
             raise HTTPException(404, "Unknown location")
         try:
