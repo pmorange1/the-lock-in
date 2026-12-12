@@ -356,432 +356,137 @@ def register_player_routes(app, load_json, require_scenario):
             "is_killer": is_killer,
         }
 
+    
     @app.get("/api/public/evidence")
     def public_evidence(authorization: Optional[str] = Header(default=None)):
         p = require_player(authorization)
         s = require_scenario()
         sched = load_json("master_schedule.json") or []
+
         from game_day import day_info
         from skin import sk
+
         day = day_info(sched)["current_day"]
-        safe_rel = {"reliable": "solid", "ambiguous": "unclear"}
+
+        safe_rel = {
+            "reliable": "solid",
+            "ambiguous": "unclear"
+        }
+
+        # Match photographs to the actual generated evidence keys.
+        image_map = {
+            "door1": "/player/images/evidence/Access-logs.jpg",
+            "door2": "/player/images/evidence/Brass-key.jpg",
+            "tox": "/player/images/evidence/Pocket-notebook.jpg",
+            "envelope": "/player/images/evidence/Handwritten.letter%20.jpg",
+            "pins": "/player/images/evidence/Brass-key.jpg",
+            "twist": "/player/images/evidence/Pocket-notebook.jpg",
+            "wifi": "/player/images/evidence/Desk-telephone.jpg",
+            "draft": "/player/images/evidence/Handwritten.letter%20.jpg",
+        }
+
         out = []
+
+        # Public house evidence
         for e in s.get("evidence", []):
             eday = int(e.get("day") or 99)
+
             if eday > day:
                 continue
+
             rel = (e.get("reliability") or "").lower().strip()
             title = sk(e.get("title") or "", s)
             text = sk(e.get("text", ""), s)
-            
-        out.append({
-            "no": e.get("no"),
-            "day": eday,
-            "title": title,
-            "reliability": safe_rel.get(rel),
-            "text": text,
-            "display_kind": _evidence_kind(title, text),
-           "image": e.get("image"),
-           "source": "house",
-        })
 
+            evidence_key = str(e.get("key") or "")
 
-        # Board also carries private drops + ability finds
+            out.append({
+                "key": evidence_key,
+                "no": e.get("no"),
+                "day": eday,
+                "title": title,
+                "reliability": safe_rel.get(rel),
+                "text": text,
+                "display_kind": _evidence_kind(title, text),
+                "image": (
+                    e.get("image")
+                    or image_map.get(evidence_key)
+                ),
+                "source": "house",
+            })
+
+        # Add private drops and player discoveries.
         try:
             from game_day import day_info as _di
-            _info = _di(sched)
-            _date = _info.get("date")
-            _day = _info.get("current_day") or day
+            info = _di(sched)
+            release_date = info.get("date")
+            current_day = info.get("current_day") or day
         except Exception:
-            _date = None
-            _day = day
+            release_date = None
+            current_day = day
+
         if not p.get("is_archivist"):
             try:
                 from private_feed import player_private_items
-                for it in player_private_items(message_catalog(load_json), p.get("name"), _date) or []:
+
+                items = player_private_items(
+                    message_catalog(load_json),
+                    p.get("name"),
+                    release_date
+                ) or []
+
+                for item in items:
                     out.append({
-                        "no": None, "day": _day,
-                        "title": it.get("title") or "Sealed note",
+                        "no": None,
+                        "day": current_day,
+                        "title": item.get("title") or "Sealed note",
                         "reliability": "private",
-                        "text": (it.get("body") or it.get("preview") or "").strip(),
-                        "display_kind": "note", "source": "private", "id": it.get("id"),
+                        "text": (
+                            item.get("body")
+                            or item.get("preview")
+                            or ""
+                        ).strip(),
+                        "display_kind": "note",
+                        "source": "private",
+                        "id": item.get("id"),
+                        "image": item.get("image"),
                     })
+
             except Exception:
                 pass
+
             try:
                 from ability_finds import list_player_finds
-                for it in list_player_finds(p.get("name") or "") or []:
-                    text = (it.get("text") or "").strip()
-                    if not text: continue
+
+                for item in list_player_finds(p.get("name") or "") or []:
+                    item_text = (item.get("text") or "").strip()
+
+                    if not item_text:
+                        continue
+
                     out.append({
-                        "no": None, "day": it.get("day") or _day,
-                        "title": it.get("title") or "Find",
-                        "reliability": "find", "text": text,
-                        "display_kind": _evidence_kind(it.get("title") or "", text),
-                        "source": "find", "id": it.get("id"),
+                        "no": None,
+                        "day": item.get("day") or current_day,
+                        "title": item.get("title") or "Find",
+                        "reliability": "find",
+                        "text": item_text,
+                        "display_kind": _evidence_kind(
+                            item.get("title") or "",
+                            item_text
+                        ),
+                        "source": "find",
+                        "id": item.get("id"),
+                        "image": item.get("image"),
                     })
+
             except Exception:
                 pass
-        out.sort(key=lambda x: (x.get("day") or 0, x.get("no") or 0))
-        return out
 
-    @app.post("/api/me/suspects")
-    def me_suspects(body: PlayerSuspectsRequest, authorization: Optional[str] = Header(default=None)):
-        p = require_player(authorization)
-        if p["is_archivist"]:
-            raise HTTPException(400, "Archivist does not submit suspects")
-        from soft_pressure import record_suspects
-        try:
-            msg = record_suspects(require_scenario(), p["name"], body.suspect_a, body.suspect_b)
-            return {"ok": True, "message": msg}
-        except ValueError as e:
-            raise HTTPException(400, str(e))
-
-    @app.post("/api/me/challenge")
-    def me_challenge(body: PlayerChallengeRequest, authorization: Optional[str] = Header(default=None)):
-        p = require_player(authorization)
-        if p["is_archivist"]:
-            raise HTTPException(400, "Archivist does not submit the evidence challenge")
-        from soft_pressure import record_challenge
-        try:
-            msg = record_challenge(require_scenario(), p["name"], body.evidence_no)
-            return {"ok": True, "message": msg}
-        except ValueError as e:
-            raise HTTPException(400, str(e))
-
-    @app.get("/api/me/players")
-    def me_players(authorization: Optional[str] = Header(default=None)):
-        require_player(authorization)
-        s = require_scenario()
-        arch = s.get("archivist", {}).get("role")
-        names = [p["name"] for role, p in s.get("players", {}).items() if role != arch]
-        return {"players": sorted(names)}
-
-    @app.post("/api/me/office-hours")
-    def me_office_hours(body: OfficeHoursRequest, authorization: Optional[str] = Header(default=None)):
-        p = require_player(authorization)
-        if p["is_archivist"]:
-            raise HTTPException(400, "Archivist does not submit office-hours questions here")
-        from office_hours import ask_question
-        try:
-            return ask_question(p["name"], body.question, require_scenario())
-        except ValueError as e:
-            raise HTTPException(400, str(e))
-
-    @app.get("/api/me/abilities")
-    def me_abilities(authorization: Optional[str] = Header(default=None)):
-        p = require_player(authorization)
-        if p["is_archivist"]:
-            raise HTTPException(400, "Archivist has no investigator abilities")
-        from abilities import status_for
-        try:
-            from skin import sk
-            s = require_scenario()
-            role, rows = status_for(s, p["name"])
-            return {
-                "player": p["name"],
-                "role": role,
-                "abilities": [
-                    {"key": ab["key"], "name": ab["name"], "limit": ab["limit"], "used": used, "blurb": sk(ab["blurb"], s)}
-                    for ab, used in rows
-                ],
-            }
-        except ValueError as e:
-            raise HTTPException(400, str(e))
-
-    @app.post("/api/me/abilities/use")
-    def me_ability_use(body: PlayerAbilityRequest, authorization: Optional[str] = Header(default=None)):
-        p = require_player(authorization)
-        if p["is_archivist"]:
-            raise HTTPException(400, "Archivist has no investigator abilities")
-        from abilities import use_ability
-        try:
-            result = use_ability(require_scenario(), p["name"], body.key, body.arg, preview=body.preview)
-            return {
-                "ok": True,
-                "preview": body.preview,
-                "reply": result.get("reply"),
-                "public": result.get("public"),
-                "tips": [{"name": n, "message": m} for n, _ph, m in result.get("tips", [])],
-            }
-        except ValueError as e:
-            raise HTTPException(400, str(e))
-
-    @app.get("/api/gm/messages/released")
-    def gm_released_list():
-        from message_releases import list_released
-        return {"ids": list_released()}
-
-    @app.post("/api/gm/messages/{msg_id}/release")
-    def gm_release_message(msg_id: str):
-        from message_releases import release
-        if not msg_id or not str(msg_id).strip():
-            raise HTTPException(400, "Message id required")
-        # Always allow — GM UI is source of truth. Catalog is used for player delivery.
-        return release(msg_id)
-
-    @app.get("/api/me/office-hours")
-    def me_office_hours_status(authorization: Optional[str] = Header(default=None)):
-        p = require_player(authorization)
-        from office_hours import remaining, player_history
-        from game_config import OFFICE_HOURS_QUESTIONS as OHQ
-        return {
-            "remaining": 0 if p["is_archivist"] else remaining(p["name"]),
-            "max": OHQ,
-            "history": [] if p["is_archivist"] else player_history(p["name"]),
-        }
-
-    @app.get("/api/me/private-feed")
-    def me_private_feed(authorization: Optional[str] = Header(default=None)):
-        p = require_player(authorization)
-        if p.get("is_archivist"):
-            return {"items": [], "count": 0, "note": "Archivist uses the GM Companion schedule."}
-        raw_sched = load_json("master_schedule.json") or []
-        from game_day import day_info
-        from private_feed import player_private_items
-        info = day_info(raw_sched)
-        items = player_private_items(message_catalog(load_json), p["name"], info.get("date"))
-        return {"items": items, "count": len(items), "current_day": info.get("current_day"), "date": info.get("date")}
-
-    @app.get("/api/me/final-vote")
-    def me_final_vote_status(authorization: Optional[str] = Header(default=None)):
-        p = require_player(authorization)
-        if p["is_archivist"]:
-            raise HTTPException(400, "The Archivist does not submit a Day 5 vote.")
-        from score import player_final_status
-        try:
-            return player_final_status(require_scenario(), p["name"])
-        except ValueError as e:
-            raise HTTPException(400, str(e))
-
-    @app.post("/api/me/final-vote")
-    def me_final_vote(body: FinalVoteRequest, authorization: Optional[str] = Header(default=None)):
-        p = require_player(authorization)
-        if p["is_archivist"]:
-            raise HTTPException(400, "The Archivist does not submit a Day 5 vote.")
-        from score import submit_player_final
-        try:
-            return submit_player_final(
-                require_scenario(),
-                p["name"],
-                vote=body.vote,
-                exposed=body.exposed or [],
-                mentions_bonus=body.mentions_bonus,
-                rumour_influenced=body.rumour_influenced,
-                treated_plant_as_real=body.treated_plant_as_real,
-                lookout_path=body.lookout_path,
+        out.sort(
+            key=lambda x: (
+                x.get("day") or 0,
+                x.get("no") or 0
             )
-        except ValueError as e:
-            raise HTTPException(400, str(e))
-
-    @app.get("/api/me/evidence-notes")
-    def me_evidence_notes(authorization: Optional[str] = Header(default=None)):
-        p = require_player(authorization)
-
-        if p.get("is_archivist"):
-            raise HTTPException(400, "This board is for investigators.")
-
-        import json
-        from pathlib import Path
-
-        from paths import data_file
-        path = data_file("player_evidence_notes.json")
-
-        try:
-            data = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
-        except (OSError, json.JSONDecodeError):
-            raise HTTPException(500, "Could not read your private notes.")
-
-        case_key = str(p.get("case_code") or "").strip().lower()
-        player_key = str(p.get("name") or "").strip().lower()
-
-        return {
-            "notes": data.get(case_key, {}).get(player_key, {})
-        }
-
-    @app.post("/api/me/evidence-notes")
-    def save_me_evidence_note(
-        body: PlayerEvidenceNoteRequest,
-        authorization: Optional[str] = Header(default=None)
-    ):
-        p = require_player(authorization)
-
-        if p.get("is_archivist"):
-            raise HTTPException(400, "This board is for investigators.")
-
-        if not body.evidence_key or len(body.evidence_key) > 240:
-            raise HTTPException(400, "Invalid evidence item.")
-
-        if body.status not in {
-            "unmarked", "trusted", "uncertain", "disputed"
-        }:
-            raise HTTPException(400, "Invalid evidence assessment.")
-
-        if len(body.note or "") > 1200:
-            raise HTTPException(400, "Notes must be 1,200 characters or fewer.")
-
-        import json
-        from pathlib import Path
-        import os
-
-        from paths import data_file
-        path = data_file("player_evidence_notes.json")
-
-        try:
-            data = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
-        except (OSError, json.JSONDecodeError):
-            raise HTTPException(500, "Could not read your private notes.")
-
-        case_key = str(p.get("case_code") or "").strip().lower()
-        player_key = str(p.get("name") or "").strip().lower()
-
-        case_data = data.setdefault(case_key, {})
-        player_data = case_data.setdefault(player_key, {})
-
-        if body.status == "unmarked" and not (body.note or "").strip():
-            player_data.pop(body.evidence_key, None)
-        else:
-            player_data[body.evidence_key] = {
-                "status": body.status,
-                "note": (body.note or "").strip()
-            }
-
-        temp_path = path.with_suffix(".tmp")
-
-        try:
-            temp_path.write_text(
-                json.dumps(data, ensure_ascii=False, indent=2),
-                encoding="utf-8"
-            )
-            os.replace(temp_path, path)
-        except OSError:
-            raise HTTPException(500, "Could not save your private notes.")
-
-        return {"ok": True, "saved": True}
-
-    @app.get("/api/me/investigation")
-    def get_me_investigation(
-        authorization: Optional[str] = Header(default=None)
-    ):
-        p = require_player(authorization)
-
-        if p.get("is_archivist"):
-            raise HTTPException(400, "Investigation is for investigators.")
-
-        import json
-        from pathlib import Path
-
-        from paths import data_file
-        path = data_file("player_investigations.json")
-
-        try:
-            stored = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
-        except (OSError, json.JSONDecodeError):
-            raise HTTPException(500, "Could not read your private investigation.")
-
-        case_key = str(p.get("case_code") or "").strip().lower()
-        player_key = str(p.get("name") or "").strip().lower()
-
-        investigation = (
-            stored.get(case_key, {}).get(player_key, {})
         )
 
-        return {
-            "investigation": {
-                "links": investigation.get("links", []),
-                "contradictions": investigation.get("contradictions", []),
-                "suspects": investigation.get("suspects", {}),
-                "theories": investigation.get("theories", [])
-            }
-        }
-
-    @app.post("/api/me/investigation")
-    def save_me_investigation(
-        body: PlayerInvestigationRequest,
-        authorization: Optional[str] = Header(default=None)
-    ):
-        p = require_player(authorization)
-
-        if p.get("is_archivist"):
-            raise HTTPException(400, "Investigation is for investigators.")
-
-        if len(body.links) > 100 or len(body.contradictions) > 100:
-            raise HTTPException(400, "Too many investigation entries.")
-
-        if len(body.theories) > 100 or len(body.suspects) > 100:
-            raise HTTPException(400, "Too many investigation entries.")
-
-        for item in body.links + body.contradictions:
-            if (
-                not isinstance(item.get("a"), str)
-                or not isinstance(item.get("b"), str)
-                or not isinstance(item.get("reason"), str)
-                or len(item.get("a", "")) > 240
-                or len(item.get("b", "")) > 240
-                or len(item.get("reason", "")) > 1000
-            ):
-                raise HTTPException(400, "Invalid evidence connection.")
-
-        for name, item in body.suspects.items():
-            if (
-                not isinstance(name, str)
-                or len(name) > 100
-                or not isinstance(item, dict)
-                or item.get("level") not in {
-                    "watch", "possible", "strong", "unlikely"
-                }
-                or not isinstance(item.get("note", ""), str)
-                or len(item.get("note", "")) > 1200
-            ):
-                raise HTTPException(400, "Invalid suspect profile.")
-
-        for item in body.theories:
-            if (
-                not isinstance(item.get("title"), str)
-                or not isinstance(item.get("body"), str)
-                or len(item.get("title", "")) > 100
-                or len(item.get("body", "")) > 2000
-            ):
-                raise HTTPException(400, "Invalid investigation theory.")
-
-        import json
-        import os
-        from pathlib import Path
-
-        from paths import data_file
-        path = data_file("player_investigations.json")
-
-        try:
-            stored = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
-        except (OSError, json.JSONDecodeError):
-            raise HTTPException(500, "Could not read your private investigation.")
-
-        case_key = str(p.get("case_code") or "").strip().lower()
-        player_key = str(p.get("name") or "").strip().lower()
-
-        case_data = stored.setdefault(case_key, {})
-        case_data[player_key] = {
-            "links": body.links,
-            "contradictions": body.contradictions,
-            "suspects": body.suspects,
-            "theories": body.theories
-        }
-
-        temp_path = path.with_suffix(".tmp")
-
-        try:
-            temp_path.write_text(
-                json.dumps(stored, ensure_ascii=False, indent=2),
-                encoding="utf-8"
-            )
-            os.replace(temp_path, path)
-        except OSError:
-            raise HTTPException(500, "Could not save your private investigation.")
-
-        return {"ok": True, "saved": True}
-
-    try:
-        from lock_routes import register_player_lock_routes
-        register_player_lock_routes(app, require_scenario, require_player)
-    except Exception:
-        pass
+        return out
