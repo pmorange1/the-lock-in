@@ -85,7 +85,7 @@ def variant_tips(s):
                   f"Do not say {I['killer']} outright. Reward good logic with one extra fact, never the answer."],
         "corrupt": [f"Best scapegoat: {I[top]} ({top}); evidence score {sc[top]} without being the Killer.",
                     f"Killer {I['killer']} has evidence score {sc['killer']}. Real tells to bury: {tells}."],
-        "chaotic": [f"Seed three accusations: {', '.join(I[r] for r in scape[:2])}, then {I['killer']} late.",
+        "chaotic": [f"Seed three accusations: {', '.join(str(I[r]) for r in scape[:2])}, then {I['killer']} late.",
                     "Tell each player a different 'confirmed' detail; praise weak logic."],
         "self_interested": [("Only " + I['killer'] + " holds a clue about your secret (the victim's notes). Keep their attention elsewhere." if knows == ar
                              else f"The Killer's notes are about {I[knows]}, not you. Your risk is the evidence trail around {I[ar]}."),
