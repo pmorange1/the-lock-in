@@ -199,7 +199,10 @@ def ability_lines(role):
 
 
 def _load():
-    return json.loads(LOG_PATH.read_text(encoding="utf-8")) if LOG_PATH.exists() else {"uses": [], "used_leads": {}, "planted": []}
+    try:
+        return json.loads(LOG_PATH.read_text(encoding="utf-8")) if LOG_PATH.exists() else {"uses": [], "used_leads": {}, "planted": []}
+    except Exception:
+        return {"uses": [], "used_leads": {}, "planted": []}
 
 
 def planted_items():
@@ -241,7 +244,7 @@ def use_ability(s, player_name, key, arg=None, day=None, preview=False, rng=None
         res["planted"]["text"] = sk(res["planted"]["text"], s)
     res["tips"] = [(n, p, sk(m, s)) for n, p, m in res.get("tips", [])]
     res["player"], res["phone"] = s["players"][role]["name"], s["players"][role]["phone"]
-    if not preview and res.get("spent", True):       
+    if not preview and res.get("spent", True):
         st["uses"].append({
             "date": day,
             "player": res["player"],
@@ -260,5 +263,9 @@ def use_ability(s, player_name, key, arg=None, day=None, preview=False, rng=None
         if res.get("planted"):
             st.setdefault("planted", []).append(res["planted"])
     if not preview:
-        LOG_PATH.write_text(json.dumps(st, indent=2), encoding="utf-8")
+        try:
+            LOG_PATH.parent.mkdir(parents=True, exist_ok=True)
+            LOG_PATH.write_text(json.dumps(st, indent=2), encoding="utf-8")
+        except Exception as e:
+            res["gm_note"] = (res.get("gm_note") or "") + f" [log write failed: {e}]"
     return res
