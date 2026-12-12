@@ -79,12 +79,22 @@ def build_scenario(players, archivist_name, rng=None, archivist_variant=None, fo
     ids = {r: i + 1 for i, r in enumerate(order)}
     players_by_role = {}
     hi = 0
+    
     for r in roles:
         if r == ar:
-            players_by_role[r] = {"name": archivist_name, "id_no": ids[r]}
+            players_by_role[r] = {
+                "name": archivist_name,
+                "id_no": ids[r],
+                "phone": archivist.get("phone") or "",
+            }
         else:
-            players_by_role[r] = {"name": humans[hi]["name"], "id_no": ids[r]}
+            players_by_role[r] = {
+                "name": humans[hi]["name"],
+                "id_no": ids[r],
+                "phone": humans[hi].get("phone") or "",
+            }
             hi += 1
+
     pr = set(roles)
     plan_forced = {k: val for k, val in forced.items() if k not in VARIATION_KEYS}
     v = _plan(rng, pr, plan_forced)
