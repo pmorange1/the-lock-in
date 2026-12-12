@@ -1614,3 +1614,159 @@ button.ev-card.exhibit-card {
     font-size: .67rem;
   }
 }
+
+/* =========================================
+   THE LOCK-IN — CLEAN EVIDENCE DRAWER
+   ========================================= */
+
+#evidenceModal {
+  align-items: end;
+  justify-items: center;
+  padding: 0;
+}
+
+#evidenceModal .evidence-panel {
+  display: flex;
+  flex-direction: column;
+  gap: .65rem;
+  width: 100%;
+  max-width: 620px;
+  min-width: 0;
+  max-height: 90dvh;
+  overflow-x: hidden;
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: .85rem 1rem calc(1.2rem + env(safe-area-inset-bottom, 0px));
+  border-radius: 20px 20px 0 0;
+}
+
+#evidenceModal .sheet-head {
+  min-height: 38px;
+  margin: 0;
+  padding-right: 2.8rem;
+}
+
+#evidenceModal #evModalMeta {
+  font-family: var(--mono);
+  font-size: .65rem;
+  letter-spacing: .08em;
+}
+
+#evidenceModal .sheet-close {
+  position: absolute;
+  top: .55rem;
+  right: .55rem;
+  z-index: 3;
+}
+
+#evidenceModal .exhibit-detail-image {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  height: auto;
+  max-height: 230px;
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  overflow: hidden;
+  border-radius: 11px;
+  background: #211b18;
+  border: 1px solid #b99a72;
+}
+
+#evidenceModal .exhibit-detail-image[hidden] {
+  display: none !important;
+}
+
+#evidenceModal .exhibit-detail-image img {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  max-height: 230px;
+  object-fit: contain;
+  object-position: center;
+}
+
+#evidenceModal.has-exhibit-image .sheet-prop {
+  display: none;
+}
+
+#evidenceModal .sheet-prop {
+  flex: 0 0 auto;
+  height: 52px;
+  margin: 0;
+  border-radius: 8px;
+}
+
+#evidenceModal .sheet-title {
+  margin: .1rem 0;
+  font-size: 1.55rem;
+  line-height: 1.12;
+  overflow-wrap: anywhere;
+}
+
+#evidenceModal .sheet-body {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  margin: 0;
+  padding: .8rem;
+  border: 1px solid #d3bd9d;
+  border-radius: 9px;
+  background: rgba(255,251,241,.8);
+  font-size: .94rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+#evidenceModal .sheet-body br {
+  display: block;
+  content: "";
+  margin-bottom: .25rem;
+}
+
+#evidenceModal .evidence-assessment {
+  margin-top: .1rem;
+  padding-top: .75rem;
+}
+
+#evidenceModal .evidence-assessment .eyebrow {
+  margin-bottom: .55rem;
+  font-size: .65rem;
+}
+
+#evidenceModal .assessment-options {
+  gap: .4rem;
+}
+
+#evidenceModal .assessment-options button {
+  min-width: 0;
+  min-height: 44px;
+  border-radius: 8px;
+  font-size: .8rem;
+}
+
+#evidenceModal #evidencePrivateNote {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+#evidenceModal #btnSaveEvidenceNote {
+  min-height: 46px;
+  border-radius: 9px;
+}
+
+@media (min-width: 700px) {
+  #evidenceModal {
+    align-items: center;
+    padding: 1.5rem;
+  }
+
+  #evidenceModal .evidence-panel {
+    width: min(620px, 100%);
+    max-height: 88vh;
+    border-radius: 18px;
+  }
+}
