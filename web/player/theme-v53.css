@@ -1,0 +1,289 @@
+/* v53 — logo header, simplified Today, TOP SECRET private evidence, texture */
+
+/* ---- Brand logo in persistent header ---- */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  padding: .65rem 1rem;
+  background:
+    linear-gradient(180deg, #1c1614 0%, #151110 100%),
+    repeating-linear-gradient(90deg, transparent, transparent 3px, rgba(120,90,60,.04) 3px, rgba(120,90,60,.04) 4px);
+  border-bottom: 1px solid #3a2e28;
+  box-shadow: 0 4px 18px rgba(0,0,0,.35);
+  position: sticky;
+  top: 0;
+  z-index: 40;
+}
+.topbar .brand {
+  display: flex;
+  align-items: center;
+  gap: .7rem;
+  min-width: 0;
+}
+.lockin-logo {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1;
+}
+.lockin-logo .logo-mark {
+  font-family: var(--serif), Georgia, serif;
+  font-size: .62rem;
+  letter-spacing: .28em;
+  text-transform: uppercase;
+  color: #c9a87a;
+  opacity: .85;
+}
+.lockin-logo .logo-word {
+  font-family: var(--serif), Georgia, serif;
+  font-weight: 600;
+  font-size: 1.15rem;
+  letter-spacing: .06em;
+  color: #f5e6d0;
+  text-shadow: 0 1px 0 #2a1c1a, 0 0 12px rgba(180,120,60,.25);
+  border-bottom: 2px solid #8b2e2a;
+  padding-bottom: 1px;
+}
+.lockin-logo .logo-word span {
+  color: #e07a6e;
+}
+.topbar #meName {
+  display: block;
+  font-size: .92rem;
+  color: #f0e0cc;
+}
+.topbar #meRole {
+  font-size: .72rem;
+  color: #a89480;
+}
+
+/* ---- Simplified Today / Day screen ---- */
+#tab-home .panel-head,
+#tab-home #homeDayTrack,
+#tab-home #homeActions,
+#tab-home #homePrivate,
+#tab-home #homeFeed,
+#tab-home h2.section {
+  display: none !important;
+}
+#tab-home .day-brief {
+  margin: .5rem 0 1.25rem;
+}
+#tab-home .day-brief .day-label {
+  margin: 0 0 .15rem;
+  font-size: .68rem;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: #e07a6e;
+  font-weight: 600;
+}
+#tab-home .day-brief h1 {
+  margin: 0 0 .85rem;
+  font-family: var(--serif), Georgia, serif;
+  font-size: 1.75rem;
+  color: #fff0dc;
+}
+.know-so-far {
+  background: linear-gradient(165deg, rgba(255,248,236,.97), rgba(243,230,208,.95));
+  border: 1px solid #c9a87a;
+  border-radius: 12px;
+  padding: .9rem 1rem;
+  color: #2a1c1a;
+  box-shadow: 0 4px 16px rgba(40,25,15,.1);
+  margin-bottom: .75rem;
+}
+.know-so-far h2 {
+  margin: 0 0 .45rem;
+  font-family: var(--serif), Georgia, serif;
+  font-size: 1.05rem;
+  color: #2a1c1a;
+}
+.know-so-far #homeSummary {
+  margin: 0;
+  line-height: 1.55;
+  color: #3b302a;
+  font-size: .95rem;
+}
+.know-so-far #homeSummary ul {
+  margin: .35rem 0 0;
+  padding-left: 1.15rem;
+}
+.know-so-far #homeSummary li {
+  margin: .25rem 0;
+}
+
+details.play-guide {
+  background: #1a1513;
+  border: 1px solid #4a3a32;
+  border-radius: 12px;
+  overflow: hidden;
+}
+details.play-guide > summary {
+  cursor: pointer;
+  list-style: none;
+  padding: .85rem 1rem;
+  font-family: var(--serif), Georgia, serif;
+  font-weight: 600;
+  color: #e8d4b8;
+  background: linear-gradient(180deg, #241e1b, #1a1513);
+}
+details.play-guide > summary::-webkit-details-marker { display: none; }
+details.play-guide > summary::after {
+  content: "\25B8";
+  float: right;
+  color: #c9a87a;
+  transition: transform .15s;
+}
+details.play-guide[open] > summary::after {
+  transform: rotate(90deg);
+}
+details.play-guide .play-guide-body {
+  padding: 0 1rem 1rem;
+  color: #c4b3a0;
+  font-size: .9rem;
+  line-height: 1.55;
+  border-top: 1px solid #332824;
+}
+details.play-guide .play-guide-body h3 {
+  margin: .85rem 0 .35rem;
+  font-family: var(--serif), Georgia, serif;
+  font-size: .95rem;
+  color: #e8d4b8;
+}
+details.play-guide .play-guide-body p { margin: .35rem 0; }
+details.play-guide .play-guide-body ul {
+  margin: .25rem 0;
+  padding-left: 1.15rem;
+}
+
+/* Hero on day screen */
+#tab-home .case-hero {
+  height: clamp(180px, 48vw, 260px) !important;
+  min-height: 180px !important;
+  margin-bottom: .85rem;
+}
+
+/* ---- TOP SECRET private evidence ---- */
+.ev-card.is-private,
+.ev-card[data-source="private"],
+button.ev-card.is-private {
+  position: relative;
+  background: linear-gradient(160deg, #1a1412 0%, #2a1c1a 55%, #1f1614 100%) !important;
+  border: 1px solid #6b3a32 !important;
+  color: #e8d4b8 !important;
+  overflow: hidden;
+}
+.ev-card.is-private .exhibit-thumb,
+.ev-card[data-source="private"] .exhibit-thumb {
+  background:
+    radial-gradient(ellipse at 30% 20%, #3a2824 0%, transparent 55%),
+    linear-gradient(145deg, #2a1c1a, #151110);
+  position: relative;
+  min-height: 120px;
+}
+.ev-card.is-private .exhibit-thumb::before,
+.ev-card[data-source="private"] .exhibit-thumb::before {
+  content: "";
+  position: absolute;
+  inset: 12%;
+  border: 2px dashed rgba(180,80,70,.35);
+  border-radius: 4px;
+  pointer-events: none;
+}
+.ev-card.is-private .exhibit-thumb::after,
+.ev-card[data-source="private"] .exhibit-thumb::after {
+  content: "CLASSIFIED";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%) rotate(-18deg);
+  font-family: var(--mono), "IBM Plex Mono", monospace;
+  font-size: .7rem;
+  font-weight: 700;
+  letter-spacing: .2em;
+  color: rgba(180,60,50,.55);
+  border: 2px solid rgba(180,60,50,.4);
+  padding: .35rem .55rem;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.ev-card.is-private .top-secret-stamp,
+.ev-card[data-source="private"] .top-secret-stamp {
+  position: absolute;
+  top: 10px;
+  right: 8px;
+  z-index: 3;
+  font-family: var(--mono), "IBM Plex Mono", monospace;
+  font-size: .58rem;
+  font-weight: 800;
+  letter-spacing: .14em;
+  color: #c44;
+  border: 2px solid #c44;
+  padding: .22rem .4rem;
+  transform: rotate(12deg);
+  background: rgba(40,10,10,.55);
+  box-shadow: 0 0 0 1px rgba(0,0,0,.4);
+  pointer-events: none;
+  text-transform: uppercase;
+}
+.ev-card.is-private .ev-title,
+.ev-card[data-source="private"] .ev-title,
+.ev-card.is-private h3,
+.ev-card[data-source="private"] h3 {
+  color: #f0dcc4 !important;
+}
+.ev-card.is-private .muted,
+.ev-card[data-source="private"] .muted {
+  color: #a89480 !important;
+}
+
+.evidence-panel.is-private .sheet-head .pill {
+  background: #5c1e1a;
+  color: #f0c0b8;
+  border-color: #8b2e2a;
+}
+.evidence-panel.is-private .exhibit-detail-image {
+  position: relative;
+  background: #1a1412;
+  min-height: 120px;
+}
+.evidence-panel.is-private .exhibit-detail-image::after {
+  content: "TOP SECRET";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%) rotate(-14deg);
+  font-family: var(--mono), monospace;
+  font-weight: 800;
+  font-size: 1.1rem;
+  letter-spacing: .18em;
+  color: rgba(200,60,50,.55);
+  border: 3px solid rgba(200,60,50,.45);
+  padding: .4rem .7rem;
+  pointer-events: none;
+}
+
+.filter-pill[data-ev-filter="private"].active {
+  background: #5c1e1a;
+  border-color: #8b2e2a;
+  color: #f0c0b8;
+}
+
+body:not(.is-join) .main {
+  background-image:
+    radial-gradient(ellipse at top, rgba(40,28,22,.5), transparent 55%),
+    repeating-linear-gradient(0deg, transparent, transparent 24px, rgba(80,60,40,.03) 24px, rgba(80,60,40,.03) 25px);
+}
+
+#abilityResult {
+  margin-top: .75rem;
+  padding: .75rem;
+  background: #1a1513;
+  border: 1px solid #4a3a32;
+  border-radius: 10px;
+  color: #e8d4b8;
+  white-space: pre-wrap;
+}
