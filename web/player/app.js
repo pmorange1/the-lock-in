@@ -571,19 +571,37 @@ if(ev){
         sp.innerHTML=kindGlyph(evidenceKind(item));
       }
 
-      var imageHost=$("evModalImage");
+      
+var imageHost=$("evModalImage");
+var modal=$("evidenceModal");
 
-      if(imageHost){
-        if(item.image){
-          imageHost.innerHTML=
-            '<img src="'+esc(item.image)+'" alt="'+
-            esc(item.title||"Evidence photograph")+'">';
-          imageHost.hidden=false;
-        }else{
-          imageHost.innerHTML="";
-          imageHost.hidden=true;
-        }
-      }
+if(imageHost){
+  imageHost.innerHTML="";
+
+  if(item.image){
+    var img=document.createElement("img");
+    img.alt=item.title||"Evidence photograph";
+    img.src=item.image;
+
+    img.onerror=function(){
+      imageHost.hidden=true;
+      modal.classList.remove("has-exhibit-image");
+    };
+
+    img.onload=function(){
+      imageHost.hidden=false;
+      modal.classList.add("has-exhibit-image");
+    };
+
+    imageHost.appendChild(img);
+    imageHost.hidden=false;
+    modal.classList.add("has-exhibit-image");
+  }else{
+    imageHost.hidden=true;
+    modal.classList.remove("has-exhibit-image");
+  }
+}
+
 
       var saved=(window.__evidenceNotes||{})[
         evidenceKey(item)
