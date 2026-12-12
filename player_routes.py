@@ -374,16 +374,18 @@ def register_player_routes(app, load_json, require_scenario):
         }
 
         # Match photographs to the actual generated evidence keys.
+        
         image_map = {
-            "door1": "/player/images/evidence/Access-logs.jpg",
-            "door2": "/player/images/evidence/Brass-key.jpg",
-            "tox": "/player/images/evidence/Pocket-notebook.jpg",
-            "envelope": "/player/images/evidence/Handwritten.letter%20.jpg",
-            "pins": "/player/images/evidence/Brass-key.jpg",
-            "twist": "/player/images/evidence/Pocket-notebook.jpg",
-            "wifi": "/player/images/evidence/Desk-telephone.jpg",
-            "draft": "/player/images/evidence/Handwritten.letter%20.jpg",
+            1: "/player/images/evidence/Access-logs.jpg",
+            2: "/player/images/evidence/Brass-key.jpg",
+            3: "/player/images/evidence/Pocket-notebook.jpg",
+            6: "/player/images/evidence/Handwritten.letter%20.jpg",
+            7: "/player/images/evidence/Brass-key.jpg",
+            8: "/player/images/evidence/Pocket-notebook.jpg",
+            9: "/player/images/evidence/Desk-telephone.jpg",
+            10: "/player/images/evidence/Handwritten.letter%20.jpg",
         }
+
 
         out = []
 
@@ -398,7 +400,7 @@ def register_player_routes(app, load_json, require_scenario):
             title = sk(e.get("title") or "", s)
             text = sk(e.get("text", ""), s)
 
-            evidence_key = str(e.get("key") or "")
+            evidence_key = str(e.get("no") or "")
 
             out.append({
                 "key": evidence_key,
@@ -410,7 +412,7 @@ def register_player_routes(app, load_json, require_scenario):
                 "display_kind": _evidence_kind(title, text),
                 "image": (
                     e.get("image")
-                    or image_map.get(evidence_key)
+                    or image_map.get(e.get("no"))
                 ),
                 "source": "house",
             })
