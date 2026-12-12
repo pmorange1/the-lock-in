@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="en">
 <head>
@@ -6,16 +7,17 @@
 <meta name="theme-color" content="#171515">
 <title>The Lock-In — Player</title>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=IBM+Plex+Mono:wght@400;500&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;1,8..60,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/player/styles.css?v=38">
-<link rel="stylesheet" href="/player/theme-extras.css?v=39">
+<link rel="stylesheet" href="/player/styles.css?v=40">
+<link rel="stylesheet" href="/player/theme-extras.css?v=40">
 </head>
 <body class="is-join">
 <div id="toast" class="toast" hidden></div>
+
 <section id="view-join" class="view">
   <div class="join-card">
     <p class="eyebrow red">THE LOCK-IN</p>
-    <h1 class="serif">Player companion</h1>
-    <p class="muted">Your private companion for the weekend. Use the invite from your GM, or enter the details below.</p>
+    <h1 class="serif">The house is waiting.</h1>
+    <p class="muted">Your private companion for the investigation.</p>
     <label>Case code<input id="caseCode" autocomplete="off" autocapitalize="characters"></label>
     <label>Your name<input id="joinName" autocomplete="name"></label>
     <label>PIN<input id="joinPin" type="password" inputmode="numeric" autocomplete="one-time-code"></label>
@@ -24,6 +26,7 @@
     <button type="button" class="btn" id="btnJoin">Enter the house</button>
   </div>
 </section>
+
 <section id="appShell" class="view" hidden>
   <header class="topbar">
     <div>
@@ -33,11 +36,14 @@
     </div>
     <span class="pill" id="signalProgress">DAY —</span>
   </header>
+
   <main class="main">
     <div id="tab-home" class="tab-panel">
       <div class="case-hero" id="caseHero" data-loc="manor" hidden>
         <div class="case-hero-art" aria-hidden="true"></div>
-        <div class="case-hero-fade"><p class="case-hero-venue" id="caseHeroVenue"></p></div>
+        <div class="case-hero-fade">
+          <p class="case-hero-venue" id="caseHeroVenue"></p>
+        </div>
       </div>
       <div class="panel-head">
         <div class="row-between">
@@ -48,22 +54,26 @@
         <p class="muted" id="homeSub"></p>
         <p class="whisper" id="homeWhisper" hidden></p>
       </div>
-      <div id="homeDayTrack" class="day-track" aria-hidden="true"></div>
-      <h2 class="section">What to do</h2>
+      <div id="homeDayTrack" class="day-track"></div>
+      <h2 class="section">Your next move</h2>
       <div id="homeActions" class="stack"></div>
-      <h2 class="section">For you <span id="statPrivate" class="pill pill-accent">0</span></h2>
+      <h2 class="section">For your eyes only <span id="statPrivate" class="pill pill-accent">0</span></h2>
       <div id="homePrivate" class="stack"></div>
-      <h2 class="section">House board <span id="statPublic" class="pill">0</span></h2>
+      <h2 class="section">The house board <span id="statPublic" class="pill">0</span></h2>
       <div id="homeFeed" class="stack"></div>
     </div>
+
     <div id="tab-dossier" class="tab-panel" hidden>
       <div class="panel-head">
         <p class="eyebrow red">EYES ONLY</p>
         <h1 class="serif" id="dossierTitle">Your dossier</h1>
         <p class="muted" id="dossierRole"></p>
       </div>
-      <div id="dossierStructured" class="stack"><div class="card muted">Loading…</div></div>
+      <div id="dossierStructured" class="stack">
+        <div class="card muted">Loading your file…</div>
+      </div>
     </div>
+
     <div id="tab-evidence" class="tab-panel" hidden>
       <div class="panel-head">
         <div class="row-between">
@@ -71,6 +81,7 @@
           <span id="evidenceCountBadge" class="pill pill-neutral">0</span>
         </div>
         <h1 class="serif">Evidence</h1>
+        <p class="muted">Look closely. Not everything is what it seems.</p>
       </div>
       <div id="evidenceFilters" class="filter-bar" role="group">
         <button type="button" class="filter-pill active" data-ev-filter="all">All</button>
@@ -80,14 +91,16 @@
       </div>
       <div id="evidenceList" class="ev-grid"></div>
     </div>
+
     <div id="tab-more" class="tab-panel" hidden>
-      <p class="eyebrow red">More</p>
-      <h1 class="serif">Tools</h1>
-      <button type="button" class="more-card" data-go="abilities"><span class="more-ico">⚡</span><span><b>Powers</b><small>Use your once-per-game ability</small></span></button>
+      <p class="eyebrow red">THE TOOLKIT</p>
+      <h1 class="serif">More</h1>
+      <button type="button" class="more-card" data-go="abilities"><span class="more-ico">⚡</span><span><b>Your powers</b><small>Use your once-per-game ability</small></span></button>
       <button type="button" class="more-card" data-go="ask"><span class="more-ico">?</span><span><b>Ask the Archivist</b><small>Office hours</small></span></button>
-      <button type="button" class="more-card" data-go="moments"><span class="more-ico">◉</span><span><b>Votes & moments</b><small>Day 3–5 group actions</small></span></button>
+      <button type="button" class="more-card" data-go="moments"><span class="more-ico">◉</span><span><b>Votes & moments</b><small>Group decisions</small></span></button>
       <button type="button" class="btn secondary" id="btnLogout">Log out</button>
     </div>
+
     <div id="tab-abilities" class="tab-panel" hidden>
       <p class="eyebrow red">POWERS</p>
       <h1 class="serif">Your abilities</h1>
@@ -101,13 +114,15 @@
         <pre id="abilityResult" class="result" hidden></pre>
       </div>
     </div>
+
     <div id="tab-ask" class="tab-panel" hidden>
       <p class="eyebrow red">OFFICE HOURS</p>
       <h1 class="serif">Ask the Archivist</h1>
-      <label>Question<textarea id="ohQuestion" rows="3"></textarea></label>
-      <button type="button" class="btn" id="btnOfficeHours">Send</button>
+      <label>Your question<textarea id="ohQuestion" rows="3"></textarea></label>
+      <button type="button" class="btn" id="btnOfficeHours">Send question</button>
       <p id="ohStatus" class="muted"></p>
     </div>
+
     <div id="tab-moments" class="tab-panel" hidden>
       <p class="eyebrow red">VOTES</p>
       <h1 class="serif">Moments</h1>
@@ -115,38 +130,51 @@
         <h3>Suspects</h3>
         <label>Suspect A<select id="suspectA"></select></label>
         <label>Suspect B<select id="suspectB"></select></label>
-        <button type="button" class="btn" id="btnSubmitSuspects">Record</button>
+        <button type="button" class="btn" id="btnSubmitSuspects">Record suspects</button>
       </div>
       <div class="card">
         <h3>Final vote</h3>
         <label>Who is the Killer?<select id="finalVote"></select></label>
         <label>Expose<select id="finalExposed"></select></label>
         <label>Lookout path<select id="finalLookoutPath"><option value="">Choose…</option><option value="private">PRIVATE</option><option value="shared">SHARED</option></select></label>
-        <button type="button" class="btn" id="btnFinalVote">Submit final</button>
+        <button type="button" class="btn" id="btnFinalVote">Submit final vote</button>
       </div>
     </div>
   </main>
-  <nav class="tabbar player-tabs">
+
+  <nav class="tabbar player-tabs" aria-label="Main navigation">
     <button type="button" class="tab active" data-tab="home">Today</button>
     <button type="button" class="tab" data-tab="dossier">My Story</button>
     <button type="button" class="tab" data-tab="evidence">Evidence</button>
     <button type="button" class="tab" data-tab="more">More</button>
   </nav>
 </section>
+
 <div id="intelModal" class="sheet-modal" hidden aria-hidden="true">
-  <div class="sheet">
-    <header class="sheet-head"><span class="pill" id="intelKind">NOTE</span><button type="button" class="icon-btn" data-close-sheet>×</button></header>
-    <h2 id="intelTitle" class="serif"></h2>
-    <p id="intelBody" class="body"></p>
-  </div>
+  <div class="sheet-backdrop" data-close-sheet></div>
+  <section class="sheet sheet-panel" role="dialog" aria-modal="true">
+    <header class="sheet-head">
+      <span class="pill" id="intelKind">NOTE</span>
+      <button type="button" class="sheet-close" data-close-sheet aria-label="Close">×</button>
+    </header>
+    <h2 id="intelTitle" class="sheet-title"></h2>
+    <div id="intelBody" class="sheet-body"></div>
+  </section>
 </div>
+
 <div id="evidenceModal" class="sheet-modal" hidden aria-hidden="true">
-  <div class="sheet">
-    <header class="sheet-head"><span class="pill" id="evModalMeta">EVIDENCE</span><button type="button" class="icon-btn" data-close-sheet>×</button></header>
-    <h2 id="evModalTitle" class="serif"></h2>
-    <p id="evModalBody" class="body"></p>
-  </div>
+  <div class="sheet-backdrop" data-close-sheet></div>
+  <section class="sheet sheet-panel" role="dialog" aria-modal="true">
+    <header class="sheet-head">
+      <span class="pill" id="evModalMeta">EVIDENCE</span>
+      <button type="button" class="sheet-close" data-close-sheet aria-label="Close">×</button>
+    </header>
+    <div class="sheet-prop" aria-hidden="true">✦</div>
+    <h2 id="evModalTitle" class="sheet-title"></h2>
+    <div id="evModalBody" class="sheet-body"></div>
+  </section>
 </div>
-<script src="/player/app.js?v=39"></script>
+
+<script src="/player/app.js?v=40" defer></script>
 </body>
 </html>
