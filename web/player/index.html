@@ -6,12 +6,11 @@
 <meta name="theme-color" content="#171515">
 <title>The Lock-In — Player</title>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=IBM+Plex+Mono:wght@400;500&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;1,8..60,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/player/styles.css?v=42">
-<link rel="stylesheet" href="/player/theme-extras.css?v=42">
+<link rel="stylesheet" href="/player/styles.css?v=43">
+<link rel="stylesheet" href="/player/theme-extras.css?v=43">
 </head>
 <body class="is-join">
 <div id="toast" class="toast" hidden></div>
-
 <section id="view-join" class="view">
   <div class="join-card">
     <p class="eyebrow red">THE LOCK-IN</p>
@@ -25,7 +24,6 @@
     <button type="button" class="btn" id="btnJoin">Enter the house</button>
   </div>
 </section>
-
 <section id="appShell" class="view" hidden>
   <header class="topbar">
     <div>
@@ -35,14 +33,11 @@
     </div>
     <span class="player-id-badge" id="playerIdBadge">ID —</span>
   </header>
-
   <main class="main">
     <div id="tab-home" class="tab-panel">
       <div class="case-hero" id="caseHero" data-loc="manor" hidden>
         <div class="case-hero-art" aria-hidden="true"></div>
-        <div class="case-hero-fade">
-          <p class="case-hero-venue" id="caseHeroVenue"></p>
-        </div>
+        <div class="case-hero-fade"><p class="case-hero-venue" id="caseHeroVenue"></p></div>
       </div>
       <div class="panel-head">
         <div class="row-between">
@@ -61,18 +56,14 @@
       <h2 class="section">The house board <span id="statPublic" class="pill">0</span></h2>
       <div id="homeFeed" class="stack"></div>
     </div>
-
     <div id="tab-dossier" class="tab-panel" hidden>
       <div class="panel-head">
         <p class="eyebrow red">EYES ONLY</p>
         <h1 class="serif" id="dossierTitle">Your dossier</h1>
         <p class="muted" id="dossierRole"></p>
       </div>
-      <div id="dossierStructured" class="stack">
-        <div class="card muted">Loading your file…</div>
-      </div>
+      <div id="dossierStructured" class="stack"><div class="card muted">Loading your file…</div></div>
     </div>
-
     <div id="tab-evidence" class="tab-panel" hidden>
       <div class="panel-head">
         <div class="row-between">
@@ -90,17 +81,15 @@
       </div>
       <div id="evidenceList" class="ev-grid"></div>
     </div>
-
     <div id="tab-more" class="tab-panel" hidden>
       <p class="eyebrow red">THE TOOLKIT</p>
       <h1 class="serif">More</h1>
       <button type="button" class="more-card" data-go="abilities"><span class="more-ico">⚡</span><span><b>Your powers</b><small>Use your once-per-game ability</small></span></button>
       <button type="button" class="more-card" data-go="ask"><span class="more-ico">?</span><span><b>Ask the Archivist</b><small>Office hours</small></span></button>
-      <button type="button" class="more-card" data-go="moments"><span class="more-ico">◉</span><span><b>Votes</b><small>Day 3 suspects · Day 4 challenge · Day 5 verdict</small></span></button>
-      <button type="button" class="more-card" data-go="investigation"><span class="more-ico">⌖</span><span><b>Theories</b><small>Your private board: links, contradictions, suspects</small></span></button>
+      <button type="button" class="more-card" data-go="moments"><span class="more-ico">◉</span><span><b>Votes</b><small>Day 3–5 group actions</small></span></button>
+      <button type="button" class="more-card" data-go="investigation"><span class="more-ico">⌖</span><span><b>Theories</b><small>Private board: links, contradictions, suspects</small></span></button>
       <button type="button" class="btn secondary" id="btnLogout">Log out</button>
     </div>
-
     <div id="tab-abilities" class="tab-panel" hidden>
       <p class="eyebrow red">POWERS</p>
       <h1 class="serif">Your abilities</h1>
@@ -114,64 +103,85 @@
         <div id="abilityResult" class="result" hidden></div>
       </div>
     </div>
-
     <div id="tab-ask" class="tab-panel" hidden>
       <div class="panel-head">
         <div class="row-between"><p class="eyebrow red">OFFICE HOURS</p><span id="ohRemaining" class="pill pill-neutral"></span></div>
         <h1 class="serif">Ask the Archivist</h1>
-        <p class="muted">The Archivist holds the full file, but answers as a witness: true, partial or self-serving. Weigh replies like testimony.</p>
       </div>
       <div class="card">
         <label style="margin-top:0">Your question<textarea id="ohQuestion" rows="3" maxlength="500"></textarea></label>
         <button type="button" class="btn" id="btnOfficeHours">Send question</button>
         <p id="ohStatus" class="muted small"></p>
       </div>
-      <h2 class="section">Your questions</h2>
       <div id="ohHistory" class="stack"></div>
     </div>
-
     <div id="tab-moments" class="tab-panel" hidden>
-      <div class="panel-head">
-        <p class="eyebrow red">GROUP MOMENTS</p>
-        <h1 class="serif">Votes</h1>
-        <p class="muted">Each moment opens on its day. You can change your answer until the Archivist locks it.</p>
-      </div>
+      <div class="panel-head"><p class="eyebrow red">GROUP MOMENTS</p><h1 class="serif">Votes</h1></div>
       <div class="card moment-card" id="momentSuspects">
-        <div class="row-between"><p class="eyebrow">DAY 3</p><span class="pill moment-state"></span></div>
         <h3 class="card-title">Your top two suspects</h3>
         <label>First suspect<select id="suspectA"></select></label>
         <label>Second suspect<select id="suspectB"></select></label>
         <button type="button" class="btn" id="btnSubmitSuspects">Record suspects</button>
       </div>
       <div class="card moment-card" id="momentChallenge">
-        <div class="row-between"><p class="eyebrow">DAY 4</p><span class="pill moment-state"></span></div>
         <h3 class="card-title">Challenge one piece of evidence</h3>
-        <p class="muted small">Pick the item you think is false or planted.</p>
-        <label>Evidence number<input id="challengeNo" type="number" min="1" inputmode="numeric" placeholder="e.g. 4"></label>
+        <label>Evidence number<input id="challengeNo" type="number" min="1" inputmode="numeric"></label>
         <button type="button" class="btn" id="btnChallenge">Record challenge</button>
       </div>
       <div class="card moment-card" id="momentFinal">
-        <div class="row-between"><p class="eyebrow red">DAY 5</p><span class="pill moment-state"></span></div>
         <h3 class="card-title">Final vote</h3>
         <label>Who is the Killer?<select id="finalVote"></select></label>
-        <p class="field-label">Secrets you can expose <span class="muted small">(optional)</span></p>
         <div id="finalExposed" class="check-list"></div>
-        <label id="finalLookoutWrap" hidden>Your Lookout path<select id="finalLookoutPath"><option value="">Choose…</option><option value="private">Private</option><option value="shared">Shared</option></select></label>
+        <label id="finalLookoutWrap" hidden>Lookout path<select id="finalLookoutPath"><option value="">Choose…</option><option value="private">Private</option><option value="shared">Shared</option></select></label>
         <button type="button" class="btn" id="btnFinalVote">Seal my ballot</button>
         <p id="finalReceipt" class="muted small"></p>
       </div>
     </div>
-
     <div id="tab-investigation" class="tab-panel" hidden>
       <div class="panel-head">
         <p class="eyebrow red">PRIVATE CASEWORK</p>
         <h1 class="serif">Investigation</h1>
-        <p class="muted">Link evidence, flag contradictions, profile suspects and draft theories. Only you can see this page.</p>
+        <p class="muted">Link evidence, flag contradictions, profile suspects and draft theories. Only you can see this.</p>
       </div>
-      <div id="investigationRoot" class="stack"><div class="card muted">Open investigation tools from More → Theories.</div></div>
+      <div id="investigationSummary" class="investigation-summary"></div>
+      <div id="investigationMap" class="investigation-map"><div class="card muted">Your evidence map will appear here.</div></div>
+      <div id="investigationMapDetail" class="investigation-map-detail"></div>
+      <div id="investigationTimeline" class="investigation-timeline"></div>
+      <section class="investigation-section">
+        <h2 class="section">Connections</h2>
+        <div class="card">
+          <label>First item<select id="linkEvidenceA"></select></label>
+          <label>Second item<select id="linkEvidenceB"></select></label>
+          <label>Why they connect<textarea id="linkReason" rows="2"></textarea></label>
+          <button id="addEvidenceLink" class="btn">Save connection</button>
+        </div>
+        <div id="investigationLinks" class="stack"></div>
+      </section>
+      <section class="investigation-section">
+        <h2 class="section">Contradictions</h2>
+        <div class="card">
+          <label>This item<select id="contradictionA"></select></label>
+          <label>Conflicts with<select id="contradictionB"></select></label>
+          <label>What doesn't add up<textarea id="contradictionReason" rows="2"></textarea></label>
+          <button id="addContradiction" class="btn">Flag contradiction</button>
+        </div>
+        <div id="investigationContradictions" class="stack"></div>
+      </section>
+      <section class="investigation-section">
+        <h2 class="section">Suspects</h2>
+        <div id="investigationSuspects" class="stack"></div>
+      </section>
+      <section class="investigation-section">
+        <h2 class="section">Theories</h2>
+        <div class="card">
+          <label>Title<input id="theoryTitle" maxlength="100"></label>
+          <label>Your theory<textarea id="theoryBody" rows="4"></textarea></label>
+          <button id="addTheory" class="btn">Save theory</button>
+        </div>
+        <div id="investigationTheories" class="stack"></div>
+      </section>
     </div>
   </main>
-
   <nav class="tabbar player-tabs" aria-label="Main navigation">
     <button type="button" class="tab active" data-tab="home">Today</button>
     <button type="button" class="tab" data-tab="dossier">My Story</button>
@@ -179,35 +189,38 @@
     <button type="button" class="tab" data-tab="more">More</button>
   </nav>
 </section>
-
 <div id="intelModal" class="sheet-modal" hidden aria-hidden="true">
   <div class="sheet-backdrop" data-close-sheet></div>
   <section class="sheet sheet-panel" role="dialog" aria-modal="true">
-    <header class="sheet-head">
-      <span class="pill" id="intelKind">NOTE</span>
-      <button type="button" class="sheet-close" data-close-sheet aria-label="Close">×</button>
-    </header>
+    <header class="sheet-head"><span class="pill" id="intelKind">NOTE</span><button type="button" class="sheet-close" data-close-sheet aria-label="Close">×</button></header>
     <h2 id="intelTitle" class="sheet-title"></h2>
     <div id="intelBody" class="sheet-body"></div>
   </section>
 </div>
-
 <div id="evidenceModal" class="sheet-modal" hidden aria-hidden="true">
   <div class="sheet-backdrop" data-close-sheet></div>
   <section class="sheet sheet-panel evidence-panel" role="dialog" aria-modal="true" aria-labelledby="evModalTitle">
-    <header class="sheet-head">
-      <span class="pill" id="evModalMeta">EXHIBIT</span>
-      <button type="button" class="sheet-close" data-close-sheet aria-label="Close">×</button>
-    </header>
+    <header class="sheet-head"><span class="pill" id="evModalMeta">EXHIBIT</span><button type="button" class="sheet-close" data-close-sheet aria-label="Close">×</button></header>
     <div id="evModalImage" class="exhibit-detail-image" hidden></div>
     <div class="sheet-prop" aria-hidden="true">✦</div>
     <h2 id="evModalTitle" class="sheet-title"></h2>
     <div id="evModalBody" class="sheet-body"></div>
+    <section class="evidence-assessment" aria-label="Your private assessment">
+      <p class="eyebrow red">YOUR PRIVATE ASSESSMENT</p>
+      <div class="assessment-options" role="group">
+        <button type="button" data-ev-status="trusted" aria-pressed="false">Trust it</button>
+        <button type="button" data-ev-status="uncertain" aria-pressed="false">Unsure</button>
+        <button type="button" data-ev-status="disputed" aria-pressed="false">Dispute</button>
+      </div>
+      <label for="evidencePrivateNote">Investigator's note</label>
+      <textarea id="evidencePrivateNote" rows="3" maxlength="1200" placeholder="What do you notice?"></textarea>
+      <button type="button" class="btn" id="btnSaveEvidenceNote">Save private assessment</button>
+      <p id="evidenceNoteStatus" class="muted small">Only you can see this assessment.</p>
+    </section>
   </section>
 </div>
-
-<script src="/player/app.js?v=42" defer></script>
-<script src="/player/investigation.js?v=42" defer></script>
-<script src="/player/player_id_badge.js?v=42"></script>
+<script src="/player/app.js?v=43" defer></script>
+<script src="/player/investigation.js?v=43" defer></script>
+<script src="/player/player_id_badge.js?v=43"></script>
 </body>
 </html>
