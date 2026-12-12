@@ -14,8 +14,25 @@ function api(path,opts){
     return r.json();
   });
 }
-function showJoin(){document.body.classList.remove("app-ready");if($("joinScreen"))$("joinScreen").hidden=false;if($("appShell"))$("appShell").hidden=true;}
-function showApp(){document.body.classList.add("app-ready");if($("joinScreen"))$("joinScreen").hidden=true;if($("appShell"))$("appShell").hidden=false;}
+
+function showJoin(){
+  document.body.classList.remove("app-ready");
+  document.body.classList.add("is-join");
+  var join=$("view-join");
+  var app=$("appShell");
+  if(join) join.hidden=false;
+  if(app) app.hidden=true;
+}
+
+function showApp(){
+  document.body.classList.add("app-ready");
+  document.body.classList.remove("is-join");
+  var join=$("view-join");
+  var app=$("appShell");
+  if(join) join.hidden=true;
+  if(app) app.hidden=false;
+}
+
 function evidenceKind(e){
   var k=(e.display_kind||e.kind||"").toLowerCase();
   if(k) return k;
@@ -81,14 +98,38 @@ async function loadHome(){
       node.classList.toggle("is-past",signalDay<day);
       node.classList.toggle("is-current",signalDay===day);
     });
-    var locKey=data.location_key||data.case_id||"";
-    var venue=data.venue||data.location||"";
-    var hero=$("caseHero");
-    if(hero){
-      hero.hidden=false;
-      hero.setAttribute("data-loc", (locKey||"manor").toLowerCase());
-      if($("caseHeroVenue")) $("caseHeroVenue").textContent=venue||locKey||"The venue";
-    }
+   
+var locKey=String(data.location_key||data.case_id||"")
+  .toLowerCase()
+  .replace(/[^a-z0-9]+/g,"")
+  .trim();
+
+var locationMap={
+  chalet:"chalet",
+  cotswolds:"cotswolds",
+  fernhill:"cotswolds",
+  offsite:"offsite",
+  wedding:"wedding"
+};
+
+var imageKey=locationMap[locKey]||"";
+var venue=data.venue||data.location||"";
+
+var hero=$("caseHero");
+if(hero){
+  hero.hidden=false;
+  hero.setAttribute("data-loc",imageKey||"manor");
+
+  var art=hero.querySelector(".case-hero-art");
+  if(art && imageKey){
+    art.style.backgroundImage='url("/player/locations/'+imageKey+'.jpg")';
+  }
+
+  if($("caseHeroVenue")){
+    $("caseHeroVenue").textContent=venue||data.location_key||"The venue";
+  }
+}
+ 
     if($("homeDay")) $("homeDay").textContent="Day "+day;
     if($("homeDayBadge")) $("homeDayBadge").textContent="DAY "+day;
     if($("homeSub")) $("homeSub").textContent=data.mood||data.subtitle||"Talk to people. Compare notes. Trust carefully.";
@@ -181,20 +222,43 @@ async function loadMe(){
   if($("meRole")) $("meRole").textContent=ME.role||"";
   return ME;
 }
+
 async function loadDossier(){
   try{
     var d=await api("/api/me/dossier");
     if($("dossierTitle")) $("dossierTitle").textContent=d.title||"Your dossier";
-    if($("dossierRole")) $("dossierRole").textContent=d.role||ME&&ME.role||"";
-    var host=$("dossierStructured"); if(!host) return;
+    if($("dossierRole")) $("dossierRole").textContent=d.role||(ME&&ME.role)||"";
+
+    var host=$("dossierStructured");
+    if(!host) return;
+
     var blocks=d.blocks||d.sections||[];
+
     if(blocks.length){
-      host.innerHTML=blocks.map(function(b){return '<div class="card"><h3 class="card-title">'+esc(b.title||"")+'</h3><p>'+esc(b.body||b.text||"")+'</p></div>';}).join('');
-    } else {
-      host.innerHTML='<div class="card"><p>'+esc(d.body||d.text||"No private file yet.")+'</p></div>';
+      host.innerHTML=blocks.map(function(b,i){
+        var title=esc(b.title||("Section "+(i+1)));
+        var body=esc(b.body||b.text||"");
+        var secret=/secret|private|objective|motive/i.test(title);
+
+        return '<details class="dossier-section" '+(i===0?'open':'')+'>'+
+          '<summary><span>'+title+'</span><small>'+(secret?'EYES ONLY':'OPEN FILE')+'</small></summary>'+
+          '<div class="dossier-section-body">'+body+'</div>'+
+        '</details>';
+      }).join("");
+    }else{
+      var body=esc(d.body||d.text||"No private file has been released yet.");
+      host.innerHTML='<details class="dossier-section" open>'+
+        '<summary><span>Your private file</span><small>EYES ONLY</small></summary>'+
+        '<div class="dossier-section-body">'+body+'</div>'+
+      '</details>';
     }
-  }catch(e){ if($("dossierStructured")) $("dossierStructured").innerHTML='<p class="error">'+esc(e.message)+'</p>'; }
+  }catch(e){
+    if($("dossierStructured")){
+      $("dossierStructured").innerHTML='<p class="error">'+esc(e.message)+'</p>';
+    }
+  }
 }
+
 function tryAutoJoin(){
   var code=($("caseCode")||{}).value||"";
   var name=($("joinName")||{}).value||"";
