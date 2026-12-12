@@ -2492,3 +2492,244 @@ input:focus, textarea:focus, select:focus {
   }
 }
 
+/* ==========================================================================
+   TODAY SCREEN — FIELD NOTES REFRESH v42
+   CSS-only presentation pass. Keeps existing IDs, data and click handlers.
+   ========================================================================== */
+
+#tab-home .case-hero {
+  height: clamp(165px, 48vw, 225px);
+  margin: 0 0 .85rem;
+  border-radius: 6px;
+  border-color: #8a6548;
+  box-shadow: 0 14px 30px rgba(0,0,0,.32);
+}
+
+#tab-home .case-hero-fade {
+  padding: 3.1rem 1rem .85rem;
+  background: linear-gradient(0deg, rgba(15,12,11,.96), rgba(15,12,11,.02) 88%);
+}
+
+#tab-home .case-hero-venue {
+  max-width: 90%;
+  font-size: clamp(1.35rem, 6vw, 1.8rem);
+  line-height: 1.05;
+  text-shadow: 0 2px 10px rgba(0,0,0,.65);
+}
+
+#tab-home .panel-head {
+  position: relative;
+  margin: .35rem 0 .8rem;
+}
+
+#tab-home .panel-head h1 {
+  margin: .2rem 0 .25rem;
+  font-size: clamp(2.25rem, 10vw, 3.15rem);
+}
+
+#tab-home #homeSub {
+  max-width: 34rem;
+  margin: .35rem 0 0;
+  font-size: .86rem;
+  line-height: 1.4;
+}
+
+#tab-home #homeWhisper {
+  margin: .45rem 0 0;
+  padding-left: .65rem;
+  border-left: 2px solid #a85a48;
+  color: #cbb8a5;
+  font-size: .7rem;
+  line-height: 1.35;
+}
+
+#tab-home .day-track {
+  margin: .9rem 0 1.15rem;
+  padding: .15rem 0 .25rem;
+}
+
+#tab-home .day-track::before {
+  top: .72rem;
+  left: 9%;
+  right: 9%;
+  background: #60483a;
+}
+
+#tab-home .day-dot {
+  width: 1.5rem;
+  height: 1.5rem;
+  border-color: #80664f;
+  background: #2b211d;
+  color: #d7c4ae;
+}
+
+#tab-home .day-step.is-past .day-dot {
+  background: #8c473b;
+  border-color: #b56c54;
+}
+
+#tab-home .day-step.is-current .day-dot {
+  background: #d0a16b;
+  border-color: #f0c58f;
+  color: #211714;
+  box-shadow: 0 0 0 3px rgba(208,161,107,.18);
+}
+
+#tab-home .day-label {
+  max-width: 4.4rem;
+  color: #b5a18e;
+  font-size: .58rem;
+  line-height: 1.15;
+}
+
+#tab-home .day-step.is-current .day-label {
+  color: #f0d7b7;
+}
+
+#tab-home .section {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .6rem;
+  margin: 1.25rem 0 .55rem;
+  color: #d8ad7d;
+  font-size: .64rem;
+  letter-spacing: .17em;
+}
+
+#tab-home #homeActions {
+  gap: .48rem;
+}
+
+#tab-home #homeActions .action-card {
+  min-height: 0;
+  padding: .72rem 2.65rem .72rem .85rem;
+  border-radius: 5px;
+  border: 1px solid #624638;
+  border-left: 3px solid #8e5c48;
+  background: linear-gradient(110deg, #332622, #241c19 85%);
+  box-shadow: 0 4px 12px rgba(0,0,0,.18);
+}
+
+#tab-home #homeActions .action-card:first-child {
+  min-height: 82px;
+  padding: .9rem 2.8rem .9rem 1rem;
+  border-color: #a36b50;
+  border-left: 4px solid #d6a36d;
+  background: linear-gradient(110deg, #63352c, #38231f 82%);
+  box-shadow: 0 8px 19px rgba(0,0,0,.26);
+}
+
+#tab-home #homeActions .action-card:first-child b {
+  color: #fff0dd;
+  font-size: 1.18rem;
+}
+
+#tab-home #homeActions .action-card b {
+  font-size: .98rem;
+  line-height: 1.2;
+}
+
+#tab-home #homeActions .action-card small {
+  margin-top: .18rem;
+  font-size: .68rem;
+  line-height: 1.3;
+}
+
+#tab-home #homeActions .action-card::after {
+  right: .85rem;
+  color: #d5a66f;
+}
+
+#tab-home #homePrivate,
+#tab-home #homeFeed {
+  gap: .5rem;
+}
+
+#tab-home .private-drop {
+  position: relative;
+  border-radius: 5px;
+  border-color: #795747;
+  background: linear-gradient(115deg, #352622, #211a18);
+}
+
+#tab-home .private-drop .envelope-body {
+  padding: .72rem .85rem;
+}
+
+#tab-home .private-drop .pill {
+  display: inline-flex;
+  margin-bottom: .2rem;
+  padding: .18rem .4rem;
+  font-size: .56rem;
+  letter-spacing: .1em;
+}
+
+#tab-home .private-drop .card-title,
+#tab-home .feed-card .card-title {
+  margin: .18rem 0 .22rem;
+  font-family: var(--serif);
+  font-size: 1.08rem;
+  line-height: 1.16;
+}
+
+#tab-home .private-drop p,
+#tab-home .feed-card p {
+  display: -webkit-box;
+  margin: .15rem 0 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: .74rem;
+  line-height: 1.35;
+}
+
+#tab-home .feed-card {
+  padding: .72rem .82rem;
+  border-radius: 4px;
+  border-left: 3px solid #98704e;
+  background: linear-gradient(110deg, #f3e7d4, #e8d6bd);
+  color: #2b211c;
+}
+
+#tab-home .feed-card .card-title {
+  color: #2b211c;
+}
+
+#tab-home .feed-card .muted {
+  color: #76604e;
+}
+
+#tab-home .empty-ritual {
+  padding: .75rem .85rem;
+  border: 1px dashed #665043;
+  border-radius: 5px;
+  background: rgba(255,255,255,.025);
+}
+
+#tab-home .empty-ritual p {
+  margin: 0;
+  font-size: .75rem;
+}
+
+@media (min-width: 560px) {
+  #tab-home .case-hero {
+    height: 230px;
+  }
+
+  #tab-home #homeActions .action-card:first-child {
+    min-height: 90px;
+  }
+}
+
+@media (max-width: 380px) {
+  #tab-home .day-label {
+    max-width: 3.8rem;
+    font-size: .54rem;
+  }
+
+  #tab-home #homeActions .action-card:first-child {
+    min-height: 76px;
+  }
+}
+
