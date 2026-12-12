@@ -288,28 +288,41 @@ def render_dossier(role, s):
     return sk(text, s)
 
 
+
 def intel_leads(s):
     I, v, pr = s["ids"], s["variants"], set(s["ids"])
-    L = [("TIMELINE TRACE", f"{I['killer']}'s half-drunk wine glass sat untouched in the kitchen from 23:13 to 23:21."),
-         ("TIMELINE TRACE", f"{I['killer']} was overheard {s['motive']['hint']} earlier today."),
-         ("SIDE-CRIME LEAD", f"{I['killer']} brought <<newspaper>> on <<trip>>.")]
+
+    L = [
+        ("TIMELINE TRACE", "killer", f"{I['killer']}'s half-drunk wine glass sat untouched in the kitchen from 23:13 to 23:21."),
+        ("TIMELINE TRACE", "killer", f"{I['killer']} was overheard {s['motive']['hint']} earlier today."),
+        ("SIDE-CRIME LEAD", "killer", f"{I['killer']} brought <<newspaper>> on <<trip>>."),
+    ]
+
     if "skimmer" in pr:
-        L.append(("SIDE-CRIME LEAD", f"{I['skimmer']} was seen near the <<stash>> during the blackout."))
+        L.append(("SIDE-CRIME LEAD", "skimmer", f"{I['skimmer']} was seen near the <<stash>> during the blackout."))
+
     if "kitty_thief" in pr:
-        L.append(("TIMELINE TRACE", f"{I['kitty_thief']} went down to <<lower>> at 22:50 carrying an empty tote bag."))
+        L.append(("TIMELINE TRACE", "kitty_thief", f"{I['kitty_thief']} went down to <<lower>> at 22:50 carrying an empty tote bag."))
+
         if "router" in pr:
-            L.append(("SIDE-CRIME LEAD", f"A small brown dropper bottle was tucked into {I['kitty_thief']}'s coat pocket before dinner."))
+            L.append(("SIDE-CRIME LEAD", "kitty_thief", f"A small brown dropper bottle was tucked into {I['kitty_thief']}'s coat pocket before dinner."))
+
     if "keyholder" in pr and v["door2_method"] == "pin":
-        L.append(("TIMELINE TRACE", f"{I['keyholder']} was in the <<hall_short>> between 23:02 and 23:04 with at least one other person."))
+        L.append(("TIMELINE TRACE", "keyholder", f"{I['keyholder']} was in the <<hall_short>> between 23:02 and 23:04 with at least one other person."))
+
     if "lock_specialist" in pr:
-        L.append(("TIMELINE TRACE", f"{I['lock_specialist']} went down to check the offline camera and was waved off by <<victim>> on <<his>> call."))
+        L.append(("TIMELINE TRACE", "lock_specialist", f"{I['lock_specialist']} went down to check the offline camera and was waved off by <<victim>> on <<his>> call."))
+
     if "router" in pr:
-        L.append(("TIMELINE TRACE", f"{I['router']} was crouched by the hallway router cabinet with a paperclip at 22:45."))
+        L.append(("TIMELINE TRACE", "router", f"{I['router']} was crouched by the hallway router cabinet with a paperclip at 22:45."))
+
     for r in zero_tap_roles(s):
         if r != "router":
-            L.append(("TIMELINE TRACE", f"{I[r]} stayed upstairs from 22:30 to 23:40 and never touched Door 1."))
+            L.append(("TIMELINE TRACE", r, f"{I[r]} stayed upstairs from 22:30 to 23:40 and never touched Door 1."))
+
     out = []
-    for cat, text in L:
-        who = next(r for r, i in I.items() if i in text)
+    for cat, who, text in L:
         out.append(dict(category=cat, role=who, text=sk(text, s)))
+
     return out
+
