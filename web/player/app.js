@@ -241,12 +241,28 @@ function acceptSession(res){
   try{localStorage.setItem("lockin_token",TOKEN);}catch(e){}
   return loadMe().then(function(){ showApp(); tab("home"); toast("Welcome"+(ME&&ME.name?", "+ME.name:"")); });
 }
+
 async function loadMe(){
   ME=await api("/api/me");
+
   if($("meName")) $("meName").textContent=ME.name||"";
   if($("meRole")) $("meRole").textContent=ME.role_label||ME.role||"";
+
+  var badge=$("playerIdBadge");
+  if(badge){
+    badge.textContent="ID —";
+    try{
+      var dossier=await api("/api/me/dossier");
+      var id=(dossier.dossier||{}).lock_id;
+      badge.textContent=id ? "ID "+id : "ID —";
+    }catch(e){
+      badge.textContent="ID —";
+    }
+  }
+
   return ME;
 }
+
 
 function dossierList(items){
   return '<ul class="dossier-list">'+(items||[]).map(function(x){return '<li>'+fmt(x)+'</li>';}).join('')+'</ul>';
