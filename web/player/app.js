@@ -3,6 +3,14 @@
 var TOKEN=null, ME=null, selectedAbility=null;
 var $=function(id){return document.getElementById(id);};
 function esc(v){return String(v==null?"":v).replace(/&/g,"\u0026amp;").replace(/</g,"\u0026lt;").replace(/>/g,"\u0026gt;").replace(/"/g,"\u0026quot;");}
+/* Render the WhatsApp-style markup the engine writes (*bold*, _italic_, `mono`) safely. */
+function fmt(v){
+  var h=esc(v);
+  h=h.replace(/`([^`\n]+)`/g,'<code>$1</code>');
+  h=h.replace(/(^|[\s(>\u2014-])\*([^*\n]+)\*/g,'$1<b>$2</b>');
+  h=h.replace(/(^|[\s(>\u2014-])_([^_\n]+)_/g,'$1<i>$2</i>');
+  return h.replace(/\n/g,'<br>');
+}
 function toast(msg){var t=$("toast");if(!t)return;t.textContent=msg;t.hidden=false;clearTimeout(toast._t);toast._t=setTimeout(function(){t.hidden=true;},2400);}
 function api(path,opts){
   opts=opts||{};
@@ -62,29 +70,36 @@ function evidenceCardHtml(e, idx){
     '<span class="ev-open-hint">Open</span></button>';
 }
 function tab(name){
-  ["home","dossier","evidence","more","abilities","ask","moments","notes"].forEach(function(t){
+  ["home","dossier","evidence","more","abilities","ask","moments","investigation"].forEach(function(t){
     var p=$("tab-"+t); if(p) p.hidden=t!==name;
   });
   document.querySelectorAll(".tabbar .tab, .player-tabs .tab").forEach(function(b){
     var t=b.getAttribute("data-tab");
-    b.classList.toggle("active", t===name || ((name==="abilities"||name==="ask"||name==="moments"||name==="notes") && t==="more"));
+    b.classList.toggle("active", t===name || ((name==="abilities"||name==="ask"||name==="moments"||name==="investigation") && t==="more"));
   });
   if(name==="home") loadHome();
   if(name==="dossier") loadDossier();
   if(name==="evidence") loadEvidence();
   if(name==="abilities") loadAbilities();
-  if(name==="moments") loadPlayersIntoSelects();
+  if(name==="moments") loadMoments();
+  if(name==="ask") loadAsk();
+  if(name==="investigation" && typeof window.loadInvestigation==="function") window.loadInvestigation();
+  window.scrollTo(0,0);
 }
 async function loadPlayersIntoSelects(){
   try{
     var data=await api("/api/me/players");
     var names=(data.players||data||[]).map(function(p){return typeof p==="string"?p:(p.name||"");}).filter(Boolean);
+    var me=(ME&&ME.name||"").toLowerCase();
+    names=names.filter(function(n){return n.toLowerCase()!==me;});
     var opts='<option value="">Choose…</option>'+names.map(function(n){return '<option value="'+esc(n)+'">'+esc(n)+'</option>';}).join('');
-    ["suspectA","suspectB","finalVote","finalExposed"].forEach(function(id){
+    ["suspectA","suspectB","finalVote"].forEach(function(id){
       var el=$(id); if(!el) return;
-      if(id==="finalExposed") el.innerHTML=names.map(function(n){return '<option value="'+esc(n)+'">'+esc(n)+'</option>';}).join('');
-      else el.innerHTML=opts;
+      var keep=el.value; el.innerHTML=opts; if(keep) el.value=keep;
     });
+    var ex=$("finalExposed");
+    if(ex) ex.innerHTML=names.map(function(n){return '<label class="check-row"><input type="checkbox" value="'+esc(n)+'"><span>'+esc(n)+'</span></label>';}).join('');
+    return names;
   }catch(e){}
 }
 async function loadHome(){
@@ -130,6 +145,14 @@ if(hero){
   }
 }
  
+    var track=$("homeDayTrack");
+    if(track){
+      var beats=["Arrival","First evidence","Top suspects","Challenge","Verdict"];
+      track.innerHTML=beats.slice(0,total).map(function(b,i){
+        var n=i+1, st=n<day?"is-past":(n===day?"is-current":"");
+        return '<div class="day-step '+st+'"'+(n===day?' aria-current="step"':'')+'><span class="day-dot">'+n+'</span><span class="day-label">'+esc(b)+'</span></div>';
+      }).join('');
+    }
     if($("homeDay")) $("homeDay").textContent="Day "+day;
     if($("homeDayBadge")) $("homeDayBadge").textContent="DAY "+day;
     if($("homeSub")) $("homeSub").textContent=data.mood||data.subtitle||"Talk to people. Compare notes. Trust carefully.";
@@ -153,9 +176,11 @@ if(hero){
       var actions=[];
       actions.push({title:"Read your private file",sub:"Role, secret, and what only you know",tab:"dossier"});
       if(day>=2) actions.push({title:"Check the evidence board",sub:"House finds + your sealed notes",tab:"evidence"});
-      if(day>=3) actions.push({title:"Use a power if you still have one",sub:"Once-per-game abilities",tab:"abilities"});
-      if(day>=4) actions.push({title:"Final vote & expose",sub:"Name the Killer when ready",tab:"moments"});
-      ah.innerHTML=actions.map(function(a){return '<button type="button" class="action-card" data-go="'+a.tab+'"><b>'+esc(a.title)+'</b><small>'+esc(a.sub)+'</small></button>';}).join('');
+      if(day===3) actions.unshift({title:"Name your top two suspects",sub:"Today's group moment",tab:"moments",hot:true});
+      if(day===4) actions.unshift({title:"Challenge one piece of evidence",sub:"Which item do you think is false?",tab:"moments",hot:true});
+      if(day>=5) actions.unshift({title:"Cast your final vote",sub:"Name the Killer and any secrets you uncovered",tab:"moments",hot:true});
+      actions.push({title:"Use your powers",sub:"Check what you have left today",tab:"abilities"});
+      ah.innerHTML=actions.map(function(a){return '<button type="button" class="action-card'+(a.hot?' is-hot':'')+'" data-go="'+a.tab+'"><b>'+esc(a.title)+'</b><small>'+esc(a.sub)+'</small></button>';}).join('');
     }
   }catch(e){ toast(e.message||"Could not load today"); }
 }
@@ -164,7 +189,7 @@ function openIntelSheet(item,kind){
   var m=$("intelModal"); if(!m) return;
   m.hidden=false; m.setAttribute("aria-hidden","false");
   if($("intelTitle")) $("intelTitle").textContent=item.title||(isPrivate?"Sealed note":"Update");
-  if($("intelBody")) $("intelBody").textContent=item.body||item.text||item.preview||"";
+  if($("intelBody")) $("intelBody").innerHTML=fmt(item.body||item.text||item.preview||"");
   if($("intelKind")) $("intelKind").textContent=isPrivate?"PRIVATE":"HOUSE";
   document.body.classList.add("sheet-open");
 }
@@ -200,7 +225,7 @@ async function runAbility(preview){
   if(!selectedAbility){ toast("Select an ability first"); return; }
   try{
     var res=await api("/api/me/abilities/use",{method:"POST",body:JSON.stringify({key:selectedAbility,arg:(($("abilityArg")||{}).value||""),preview:!!preview})});
-    if($("abilityResult")){ $("abilityResult").hidden=false; $("abilityResult").textContent=(res.reply||"")+(res.public?("\n\nPUBLIC:\n"+res.public):""); }
+    if($("abilityResult")){ $("abilityResult").hidden=false; $("abilityResult").innerHTML=fmt(res.reply||"")+(res.public?('<p class="eyebrow red" style="margin-top:.8rem">POSTED TO THE GROUP</p>'+fmt(res.public)):""); }
     toast(preview?"Preview ready":"Ability used");
     if(!preview) loadAbilities();
   }catch(err){ toast(err.message||"Ability failed"); }
@@ -219,44 +244,89 @@ function acceptSession(res){
 async function loadMe(){
   ME=await api("/api/me");
   if($("meName")) $("meName").textContent=ME.name||"";
-  if($("meRole")) $("meRole").textContent=ME.role||"";
+  if($("meRole")) $("meRole").textContent=ME.role_label||ME.role||"";
   return ME;
 }
 
+function dossierList(items){
+  return '<ul class="dossier-list">'+(items||[]).map(function(x){return '<li>'+fmt(x)+'</li>';}).join('')+'</ul>';
+}
+function dossierSection(title,tag,body,open){
+  return '<details class="dossier-section"'+(open?' open':'')+'><summary><span>'+esc(title)+'</span><small>'+esc(tag)+'</small></summary><div class="dossier-section-body">'+body+'</div></details>';
+}
 async function loadDossier(){
   try{
     var d=await api("/api/me/dossier");
-    if($("dossierTitle")) $("dossierTitle").textContent=d.title||"Your dossier";
-    if($("dossierRole")) $("dossierRole").textContent=d.role||(ME&&ME.role)||"";
-
-    var host=$("dossierStructured");
-    if(!host) return;
-
-    var blocks=d.blocks||d.sections||[];
-
-    if(blocks.length){
-      host.innerHTML=blocks.map(function(b,i){
-        var title=esc(b.title||("Section "+(i+1)));
-        var body=esc(b.body||b.text||"");
-        var secret=/secret|private|objective|motive/i.test(title);
-
-        return '<details class="dossier-section" '+(i===0?'open':'')+'>'+
-          '<summary><span>'+title+'</span><small>'+(secret?'EYES ONLY':'OPEN FILE')+'</small></summary>'+
-          '<div class="dossier-section-body">'+body+'</div>'+
-        '</details>';
-      }).join("");
-    }else{
-      var body=esc(d.body||d.text||"No private file has been released yet.");
-      host.innerHTML='<details class="dossier-section" open>'+
-        '<summary><span>Your private file</span><small>EYES ONLY</small></summary>'+
-        '<div class="dossier-section-body">'+body+'</div>'+
-      '</details>';
+    var x=d.dossier||{};
+    if($("dossierTitle")) $("dossierTitle").textContent=d.role_name||x.role_name||"Your dossier";
+    if($("dossierRole")) $("dossierRole").textContent=[d.name, x.lock_id?("Smart-lock "+x.lock_id):"", d.is_killer?"You are the Killer":""].filter(Boolean).join(" · ");
+    var host=$("dossierStructured"); if(!host) return;
+    if(!d.oneline && !(d.knows||[]).length){
+      host.innerHTML=dossierSection("Your private file","EYES ONLY",fmt(d.text||"No private file has been released yet."),true);
+      return;
     }
+    var html='';
+    html+='<div class="card dossier-lede'+(d.is_killer?' is-killer':'')+'"><p class="eyebrow red">IN ONE LINE</p><p class="dossier-oneline">'+fmt(d.oneline||"")+'</p>'+
+      (d.objective?'<p class="eyebrow">WHAT YOU WANT</p><p>'+fmt(d.objective)+'</p>':'')+'</div>';
+    if((d.knows||[]).length) html+=dossierSection("What you know","SHAREABLE",dossierList(d.knows),true);
+    if((d.did||[]).length) html+=dossierSection("What you did that night","EYES ONLY",dossierList(d.did),false);
+    if((d.secret||[]).length) html+=dossierSection("Your secret","KEEP HIDDEN",dossierList(d.secret),false);
+    if((d.abilities||[]).length) html+=dossierSection("Your powers","USE IN MORE",dossierList(d.abilities)+'<button type="button" class="btn secondary" data-go="abilities">Open your powers</button>',false);
+    if((d.scoring||[]).length) html+=dossierSection("How you score","POINTS",'<ul class="score-list">'+d.scoring.map(function(r){return '<li><b>'+esc(r.pts)+'</b><span>'+esc(r.label)+'</span></li>';}).join('')+'</ul>',false);
+    if(d.archivist_note) html+='<p class="dossier-note muted small">'+fmt(d.archivist_note)+'</p>';
+    host.innerHTML=html;
   }catch(e){
-    if($("dossierStructured")){
-      $("dossierStructured").innerHTML='<p class="error">'+esc(e.message)+'</p>';
-    }
+    if($("dossierStructured")) $("dossierStructured").innerHTML='<p class="error">'+esc(e.message)+'</p>';
   }
+}
+
+async function loadMoments(){
+  var day=window.__lockinDay||(ME&&ME.current_day)||1;
+  await loadPlayersIntoSelects();
+  var m={}, fv=null;
+  try{ m=await api("/api/me/moments"); }catch(e){}
+  try{ fv=await api("/api/me/final-vote"); }catch(e){}
+  function gate(id,openDay,done,locked){
+    var card=$(id); if(!card) return;
+    var st=card.querySelector(".moment-state");
+    var closed=day<openDay;
+    card.classList.toggle("is-waiting",closed);
+    card.classList.toggle("is-done",!!done);
+    card.querySelectorAll("select,input,button.btn").forEach(function(el){el.disabled=closed||!!locked;});
+    if(st) st.textContent=locked?"LOCKED":(done?"RECORDED":(closed?"OPENS DAY "+openDay:"OPEN NOW"));
+  }
+  var sus=m.suspects||null;
+  if(sus&&$("suspectA")){ $("suspectA").value=sus.suspect_a||sus[0]||""; $("suspectB").value=sus.suspect_b||sus[1]||""; }
+  gate("momentSuspects",3,sus,(m.locks||{}).suspects);
+  var ch=m.challenge||null;
+  if(ch!=null&&$("challengeNo")) $("challengeNo").value=(ch.evidence_no||ch);
+  gate("momentChallenge",4,ch!=null,(m.locks||{}).challenge);
+  if(fv){
+    if($("finalVote")&&fv.submission&&fv.submission.vote) $("finalVote").value=fv.submission.vote;
+    (fv.submission&&fv.submission.exposed||[]).forEach(function(n){var b=document.querySelector('#finalExposed input[value="'+CSS.escape(n)+'"]'); if(b) b.checked=true;});
+    if($("finalLookoutWrap")) $("finalLookoutWrap").hidden=!fv.needs_lookout_path;
+    if($("finalLookoutPath")&&fv.submission&&fv.submission.lookout_path) $("finalLookoutPath").value=fv.submission.lookout_path;
+    if($("finalReceipt")) $("finalReceipt").textContent=fv.receipt||(fv.majority?("Majority needed: "+fv.majority+" of "+fv.voters+". You can change your ballot until voting closes."):"");
+  }
+  gate("momentFinal",5,fv&&fv.submitted,fv&&fv.locked);
+}
+
+async function loadAsk(){
+  try{
+    var r=await api("/api/me/office-hours");
+    if($("ohRemaining")) $("ohRemaining").textContent=r.remaining+" of "+r.max+" left";
+    if($("btnChallenge")) $("btnChallenge").addEventListener("click",async function(){
+    var n=Number(($("challengeNo")||{}).value||0);
+    if(!n){ toast("Choose an evidence item"); return; }
+    try{ await api("/api/me/challenge",{method:"POST",body:JSON.stringify({evidence_no:n})}); toast("Challenge recorded"); loadMoments(); }catch(e){ toast(e.message); }
+  });
+  if($("btnOfficeHours")) $("btnOfficeHours").disabled=r.remaining<=0;
+    var h=$("ohHistory");
+    if(h) h.innerHTML=(r.history||[]).map(function(q){
+      return '<div class="card ask-entry"><p class="eyebrow">YOU ASKED'+(q.day?(" · DAY "+esc(q.day)):"")+'</p><p>'+fmt(q.question||q.q||"")+'</p>'+
+        (q.reply||q.answer?'<p class="eyebrow red">THE ARCHIVIST</p><p>'+fmt(q.reply||q.answer)+'</p>':'<p class="muted small">Waiting for a reply…</p>')+'</div>';
+    }).join('')||'<p class="muted small">Nothing asked yet. Questions are private between you and the Archivist.</p>';
+  }catch(e){ if($("ohRemaining")) $("ohRemaining").textContent=""; }
 }
 
 function tryAutoJoin(){
@@ -278,8 +348,9 @@ function init(){
       if(item){
         var m=$("evidenceModal"); if(m){ m.hidden=false; m.setAttribute("aria-hidden","false");
           if($("evModalTitle")) $("evModalTitle").textContent=item.title||"Evidence";
-          if($("evModalBody")) $("evModalBody").textContent=item.text||"";
-          if($("evModalMeta")) $("evModalMeta").textContent=[item.source,item.reliability,item.day?("Day "+item.day):""].filter(Boolean).join(" · ");
+          if($("evModalBody")) $("evModalBody").innerHTML=fmt(item.text||"");
+          if($("evModalMeta")) $("evModalMeta").textContent=[item.no!=null?("#"+item.no):"",item.source,item.reliability,item.day?("Day "+item.day):""].filter(Boolean).join(" · ").toUpperCase();
+          var sp=document.querySelector("#evidenceModal .sheet-prop"); if(sp) sp.innerHTML=kindGlyph(evidenceKind(item));
           document.body.classList.add("sheet-open");
         }
       }
@@ -301,13 +372,15 @@ function init(){
   if($("btnAbilityRun")) $("btnAbilityRun").addEventListener("click",function(){ runAbility(false); });
   if($("btnAbilityPreview")) $("btnAbilityPreview").addEventListener("click",function(){ runAbility(true); });
   if($("btnSubmitSuspects")) $("btnSubmitSuspects").addEventListener("click",async function(){
-    try{ await api("/api/me/suspects",{method:"POST",body:JSON.stringify({suspect_a:($("suspectA")||{}).value||"",suspect_b:($("suspectB")||{}).value||""})}); toast("Suspects recorded"); }catch(e){ toast(e.message); }
+    try{ await api("/api/me/suspects",{method:"POST",body:JSON.stringify({suspect_a:($("suspectA")||{}).value||"",suspect_b:($("suspectB")||{}).value||""})}); toast("Suspects recorded"); loadMoments(); }catch(e){ toast(e.message); }
   });
   if($("btnFinalVote")) $("btnFinalVote").addEventListener("click",async function(){
-    try{ await api("/api/me/final",{method:"POST",body:JSON.stringify({vote:($("finalVote")||{}).value||"",exposed:($("finalExposed")||{}).value||"",lookout_path:($("finalLookoutPath")||{}).value||""})}); toast("Final vote submitted"); }catch(e){ toast(e.message); }
+    var exposed=Array.from(document.querySelectorAll("#finalExposed input:checked")).map(function(b){return b.value;});
+    if(!($("finalVote")||{}).value){ toast("Choose who you think the Killer is"); return; }
+    try{ await api("/api/me/final-vote",{method:"POST",body:JSON.stringify({vote:$("finalVote").value,exposed:exposed,lookout_path:(($("finalLookoutWrap")&&!$("finalLookoutWrap").hidden&&$("finalLookoutPath").value)||null)})}); toast("Ballot sealed"); loadMoments(); }catch(e){ toast(e.message); }
   });
   if($("btnOfficeHours")) $("btnOfficeHours").addEventListener("click",async function(){
-    try{ var r=await api("/api/me/office-hours",{method:"POST",body:JSON.stringify({question:($("ohQuestion")||{}).value||""})}); if($("ohStatus")) $("ohStatus").textContent=r.reply||r.message||"Sent"; }catch(e){ if($("ohStatus")) $("ohStatus").textContent=e.message; }
+    try{ var r=await api("/api/me/office-hours",{method:"POST",body:JSON.stringify({question:($("ohQuestion")||{}).value||""})}); if($("ohStatus")) $("ohStatus").textContent=r.reply||r.message||"Sent to the Archivist"; if($("ohQuestion")) $("ohQuestion").value=""; loadAsk(); }catch(e){ if($("ohStatus")) $("ohStatus").textContent=e.message; }
   });
   try{
     var q=new URLSearchParams(location.search);

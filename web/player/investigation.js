@@ -22,6 +22,11 @@
       .replace(/'/g, "&#39;");
   }
 
+  // Strip the engine's WhatsApp markup (*bold*, _italic_, `mono`) for short previews.
+  function plain(value) {
+    return String(value == null ? "" : value).replace(/[*_`]/g, "").replace(/\s+/g, " ").trim();
+  }
+
   // #toast is a DOM element, so window.toast is not the app's toast function.
   function notify(message) {
     var el = $("toast");
@@ -33,7 +38,8 @@
   }
 
   function token() {
-    return localStorage.getItem(TOKEN_KEY) || "";
+    // app.js stores the session as "lockin_token"; the older key is kept for existing sessions.
+    return localStorage.getItem("lockin_token") || localStorage.getItem(TOKEN_KEY) || "";
   }
 
   async function api(path, options) {
@@ -341,7 +347,7 @@ function renderTheories() {
           ? ' · ' + esc(selectedItem.reliability)
           : '') + '</p>' +
         '<p class="map-detail-text">' +
-        esc(selectedItem.text || "No further description available.") +
+        esc(plain(selectedItem.text) || "No further description available.") +
         '</p>' +
         (related.length
           ? '<div class="map-detail-relations">' +
@@ -412,7 +418,7 @@ function renderTheories() {
         '<strong>' + esc(item.title || "Untitled evidence") +
         '</strong>' +
         '<span class="timeline-evidence-preview">' +
-        esc(item.text || "No description available.") +
+        esc(plain(item.text) || "No description available.") +
         '</span>' +
         '<span class="timeline-open-hint">VIEW ON EVIDENCE MAP →</span>' +
       '</button>';
@@ -452,26 +458,13 @@ function renderTheories() {
         api("/api/me")
       ]);
 
-      data = results[0]
-["linkEvidenceA", "linkEvidenceB", "contradictionA",
- "contradictionB", "deductionEvidence"]
-  .forEach(function (id) {
-    var select = $(id);
-    if (select) select.innerHTML = evidenceOptions();
-  });
-
-var deductionSuspect = $("deductionSuspect");
-
-if (deductionSuspect) {
-  deductionSuspect.innerHTML =
-    '<option value="">Choose a suspect…</option>' +
-    players.map(function (name) {
-      return '<option value="' + esc(name) + '">' +
-        esc(name) + '</option>';
-    }).join("");
-}
-
-
+      var saved = (results[0] && results[0].investigation) || {};
+      data = {
+        links: saved.links || [],
+        contradictions: saved.contradictions || [],
+        suspects: saved.suspects || {},
+        theories: saved.theories || []
+      };
       evidence = results[1] || [];
       var currentName = String(results[3].name || "").toLowerCase();
 
@@ -479,11 +472,20 @@ if (deductionSuspect) {
         return String(name).toLowerCase() !== currentName;
       });
 
-      ["linkEvidenceA", "linkEvidenceB", "contradictionA", "contradictionB"]
-        .forEach(function (id) {
-          var select = $(id);
-          if (select) select.innerHTML = evidenceOptions();
-        });
+      ["linkEvidenceA", "linkEvidenceB", "contradictionA",
+       "contradictionB", "deductionEvidence"].forEach(function (id) {
+        var select = $(id);
+        if (select) select.innerHTML = evidenceOptions();
+      });
+
+      var deductionSuspect = $("deductionSuspect");
+      if (deductionSuspect) {
+        deductionSuspect.innerHTML =
+          '<option value="">Choose a suspect…</option>' +
+          players.map(function (name) {
+            return '<option value="' + esc(name) + '">' + esc(name) + '</option>';
+          }).join("");
+      }
 
       renderAll();
       loaded = true;

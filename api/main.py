@@ -365,6 +365,9 @@ def refresh_invites(request: Request):
 from player_routes import register_player_routes
 register_player_routes(app, load_json, require_scenario)
 
+from location_images import register_location_routes
+register_location_routes(app)
+
 try:
     from lock_routes import register_lock_routes
     register_lock_routes(app, require_scenario)

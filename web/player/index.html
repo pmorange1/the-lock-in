@@ -7,8 +7,8 @@
 <meta name="theme-color" content="#171515">
 <title>The Lock-In — Player</title>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=IBM+Plex+Mono:wght@400;500&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;1,8..60,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/player/styles.css?v=40">
-<link rel="stylesheet" href="/player/theme-extras.css?v=40">
+<link rel="stylesheet" href="/player/styles.css?v=41">
+<link rel="stylesheet" href="/player/theme-extras.css?v=41">
 </head>
 <body class="is-join">
 <div id="toast" class="toast" hidden></div>
@@ -97,7 +97,8 @@
       <h1 class="serif">More</h1>
       <button type="button" class="more-card" data-go="abilities"><span class="more-ico">⚡</span><span><b>Your powers</b><small>Use your once-per-game ability</small></span></button>
       <button type="button" class="more-card" data-go="ask"><span class="more-ico">?</span><span><b>Ask the Archivist</b><small>Office hours</small></span></button>
-      <button type="button" class="more-card" data-go="moments"><span class="more-ico">◉</span><span><b>Votes & moments</b><small>Group decisions</small></span></button>
+      <button type="button" class="more-card" data-go="moments"><span class="more-ico">◉</span><span><b>Votes</b><small>Day 3 suspects · Day 4 challenge · Day 5 verdict</small></span></button>
+      <button type="button" class="more-card" data-go="investigation"><span class="more-ico">⌖</span><span><b>Theories</b><small>Your private board: links, contradictions, suspects</small></span></button>
       <button type="button" class="btn secondary" id="btnLogout">Log out</button>
     </div>
 
@@ -111,34 +112,207 @@
           <button type="button" class="btn" id="btnAbilityRun">Use</button>
           <button type="button" class="btn secondary" id="btnAbilityPreview">Preview</button>
         </div>
-        <pre id="abilityResult" class="result" hidden></pre>
+        <div id="abilityResult" class="result" hidden></div>
       </div>
     </div>
 
     <div id="tab-ask" class="tab-panel" hidden>
-      <p class="eyebrow red">OFFICE HOURS</p>
-      <h1 class="serif">Ask the Archivist</h1>
-      <label>Your question<textarea id="ohQuestion" rows="3"></textarea></label>
-      <button type="button" class="btn" id="btnOfficeHours">Send question</button>
-      <p id="ohStatus" class="muted"></p>
+      <div class="panel-head">
+        <div class="row-between"><p class="eyebrow red">OFFICE HOURS</p><span id="ohRemaining" class="pill pill-neutral"></span></div>
+        <h1 class="serif">Ask the Archivist</h1>
+        <p class="muted">The Archivist holds the full file, but answers as a witness: true, partial or self-serving. Weigh replies like testimony.</p>
+      </div>
+      <div class="card">
+        <label style="margin-top:0">Your question<textarea id="ohQuestion" rows="3" maxlength="500"></textarea></label>
+        <button type="button" class="btn" id="btnOfficeHours">Send question</button>
+        <p id="ohStatus" class="muted small"></p>
+      </div>
+      <h2 class="section">Your questions</h2>
+      <div id="ohHistory" class="stack"></div>
     </div>
 
     <div id="tab-moments" class="tab-panel" hidden>
-      <p class="eyebrow red">VOTES</p>
-      <h1 class="serif">Moments</h1>
-      <div class="card">
-        <h3>Suspects</h3>
-        <label>Suspect A<select id="suspectA"></select></label>
-        <label>Suspect B<select id="suspectB"></select></label>
+      <div class="panel-head">
+        <p class="eyebrow red">GROUP MOMENTS</p>
+        <h1 class="serif">Votes</h1>
+        <p class="muted">Each moment opens on its day. You can change your answer until the Archivist locks it.</p>
+      </div>
+      <div class="card moment-card" id="momentSuspects">
+        <div class="row-between"><p class="eyebrow">DAY 3</p><span class="pill moment-state"></span></div>
+        <h3 class="card-title">Your top two suspects</h3>
+        <label>First suspect<select id="suspectA"></select></label>
+        <label>Second suspect<select id="suspectB"></select></label>
         <button type="button" class="btn" id="btnSubmitSuspects">Record suspects</button>
       </div>
-      <div class="card">
-        <h3>Final vote</h3>
-        <label>Who is the Killer?<select id="finalVote"></select></label>
-        <label>Expose<select id="finalExposed"></select></label>
-        <label>Lookout path<select id="finalLookoutPath"><option value="">Choose…</option><option value="private">PRIVATE</option><option value="shared">SHARED</option></select></label>
-        <button type="button" class="btn" id="btnFinalVote">Submit final vote</button>
+      <div class="card moment-card" id="momentChallenge">
+        <div class="row-between"><p class="eyebrow">DAY 4</p><span class="pill moment-state"></span></div>
+        <h3 class="card-title">Challenge one piece of evidence</h3>
+        <p class="muted small">Pick the item you think is false or planted.</p>
+        <label>Evidence number<input id="challengeNo" type="number" min="1" inputmode="numeric" placeholder="e.g. 4"></label>
+        <button type="button" class="btn" id="btnChallenge">Record challenge</button>
       </div>
+      <div class="card moment-card" id="momentFinal">
+        <div class="row-between"><p class="eyebrow red">DAY 5</p><span class="pill moment-state"></span></div>
+        <h3 class="card-title">Final vote</h3>
+        <label>Who is the Killer?<select id="finalVote"></select></label>
+        <p class="field-label">Secrets you can expose <span class="muted small">(optional; tick anyone whose secret you uncovered)</span></p>
+        <div id="finalExposed" class="check-list"></div>
+        <label id="finalLookoutWrap" hidden>Your Lookout path<select id="finalLookoutPath"><option value="">Choose…</option><option value="private">Private</option><option value="shared">Shared</option></select></label>
+        <button type="button" class="btn" id="btnFinalVote">Seal my ballot</button>
+        <p id="finalReceipt" class="muted small"></p>
+      </div>
+    </div>
+
+    <div id="tab-investigation" class="tab-panel" hidden>
+      <div class="panel-head">
+        <p class="eyebrow red">PRIVATE CASEWORK</p>
+        <h1 class="serif">Investigation</h1>
+        <p class="muted">Link evidence, flag contradictions, profile suspects and draft theories. Only you can see this page.</p>
+      </div>
+      <div id="investigationSummary" class="investigation-summary"></div>
+      <section class="investigation-map-section">
+  <div class="investigation-map-heading">
+    <div>
+      <p class="eyebrow red">CASE CONNECTIONS</p>
+      <h2 class="section">Evidence map</h2>
+    </div>
+    <span class="map-live-label">LIVE BOARD</span>
+  </div>
+
+  <p class="muted small">
+    Tap any evidence card to inspect it. Lines show the relationships
+    you have recorded.
+  </p>
+
+  <div class="investigation-map-legend">
+    <span><i class="map-legend-line"></i> Connection</span>
+    <span><i class="map-legend-line conflict"></i> Contradiction</span>
+  </div>
+
+  <div id="investigationMap" class="investigation-map">
+    <div class="card muted">Your evidence map will appear here.</div>
+  </div>
+
+  <div id="investigationMapDetail" class="investigation-map-detail" aria-live="polite">
+    <p class="muted small">Select an evidence card to inspect its details.</p>
+  </div>
+</section>
+      <section class="investigation-timeline-section">
+  <div class="investigation-map-heading">
+    <div>
+      <p class="eyebrow red">THE CASE UNFOLDS</p>
+      <h2 class="section">Investigation timeline</h2>
+    </div>
+    <span class="map-live-label">DAY BY DAY</span>
+  </div>
+  <p class="muted small">
+    Follow the discoveries in the order they entered the case.
+  </p>
+  <div id="investigationTimeline" class="investigation-timeline">
+    <div class="card muted">Your timeline will appear here.</div>
+  </div>
+</section>
+
+      <section class="investigation-section">
+        <h2 class="section">Connections</h2>
+        <p class="muted small">Two pieces of evidence that point the same way.</p>
+        <div class="card">
+          <label style="margin-top:0">First item<select id="linkEvidenceA"></select></label>
+          <label>Second item<select id="linkEvidenceB"></select></label>
+          <label>Why they connect<textarea id="linkReason" rows="2" maxlength="1000"></textarea></label>
+          <button id="addEvidenceLink" class="btn">Save connection</button>
+        </div>
+        <div id="investigationLinks" class="stack"></div>
+      </section>
+
+      <section class="investigation-section">
+        <h2 class="section">Contradictions</h2>
+        <p class="muted small">Two things that cannot both be true.</p>
+        <div class="card">
+          <label style="margin-top:0">This item<select id="contradictionA"></select></label>
+          <label>Conflicts with<select id="contradictionB"></select></label>
+          <label>What doesn't add up<textarea id="contradictionReason" rows="2" maxlength="1000"></textarea></label>
+          <button id="addContradiction" class="btn">Flag contradiction</button>
+        </div>
+        <div id="investigationContradictions" class="stack"></div>
+      </section>
+
+      <section class="investigation-section">
+        <h2 class="section">Suspects</h2>
+        <p class="muted small">Your private read on everyone else in the house.</p>
+        <div id="investigationSuspects" class="stack"></div>
+      </section>
+
+      
+<section class="investigation-section deduction-worksheet-section">
+  <div class="deduction-heading">
+    <div>
+      <p class="eyebrow red">PUT THE PIECES TOGETHER</p>
+      <h2 class="section">Build your deduction</h2>
+    </div>
+    <span class="map-live-label">PRIVATE</span>
+  </div>
+
+  <p class="muted small">
+    Make a case, not just a guess. Choose a suspect, explain the motive
+    and method, then attach the evidence that led you there.
+  </p>
+
+  <div class="card deduction-worksheet">
+    <label style="margin-top:0">Who do you think is responsible?
+      <select id="deductionSuspect">
+        <option value="">Choose a suspect…</option>
+      </select>
+    </label>
+
+    <label>What was their motive?
+      <textarea id="deductionMotive" rows="2" maxlength="1200"
+        placeholder="What did they stand to gain, hide or prevent?"></textarea>
+    </label>
+
+    <label>How do you think it happened?
+      <textarea id="deductionMethod" rows="2" maxlength="1200"
+        placeholder="Explain the likely method and opportunity."></textarea>
+    </label>
+
+    <label>How confident are you?
+      <select id="deductionConfidence">
+        <option value="low">Low — a possible explanation</option>
+        <option value="medium" selected>Medium — the pieces are starting to fit</option>
+        <option value="high">High — strong evidence supports this</option>
+      </select>
+    </label>
+
+    <label>Which evidence supports your deduction?
+      <select id="deductionEvidence" multiple size="5"></select>
+    </label>
+
+    <p class="muted tiny">
+      Select every relevant item. Tap an item again to deselect it.
+    </p>
+
+    <button id="saveDeduction" class="btn">
+      Save deduction to my case file
+    </button>
+    <p id="deductionStatus" class="muted small" aria-live="polite">
+      Your saved deductions are private to you.
+    </p>
+  </div>
+</section>
+
+
+      <section class="investigation-section">
+        <h2 class="section">Theories</h2>
+        <p class="muted small">Write down who, how and why while it's fresh.</p>
+        <div class="card">
+          <label style="margin-top:0">Title<input id="theoryTitle" maxlength="100"></label>
+          <label>Your theory<textarea id="theoryBody" rows="4" maxlength="2000"></textarea></label>
+          <button id="addTheory" class="btn">Save theory</button>
+        </div>
+        <div id="investigationTheories" class="stack"></div>
+      </section>
+
+      <p class="investigation-privacy muted small">Nothing on this page is shared with other players or the Archivist.</p>
     </div>
   </main>
 
@@ -175,6 +349,7 @@
   </section>
 </div>
 
-<script src="/player/app.js?v=40" defer></script>
+<script src="/player/app.js?v=41" defer></script>
+<script src="/player/investigation.js?v=41" defer></script>
 </body>
 </html>

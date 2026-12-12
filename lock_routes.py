@@ -9,6 +9,11 @@ class CommitmentRequest(BaseModel):
     value: str
 
 def register_lock_routes(app, require_scenario, require_player=None):
+    @app.get("/api/gm/final-votes")
+    def gm_final_votes():
+        from score import gm_final_overview
+        return gm_final_overview(require_scenario())
+
     @app.post("/api/gm/final-votes/close")
     def gm_close_voting():
         from score import set_voting_locked

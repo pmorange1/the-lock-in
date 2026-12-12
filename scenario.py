@@ -68,33 +68,22 @@ def build_scenario(players, archivist_name, rng=None, archivist_variant=None, fo
         roles = list(forced["roles"])
     else:
         try:
-            roles = draw_roles(total - 1, rng)
-        except Exception:
-            roles = draw_roles(total - 1, random.Random(rng.randint(0, 10**9)))
-    ar = forced.get("archivist_role") or rng.choice([r for r in ELIGIBLE_ARCHIVIST if r in roles] or roles)
-    if ar not in roles:
-        roles[0] = ar
-    order = list(roles)
-    rng.shuffle(order)
-    ids = {r: i + 1 for i, r in enumerate(order)}
-    players_by_role = {}
-    hi = 0
-    
-    for r in roles:
-        if r == ar:
-            players_by_role[r] = {
-                "name": archivist_name,
-                "id_no": ids[r],
-                "phone": archivist.get("phone") or "",
-            }
-        else:
-            players_by_role[r] = {
-                "name": humans[hi]["name"],
-                "id_no": ids[r],
-                "phone": humans[hi].get("phone") or "",
-            }
-            hi += 1
-
+            roles = draw_roles(total, rng, bonus.get("requires", []))
+        except ValueError:
+            bonus = dict(FALLBACK_BONUS, fallback=True)
+            roles = draw_roles(total, rng)
+    ar = forced.get("archivist_role") or rng.choice(sorted(r for r in roles if r in ELIGIBLE_ARCHIVIST))
+    nums = [f"ID #{i}" for i in range(1, total + 1)]
+    rng.shuffle(nums)
+    order = sorted(roles, key=lambda _: rng.random())
+    ids = {r: n for r, n in zip(order, nums)}
+    ids = {r: ids[r] for r in roles}
+    seats = [r for r in roles if r != ar]
+    shuffled = humans[:]
+    rng.shuffle(shuffled)
+    pbr = {r: shuffled[k] for k, r in enumerate(seats)}
+    pbr[ar] = archivist
+    players_by_role = {r: {"name": pbr[r]["name"], "phone": pbr[r].get("phone", "")} for r in roles}
     pr = set(roles)
     plan_forced = {k: val for k, val in forced.items() if k not in VARIATION_KEYS}
     v = _plan(rng, pr, plan_forced)

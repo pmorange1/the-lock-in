@@ -13,6 +13,7 @@ from collections import Counter, defaultdict
 from datetime import datetime
 
 import game_config as g
+import abilities
 from abilities import ABILITIES, use_ability
 from archivist import render_archivist_file
 from build_day5_reveal import render_reveal
@@ -26,6 +27,8 @@ from skin import list_cases, sk
 from variations import CLOCK_OFFSETS, HERRINGS, METHODS, RELEASE_PLANS, TWIST_SUBJECT, to_canonical, to_display
 
 HERE = os.getcwd()
+# Keep the ability log out of the live data folder while testing.
+abilities.LOG_PATH = __import__("pathlib").Path(tempfile.mkdtemp(prefix="lockin-selftest-")) / "ability_log.json"
 BAD = re.compile(r"<<|>>|[{}]|None")
 HUMANS = ["Sophie Bowell", "Georgie Hanks", "Sam Alexander", "Laura Smith", "Ben Jones", "Extra One", "Extra Two"]
 REQ = {"cotswolds": "kitty_thief", "chalet": "router", "offsite": "fraud_partner"}
@@ -185,8 +188,8 @@ def check_abilities(s, seed):
                 pass
             if a["limit"] == "day":
                 use_ability(s, name, a["key"], arg, day="2026-12-09", rng=random.Random(1))
-    if os.path.exists("ability_log.json"):
-        os.remove("ability_log.json")
+    if abilities.LOG_PATH.exists():
+        abilities.LOG_PATH.unlink()
 
 
 def check_scoring(s, rng):
