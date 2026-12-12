@@ -357,6 +357,67 @@ def register_player_routes(app, load_json, require_scenario):
         }
 
     
+    @app.get("/api/me/evidence-notes")
+    def get_evidence_notes(
+        authorization: Optional[str] = Header(default=None)
+    ):
+        p = require_player(authorization)
+        from paths import data_file
+        import json
+
+        path = data_file("player_evidence_notes.json")
+
+        if not path.exists():
+            return {"notes": {}}
+
+        try:
+            all_notes = json.loads(path.read_text(encoding="utf-8"))
+        except (ValueError, OSError):
+            all_notes = {}
+
+        return {
+            "notes": all_notes.get(p["name"], {})
+        }
+
+    @app.post("/api/me/evidence-notes")
+    def save_evidence_notes(
+        body: PlayerEvidenceNoteRequest,
+        authorization: Optional[str] = Header(default=None)
+    ):
+        p = require_player(authorization)
+        from paths import data_file
+        import json
+
+        if body.status not in (
+            "unmarked", "trusted", "uncertain", "disputed"
+        ):
+            raise HTTPException(400, "Invalid evidence assessment")
+
+        path = data_file("player_evidence_notes.json")
+
+        try:
+            all_notes = (
+                json.loads(path.read_text(encoding="utf-8"))
+                if path.exists() else {}
+            )
+        except (ValueError, OSError):
+            all_notes = {}
+
+        player_notes = all_notes.setdefault(p["name"], {})
+
+        player_notes[body.evidence_key] = {
+            "status": body.status,
+            "note": body.note[:2000]
+        }
+
+        path.write_text(
+            json.dumps(all_notes, ensure_ascii=False, indent=2),
+            encoding="utf-8"
+        )
+
+        return {"ok": True}
+
+    
     @app.get("/api/public/evidence")
     def public_evidence(authorization: Optional[str] = Header(default=None)):
         p = require_player(authorization)
