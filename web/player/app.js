@@ -56,19 +56,155 @@ function kindGlyph(kind){
   if(kind==="note") return '<span class="prop prop-note" aria-hidden="true"></span>';
   return '<span class="prop prop-object" aria-hidden="true"></span>';
 }
-function evidenceCardHtml(e, idx){
+
+function evidenceKey(item){
+  if(item.no!=null) return "evidence:"+String(item.no);
+  return "item:"+String(item.source||"house")+":"+
+    String(item.id||item.title||"unknown");
+}
+
+function evidenceStatusLabel(status){
+  return ({
+    trusted:"TRUSTED",
+    uncertain:"UNCERTAIN",
+    disputed:"DISPUTED"
+  })[status]||"UNASSESSED";
+}
+
+function evidenceCardHtml(e,idx){
   var kind=evidenceKind(e);
   var src=(e.source||"house").toLowerCase();
-  var badge="";
-  if(src==="private") badge='<span class="ev-badge src-private">PRIVATE</span>';
-  else if(src==="find") badge='<span class="ev-badge src-find">FIND</span>';
-  var no=e.no!=null?("#"+e.no):"";
-  return '<button type="button" class="ev-card compact" data-ev-idx="'+idx+'" data-source="'+esc(src)+'">'+ 
-    '<span class="ev-prop">'+kindGlyph(kind)+'</span>'+
-    '<div class="ev-meta row-between"><span class="ev-no">'+esc(no)+'</span>'+badge+'</div>'+
-    '<span class="ev-title">'+esc(e.title||'Evidence')+'</span>'+
-    '<span class="ev-open-hint">Open</span></button>';
+  var sourceLabel=src==="private"?"PRIVATE":
+    (src==="find"?"YOUR FIND":"HOUSE");
+  var exhibitNo=e.no!=null?
+    "EXHIBIT "+String(e.no).padStart(2,"0"):
+    (src==="private"?"SEALED NOTE":"PERSONAL FIND");
+
+  var saved=(window.__evidenceNotes||{})[evidenceKey(e)]||{};
+  var rel=(e.reliability||"").toLowerCase();
+  var relLabel=rel==="solid"?"SOURCE: SOLID":
+    (rel==="unclear"?"SOURCE: UNCLEAR":"SOURCE: UNVERIFIED");
+
+  var image=e.image?
+    '<img src="'+esc(e.image)+'" alt="" loading="lazy">':
+    kindGlyph(kind);
+
+  return '<button type="button" class="ev-card exhibit-card" data-ev-idx="'+idx+'" data-source="'+esc(src)+'">'+
+    '<span class="exhibit-thumb">'+image+'</span>'+
+    '<span class="exhibit-copy">'+
+      '<span class="ev-meta row-between">'+
+        '<span class="ev-no">'+esc(exhibitNo)+'</span>'+
+        '<span class="ev-source">'+esc(sourceLabel)+'</span>'+
+      '</span>'+
+      '<span class="ev-title">'+esc(e.title||"Untitled exhibit")+'</span>'+
+      '<span class="exhibit-foot">'+
+        '<span>DAY '+esc(e.day||"—")+'</span>'+
+        '<span>'+esc(kind.toUpperCase())+'</span>'+
+        '<span>'+esc(relLabel)+'</span>'+
+      '</span>'+
+      (saved.status&&saved.status!=="unmarked"?
+        '<span class="exhibit-assessment '+esc(saved.status)+'">YOUR VIEW: '+esc(evidenceStatusLabel(saved.status))+'</span>':
+        '')+
+    '</span>'+
+    '<span class="ev-open-hint">INSPECT ↗</span>'+
+  '</button>';
 }
+
+function setEvidenceAssessment(status){
+  document.querySelectorAll("[data-ev-status]").forEach(function(button){
+    var selected=button.getAttribute("data-ev-status")===status;
+    button.classList.toggle("selected",selected);
+    button.setAttribute("aria-pressed",selected?"true":"false");
+  });
+}
+
+async function saveEvidenceNote(){
+  var item=window.__selectedEvidence;
+  if(!item) return;
+
+  var selected=document.querySelector("[data-ev-status].selected");
+  var status=selected?
+    selected.getAttribute("data-ev-status"):"unmarked";
+
+  var note=$("evidencePrivateNote");
+  var message=$("evidenceNoteStatus");
+  var button=$("btnSaveEvidenceNote");
+
+  var payload={
+    evidence_key:evidenceKey(item),
+    status:status,
+    note:note?note.value:""
+  };
+
+  if(button){
+    button.disabled=true;
+    button.textContent="Saving…";
+  }
+
+  try{
+    await api("/api/me/evidence-notes",{
+      method:"POST",
+      body:JSON.stringify(payload)
+    });
+
+    window.__evidenceNotes=window.__evidenceNotes||{};
+
+    if(status==="unmarked"&&!payload.note.trim()){
+      delete window.__evidenceNotes[payload.evidence_key];
+    }else{
+      window.__evidenceNotes[payload.evidence_key]={
+        status:status,
+        note:payload.note
+      };
+    }
+
+    if(message){
+      message.textContent="Saved privately to your case notes.";
+    }
+
+    toast("Case notes saved");
+
+    var active=document.querySelector("[data-ev-filter].active");
+    var filter=active?
+      active.getAttribute("data-ev-filter"):"all";
+
+    var list=window.__evidence||[];
+    var filtered=list.filter(function(e){
+      var src=(e.source||"house").toLowerCase();
+
+      if(filter==="all") return true;
+      if(filter==="house") return src==="house";
+      if(filter==="private") return src==="private";
+      if(filter==="find") return src==="find";
+
+      var rel=(e.reliability||"").toLowerCase();
+      if(filter==="solid") return rel==="solid";
+      if(filter==="unclear"){
+        return rel==="unclear"||rel==="soft"||rel==="rumour";
+      }
+      return true;
+    });
+
+    var host=$("evidenceList");
+    if(host){
+      host.innerHTML=filtered.map(function(e){
+        return evidenceCardHtml(e,list.indexOf(e));
+      }).join("");
+    }
+
+  }catch(err){
+    if(message){
+      message.textContent=err.message||"Could not save your note. Try again.";
+    }
+    toast("Could not save case notes");
+  }finally{
+    if(button){
+      button.disabled=false;
+      button.textContent="Save private assessment";
+    }
+  }
+}
+
 function tab(name){
   ["home","dossier","evidence","more","abilities","ask","moments","investigation"].forEach(function(t){
     var p=$("tab-"+t); if(p) p.hidden=t!==name;
@@ -199,16 +335,44 @@ function closeSheets(){
   ["intelModal","evidenceModal"].forEach(function(id){ var m=$(id); if(m){ m.hidden=true; m.setAttribute("aria-hidden","true"); } });
   document.body.classList.remove("sheet-open");
 }
+
 async function loadEvidence(){
   try{
-    var list=await api("/api/public/evidence");
-    window.__evidence=list||[];
-    if($("evidenceCountBadge")) $("evidenceCountBadge").textContent=(list||[]).length+" items";
-    var host=$("evidenceList"); if(!host) return;
-    if(!(list||[]).length){ host.innerHTML='<div class="empty-ritual"><p class="muted">No evidence released yet.</p></div>'; return; }
-    host.innerHTML=list.map(function(e,idx){ return evidenceCardHtml(e, idx); }).join('');
-  }catch(e){ if($("evidenceList")) $("evidenceList").innerHTML='<p class="error">'+esc(e.message)+'</p>'; }
+    var results=await Promise.all([
+      api("/api/public/evidence"),
+      api("/api/me/evidence-notes")
+    ]);
+
+    var list=results[0]||[];
+
+    window.__evidence=list;
+    window.__evidenceNotes=(results[1]&&results[1].notes)||{};
+
+    if($("evidenceCountBadge")){
+      $("evidenceCountBadge").textContent=list.length+" EXHIBITS";
+    }
+
+    var host=$("evidenceList");
+    if(!host) return;
+
+    if(!list.length){
+      host.innerHTML=
+        '<div class="empty-ritual"><p class="muted">No evidence released yet.</p></div>';
+      return;
+    }
+
+    host.innerHTML=list.map(function(e,idx){
+      return evidenceCardHtml(e,idx);
+    }).join("");
+
+  }catch(e){
+    if($("evidenceList")){
+      $("evidenceList").innerHTML=
+        '<p class="error">'+esc(e.message)+'</p>';
+    }
+  }
 }
+
 async function loadAbilities(){
   try{
     var a=await api("/api/me/abilities");
@@ -358,20 +522,90 @@ function init(){
     var go=e.target.closest("[data-go]"); if(go){ tab(go.getAttribute("data-go")); return; }
     var priv=e.target.closest("[data-open-private]"); if(priv){ openPrivateSheet(priv.getAttribute("data-open-private")); return; }
     var pub=e.target.closest("[data-open-public]"); if(pub){ openPublicSheet(pub.getAttribute("data-open-public")); return; }
-    var ev=e.target.closest("[data-ev-idx]"); if(ev){
-      var idx=Number(ev.getAttribute("data-ev-idx"));
-      var item=(window.__evidence||[])[idx];
-      if(item){
-        var m=$("evidenceModal"); if(m){ m.hidden=false; m.setAttribute("aria-hidden","false");
-          if($("evModalTitle")) $("evModalTitle").textContent=item.title||"Evidence";
-          if($("evModalBody")) $("evModalBody").innerHTML=fmt(item.text||"");
-          if($("evModalMeta")) $("evModalMeta").textContent=[item.no!=null?("#"+item.no):"",item.source,item.reliability,item.day?("Day "+item.day):""].filter(Boolean).join(" · ").toUpperCase();
-          var sp=document.querySelector("#evidenceModal .sheet-prop"); if(sp) sp.innerHTML=kindGlyph(evidenceKind(item));
-          document.body.classList.add("sheet-open");
+    
+var assessment=e.target.closest("[data-ev-status]");
+if(assessment){
+  setEvidenceAssessment(
+    assessment.getAttribute("data-ev-status")
+  );
+  return;
+}
+
+var ev=e.target.closest("[data-ev-idx]");
+if(ev){
+  var idx=Number(ev.getAttribute("data-ev-idx"));
+  var item=(window.__evidence||[])[idx];
+
+  if(item){
+    var m=$("evidenceModal");
+
+    if(m){
+      window.__selectedEvidence=item;
+
+      m.hidden=false;
+      m.setAttribute("aria-hidden","false");
+
+      if($("evModalTitle")){
+        $("evModalTitle").textContent=item.title||"Evidence";
+      }
+
+      if($("evModalBody")){
+        $("evModalBody").innerHTML=fmt(item.text||"");
+      }
+
+      if($("evModalMeta")){
+        $("evModalMeta").textContent=[
+          item.no!=null?
+            ("EXHIBIT "+String(item.no).padStart(2,"0")):
+            (item.source||"EVIDENCE"),
+          item.day?"DAY "+item.day:"",
+          evidenceKind(item)
+        ].filter(Boolean).join(" · ").toUpperCase();
+      }
+
+      var sp=document.querySelector(
+        "#evidenceModal .sheet-prop"
+      );
+
+      if(sp){
+        sp.innerHTML=kindGlyph(evidenceKind(item));
+      }
+
+      var imageHost=$("evModalImage");
+
+      if(imageHost){
+        if(item.image){
+          imageHost.innerHTML=
+            '<img src="'+esc(item.image)+'" alt="'+
+            esc(item.title||"Evidence photograph")+'">';
+          imageHost.hidden=false;
+        }else{
+          imageHost.innerHTML="";
+          imageHost.hidden=true;
         }
       }
-      return;
+
+      var saved=(window.__evidenceNotes||{})[
+        evidenceKey(item)
+      ]||{};
+
+      if($("evidencePrivateNote")){
+        $("evidencePrivateNote").value=saved.note||"";
+      }
+
+      if($("evidenceNoteStatus")){
+        $("evidenceNoteStatus").textContent=
+          "Only you can see this assessment.";
+      }
+
+      setEvidenceAssessment(saved.status||"");
+
+      document.body.classList.add("sheet-open");
     }
+  }
+  return;
+}
+
     var ab=e.target.closest("[data-ability]"); if(ab){
       selectedAbility=ab.getAttribute("data-ability");
       if($("abilityRunner")) $("abilityRunner").hidden=false;
@@ -381,6 +615,14 @@ function init(){
     }
     if(e.target.closest("[data-close-sheet]")){ closeSheets(); return; }
   });
+  
+if($("btnSaveEvidenceNote")){
+  $("btnSaveEvidenceNote").addEventListener(
+    "click",
+    saveEvidenceNote
+  );
+}
+
   if($("btnJoin")) $("btnJoin").addEventListener("click",function(){
     tryAutoJoin().then(acceptSession).catch(function(err){ if($("joinErr")){ $("joinErr").hidden=false; $("joinErr").textContent=err.message||"Join failed"; } });
   });
