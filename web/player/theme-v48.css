@@ -1,52 +1,64 @@
 /* v48 — larger evidence thumbs, bespoke paper textures, private/public identity, sealed envelopes */
 
-/* Larger evidence thumbnails */
-.ev-card .ev-prop {
-  height: 96px !important;
-  min-height: 96px !important;
-  border-radius: 10px;
+/* Larger evidence thumbnails — match actual HTML classes (.exhibit-thumb) */
+.exhibit-thumb {
+  width: 100% !important;
+  height: 110px !important;
+  min-height: 110px !important;
+  border-radius: 10px !important;
+  overflow: hidden !important;
+  display: grid !important;
+  place-items: center;
+  border: 1px solid #b99a72;
   background:
     linear-gradient(145deg, rgba(255,250,241,.55), rgba(212,184,144,.35)),
     repeating-linear-gradient(0deg, transparent, transparent 11px, rgba(120,90,50,.04) 11px, rgba(120,90,50,.04) 12px),
-    linear-gradient(145deg, #e8d5b5, #d4b890);
+    linear-gradient(145deg, #e8d5b5, #d4b890) !important;
   box-shadow: inset 0 0 0 1px rgba(120,90,50,.12);
 }
-.ev-card .ev-prop img,
-.ev-card .ev-thumb {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
+.exhibit-thumb img {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  object-position: center 30% !important;
+  display: block !important;
 }
-.ev-card .prop {
+.exhibit-thumb .prop {
   width: 3.2rem;
   height: 3.2rem;
 }
+button.ev-card.exhibit-card,
+.ev-card.exhibit-card {
+  display: flex;
+  flex-direction: column;
+  gap: .45rem;
+  min-height: 11rem;
+}
 
-/* Exhibit detail image larger on mobile */
+/* Exhibit detail image — focused crop */
 .exhibit-detail-image {
   margin: 0 0 .75rem;
   border-radius: 12px;
   overflow: hidden;
-  max-height: 220px;
+  max-height: 240px;
   background: #1a1412;
   box-shadow: 0 8px 24px rgba(0,0,0,.25);
 }
 .exhibit-detail-image img {
   width: 100%;
   height: auto;
-  max-height: 220px;
+  max-height: 240px;
   object-fit: cover;
+  object-position: center 28%;
   display: block;
 }
 
-/* Sealed / private message identity — wax-seal envelope */
+/* Sealed / private message identity */
 .envelope,
 .card.is-private,
 #homePrivate .card {
   position: relative;
-  background:
-    linear-gradient(180deg, #fff9f0 0%, #f5e8d4 100%);
+  background: linear-gradient(180deg, #fff9f0 0%, #f5e8d4 100%);
   border: 1px solid #c9a87a;
   box-shadow:
     0 1px 0 rgba(255,255,255,.6) inset,
@@ -81,7 +93,7 @@
   opacity: .7;
 }
 
-/* House board / public feed — cork + paper pinboard feel */
+/* House board / public feed */
 #homeFeed .card,
 .card.is-public {
   background:
@@ -97,21 +109,51 @@
   box-shadow: 0 4px 14px rgba(50,35,20,.08);
 }
 
-/* Dossier paper texture */
+/* My Story / dossier paper texture */
 #tab-dossier .panel-head,
-.dossier-section,
-#dossierStructured .card {
-  background:
-    linear-gradient(180deg, #fffaf2, #f3e6d0);
-  border-color: #d0b48a;
+#tab-dossier .dossier-section,
+#dossierStructured .card,
+#dossierStructured .dossier-section {
+  background: linear-gradient(180deg, #fffaf2, #f3e6d0) !important;
+  border-color: #d0b48a !important;
 }
-.dossier-section {
+#dossierStructured {
+  display: flex;
+  flex-direction: column;
+  gap: .75rem;
+}
+#dossierStructured .card,
+#dossierStructured details.dossier-section {
+  border-radius: 12px;
+  border: 1px solid #d0b48a;
   box-shadow: 0 2px 10px rgba(60,40,20,.06);
+  padding: .85rem 1rem;
+}
+#dossierStructured summary {
+  cursor: pointer;
+  font-family: var(--serif), Georgia, serif;
+  font-weight: 600;
+  color: #2a1c1a;
+}
+.dossier-lede {
+  line-height: 1.55;
+  color: #3b302a;
+}
+.dossier-list li {
+  margin: .4rem 0;
+  color: #3b302a;
 }
 
-/* Assessment buttons clearer press state */
+/* Assessment buttons */
+.assessment-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem;
+  margin: .4rem 0 .6rem;
+}
 .assessment-options button {
   min-height: 40px;
+  padding: .35rem .85rem;
   border: 1px solid #c9a87a;
   background: #fff8ed;
   border-radius: 999px;
@@ -132,7 +174,7 @@
   border-color: #8b2e2a;
 }
 
-/* ID badge polish */
+/* ID badge */
 .player-id-badge {
   font-family: var(--mono), "IBM Plex Mono", monospace;
   font-size: .72rem;
@@ -144,15 +186,42 @@
   border: 1px solid #5a4a3a;
 }
 
-/* Case hero subtle film grain */
+/* Case hero */
+.case-hero {
+  position: relative;
+  border-radius: 14px;
+  overflow: hidden;
+  min-height: 140px;
+  margin-bottom: .85rem;
+  background: #1a1412;
+}
 .case-hero-art {
-  background-blend-mode: multiply;
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center 35%;
   filter: contrast(1.05) saturate(.95);
 }
+.case-hero-fade {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: flex-end;
+  min-height: 140px;
+  padding: 1rem;
+  background: linear-gradient(180deg, transparent 20%, rgba(20,12,10,.72));
+  color: #f5e6d0;
+}
+.case-hero-venue {
+  margin: 0;
+  font-family: var(--serif), Georgia, serif;
+  font-size: 1.15rem;
+  letter-spacing: .02em;
+}
 
-/* Mobile image optimisation — constrain heavy photos */
 @media (max-width: 640px) {
-  .ev-card .ev-prop { height: 88px !important; min-height: 88px !important; }
+  .exhibit-thumb { height: 96px !important; min-height: 96px !important; }
   .exhibit-detail-image,
-  .exhibit-detail-image img { max-height: 180px; }
+  .exhibit-detail-image img { max-height: 190px; }
+  .case-hero, .case-hero-fade { min-height: 120px; }
 }
