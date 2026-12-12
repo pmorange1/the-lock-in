@@ -110,7 +110,7 @@ def render_archivist_file(s):
     o2 = v["opener2"]
     door2 = ("the Killer used both PINs at 23:14 (9s)." if v["door2_method"] == "pin"
              else "the latch was left ajar by the 23:10 opening; the Killer walked in at 23:14 with no keypad entry.")
-    door2 += (" 23:10: two slow typists, Lock Specialist + " + I[o2] + f" ({o2})." if o2 else
+    door2 += (f" 23:10: two slow typists, Lock Specialist + {I[o2]} ({o2})." if o2 else
               " 23:10: one slow typist (the Lock Specialist alone)." if "lock_specialist" in I else " There was no 23:10 opening.")
     L += ["", "=== THE TRUTH ===",
           f"Killer: {I['killer']} = {P['killer']['name']}. Motive ({s['motive']['short']}): {s['motive']['reveal']}",
