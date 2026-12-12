@@ -1,0 +1,15 @@
+PART = (
+  "eNrNG2uP47bxu38Fq36RUq+9ARIgMOC2l8tdckAue7lH+2GxEGiJXjMrS4pIe89d"
+  "GOiP6C/sL+kMHyKph+27JkX3i8XhcDicF4dDbhRFk/cbRn6ssoerVyX59z//RV5S"
+  "IZ+9eUUKemDN5B1r9kwQBPyJPGuyDd9zIcnzalvTklclQN8oTELrejaZELLb86xq"
+  "Smjz2ZbycgEd5OqqYUVFc/ioq0aSb66vrycRzD5ZN9WWpOl6J3cNS1PCtwqBlmUl"
+  "qYQZxGRiYL+IqrTflbBf4iA0kZrKTcFXlsIbaOoOeah5eW/hNzVSpYWZeg3LBVZt"
+  "r1n9lPzw/v2bFx8zprCn5Ocdaw5T8pb9umNCBkNnW57nBXukDZvByoUl9fzm7bvX"
+  "bVc4pGGihqWxFvklL9hbAzTLOeS0lDyzGN9SwV5XOQPG397cvCdLtcIYRAdD0zRB"
+  "mlWxZ3Eyq2G+UpqfCQhohrKZcaDdyPh6SoRsYiSSJBMnu5aX7569fzYlrBSokZxK"
+  "mua8mXTacTKpxCzb4CeSw0FI7u8vvgXWFIdzEj2yFegYLWBpRRuDjRAiuSzYMvKN"
+  "D/qiqerMmcgariS/jC4zPbKuGuJRM5T2rBGKyvXsm9k1ABPFzYzmeerUplkK9aXH"
+  "06KoHtOq4fcgvOVt9EV053dkDctBxJwWYvm+2QWDtkxuqnxg0IbRHNiyHcDRJGdr"
+  "gu6RoonHJd2yBeooWahhfQ0pJaDedT8svSa8JHELVzSSqdUDtqbaXlSHIYx/fE3q"
+  "GfsIkhWxB8a/hoFPlsrtZsidiGswMuBSso8yZmVW5eBXy2gn11"
+)

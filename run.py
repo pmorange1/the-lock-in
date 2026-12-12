@@ -1,6 +1,9 @@
 """Railway/Render entrypoint — reads PORT from the environment (no shell expansion needed)."""
 import os
 
+from restore_main import restore_main
+restore_main()
+
 import uvicorn
 
 if __name__ == "__main__":
