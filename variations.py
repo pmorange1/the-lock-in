@@ -177,14 +177,22 @@ HERRINGS = {
 }
 
 
+
 def herring_item(s):
     rh = s.get("red_herring")
     if not rh:
         return None
-    h, who = HERRINGS[rh["kind"]], s["ids"][rh["role"]]
-    out = {k: h[k].replace("{id}", who) for k in ("title", "text", "summary", "why")}
+
+    h = HERRINGS[rh["kind"]]
+    who = str(s["ids"][rh["role"]])
+
+    out = {
+        k: h[k].replace("{id}", who)
+        for k in ("title", "text", "summary", "why")
+    }
     out["truth"] = f"{who} {h['why']}. Innocent."
     return out
+
 
 
 CLUE_HOLDERS = ("keyholder", "record_keeper", "lookout", "witness", "fraud_partner", "blackmailer", "protector",
