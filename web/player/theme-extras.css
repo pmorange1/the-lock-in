@@ -1332,3 +1332,285 @@ button:disabled {
     padding: .8rem;
   }
 }
+
+/* =========================================
+   THE LOCK-IN — EVIDENCE EXHIBIT REDESIGN
+   ========================================= */
+
+#evidenceList.ev-grid {
+  display: grid;
+  gap: .75rem;
+}
+
+button.ev-card.exhibit-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: 78px minmax(0,1fr);
+  gap: .8rem;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  padding: .75rem;
+  text-align: left;
+  border: 1px solid #c9ad88;
+  border-radius: 11px;
+  background: linear-gradient(135deg,#fffaf0,#f1e2c9);
+  box-shadow: 0 4px 12px rgba(42,27,18,.09);
+  color: #241c18;
+  cursor: pointer;
+}
+
+.exhibit-thumb {
+  width: 78px;
+  height: 82px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 7px;
+  border: 1px solid #b99a72;
+  background: #dfc9a8;
+}
+
+.exhibit-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.exhibit-thumb .prop {
+  width: 100%;
+  height: 100%;
+}
+
+.exhibit-copy {
+  display: grid;
+  gap: .3rem;
+  min-width: 0;
+  padding-bottom: .5rem;
+}
+
+.exhibit-card .ev-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .35rem;
+}
+
+.exhibit-card .ev-no,
+.exhibit-card .ev-source,
+.exhibit-foot,
+.exhibit-assessment {
+  font-family: var(--mono);
+  font-size: .58rem;
+  letter-spacing: .055em;
+  text-transform: uppercase;
+}
+
+.exhibit-card .ev-no {
+  color: #8b6136;
+  font-weight: 700;
+}
+
+.exhibit-card .ev-source {
+  color: #6f5140;
+}
+
+.exhibit-card .ev-title {
+  display: block;
+  font-family: var(--serif);
+  font-size: 1.12rem;
+  font-weight: 600;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.exhibit-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .2rem .5rem;
+  color: #786653;
+  font-size: .53rem;
+}
+
+.exhibit-assessment {
+  display: inline-block;
+  width: max-content;
+  max-width: 100%;
+  padding: .18rem .35rem;
+  border-radius: 3px;
+  background: #ead7b7;
+  color: #604a30;
+  font-size: .52rem;
+}
+
+.exhibit-assessment.trusted {
+  background: #dce4d1;
+  color: #3d5839;
+}
+
+.exhibit-assessment.uncertain {
+  background: #f0dfb9;
+  color: #79531d;
+}
+
+.exhibit-assessment.disputed {
+  background: #f1d2ca;
+  color: #8e2923;
+}
+
+.exhibit-card .ev-open-hint {
+  position: absolute;
+  right: .7rem;
+  bottom: .45rem;
+  color: #a22b24;
+  font-family: var(--mono);
+  font-size: .55rem;
+  letter-spacing: .06em;
+}
+
+/* Exhibit detail drawer */
+
+#evidenceModal .sheet-panel {
+  display: flex;
+  flex-direction: column;
+  gap: .55rem;
+  max-height: min(91dvh,850px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-bottom: calc(1.2rem + env(safe-area-inset-bottom,0px));
+}
+
+#evidenceModal .sheet-body {
+  padding: .9rem;
+  border: 1px solid #d3bd9d;
+  border-radius: 8px;
+  background: rgba(255,251,241,.75);
+  overflow-wrap: anywhere;
+  font-size: .98rem;
+  line-height: 1.55;
+}
+
+.exhibit-detail-image {
+  width: 100%;
+  max-height: 260px;
+  overflow: hidden;
+  border: 1px solid #c6a77e;
+  border-radius: 9px;
+  background: #e2cfaf;
+}
+
+.exhibit-detail-image[hidden] {
+  display: none !important;
+}
+
+.exhibit-detail-image img {
+  display: block;
+  width: 100%;
+  max-height: 260px;
+  object-fit: cover;
+}
+
+/* Personal assessment */
+
+.evidence-assessment {
+  margin-top: .35rem;
+  padding-top: .9rem;
+  border-top: 1px solid #cdb28f;
+}
+
+.evidence-assessment .eyebrow {
+  margin: 0 0 .6rem;
+}
+
+.assessment-options {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: .42rem;
+  margin: .55rem 0 .85rem;
+}
+
+.assessment-options button {
+  min-width: 0;
+  min-height: 44px;
+  padding: .35rem .2rem;
+  border: 1px solid #c7ad8b;
+  border-radius: 7px;
+  background: #fff9ed;
+  color: #4c382b;
+  font: 600 .75rem var(--sans);
+  cursor: pointer;
+}
+
+.assessment-options button.selected {
+  background: #34231f;
+  border-color: #a72d26;
+  color: #fff1df;
+  box-shadow: inset 0 -2px 0 #c54b3f;
+}
+
+.evidence-assessment label {
+  display: block;
+  margin: .5rem 0 .3rem;
+  color: #584332;
+  font-size: .78rem;
+  font-weight: 600;
+}
+
+.evidence-assessment textarea {
+  display: block;
+  width: 100%;
+  min-height: 85px;
+  padding: .75rem;
+  border: 1px solid #cbb18e;
+  border-radius: 8px;
+  background: #fffaf0;
+  color: #241c18;
+  font: inherit;
+  resize: vertical;
+}
+
+#btnSaveEvidenceNote {
+  width: 100%;
+  margin-top: .65rem;
+}
+
+#btnSaveEvidenceNote:disabled {
+  opacity: .65;
+  cursor: wait;
+}
+
+@media (min-width:700px) {
+  #evidenceList.ev-grid {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+  }
+
+  #evidenceModal {
+    align-items: center;
+    justify-items: center;
+    padding: 2rem;
+  }
+
+  #evidenceModal .sheet-panel {
+    width: min(620px,100%);
+    border-radius: 16px;
+    max-height: 88vh;
+  }
+}
+
+@media (max-width:360px) {
+  button.ev-card.exhibit-card {
+    grid-template-columns: 64px minmax(0,1fr);
+    gap: .55rem;
+    padding: .6rem;
+  }
+
+  .exhibit-thumb {
+    width: 64px;
+    height: 68px;
+  }
+
+  .assessment-options button {
+    font-size: .67rem;
+  }
+}
