@@ -15,7 +15,7 @@ from typing import Optional
 
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, Response
+from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -114,4 +114,27 @@ def health():
         "has_web": WEB.exists(),
         "has_player_ui": (WEB / "player" / "index.html").exists(),
         "has_player_access": Path("player_access.json").exists(),
+    }
+
+
+@app.post("/api/games/start")
+def start_game(body: StartGameRequest):
+    from start_fresh_game import start_fresh
+    result = start_fresh(
+        case_id=body.case_id,
+        start_date=body.start_date,
+        seed=body.seed,
+        archivist_variant=body.archivist_variant,
+    )
+    try:
+        s = require_scenario()
+        from player_access import invite_links, build_player_access
+        build_player_access(s)
+        invites = invite_links("")
+    except Exception:
+        invites = {}
+    return {
+        "ok": True,
+        "result": result,
+        "player_invites": invites,
     }
