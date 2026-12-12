@@ -208,6 +208,32 @@ def schedule(target_type: Optional[str] = Query(None)):
     return data
 
 
+@app.get("/api/gm/messages/released")
+def gm_released_messages():
+    from message_releases import list_released
+    return {"ids": list_released()}
+
+
+@app.post("/api/gm/messages/{message_id}/release")
+def gm_release_message(message_id: str):
+    from message_releases import release
+
+    sched = load_json("master_schedule.json") or []
+    message = next(
+        (item for item in sched if str(item.get("id")) == message_id),
+        None
+    )
+
+    if message is None:
+        raise HTTPException(404, "Scheduled message not found")
+
+    try:
+        return release(message_id)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
+
 @app.post("/api/games/current/suspects")
 def post_suspects(body: SuspectsRequest):
     from soft_pressure import record_suspects
