@@ -1913,3 +1913,151 @@ button.ev-card.exhibit-card:active {
 #evidenceModal .evidence-assessment .eyebrow {
   color: #87342d;
 }
+
+/* =========================================
+   EVIDENCE CARDS — LARGE PHOTO LAYOUT
+   ========================================= */
+
+#evidenceList.ev-grid {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: 1rem;
+}
+
+button.ev-card.exhibit-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: .65rem;
+  width: 100%;
+  min-width: 0;
+  padding: .85rem;
+  text-align: left;
+  background: linear-gradient(145deg,#fffaf0,#eee0c8);
+  border: 1px solid #bda17b;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(35,24,17,.12);
+}
+
+/* Compact exhibit header */
+
+.exhibit-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .5rem;
+}
+
+.exhibit-card .ev-no {
+  padding: .25rem .45rem;
+  background: #34231f;
+  color: #f7e7ce;
+  border-radius: 2px;
+  font: 600 .66rem var(--mono);
+  letter-spacing: .08em;
+}
+
+.exhibit-card .ev-source {
+  color: #87342d;
+  font: 600 .65rem var(--mono);
+  letter-spacing: .1em;
+}
+
+/* Large photographic area */
+
+.exhibit-thumb {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 165px;
+  min-height: 165px;
+  padding: 5px;
+  box-sizing: border-box;
+  overflow: hidden;
+  background: #d8c3a2;
+  border: 1px solid #a98b63;
+  border-radius: 4px;
+  box-shadow: 0 2px 6px rgba(35,24,17,.15);
+}
+
+.exhibit-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  border: 1px solid rgba(70,48,30,.2);
+}
+
+.exhibit-thumb .prop {
+  width: 4rem;
+  height: 4rem;
+}
+
+/* Short, readable information */
+
+.exhibit-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: .4rem;
+  min-width: 0;
+  padding: 0;
+}
+
+.exhibit-card .ev-title {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  color: #261d18;
+  font-family: var(--serif);
+  font-size: 1.3rem;
+  font-weight: 600;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.exhibit-foot {
+  display: flex;
+  gap: .6rem;
+  padding-top: .4rem;
+  border-top: 1px solid rgba(105,77,48,.25);
+  color: #75604a;
+  font: 500 .61rem var(--mono);
+  letter-spacing: .05em;
+}
+
+/* Player assessment stays discreet */
+
+.exhibit-assessment {
+  font-size: .58rem;
+}
+
+/* Clear inspection instruction */
+
+.exhibit-card .ev-open-hint {
+  position: static;
+  align-self: flex-end;
+  margin-top: -.1rem;
+  color: #91372e;
+  font: 600 .62rem var(--mono);
+  letter-spacing: .09em;
+}
+
+button.ev-card.exhibit-card:active {
+  transform: scale(.99);
+}
+
+/* Larger displays: two visual columns */
+
+@media (min-width:700px) {
+  #evidenceList.ev-grid {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+  }
+
+  .exhibit-thumb {
+    height: 190px;
+    min-height: 190px;
+  }
+}
+
