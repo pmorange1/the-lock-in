@@ -1,3 +1,4 @@
+# full shard
 PART = (
     "I70r3jYGPXXPGcg7Y2jghzo7Yx7Z0xdCMQl7D3HcBo7+ubHpZ2mClnOe1wrnOBNvAJ3JeYxuhN57"
     "33vL3Rt0GDdKrvhsfkwuwa9iRgbgJaIp2rgR6ltbxqATuJcd5Pn/dGUj4c42zuyY8Pc0NO5Kiv+A"
