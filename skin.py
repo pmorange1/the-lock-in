@@ -48,6 +48,10 @@ def skin(text, case):
         if key not in tokens:
             raise KeyError(f"case is missing token <<{key}>>")
         val = tokens[key]
+        if val is None:
+            val = ""
+        elif not isinstance(val, str):
+            val = str(val)
         if mod == "cap":
             return val[:1].upper() + val[1:]
         return val.upper() if mod == "upper" else val
