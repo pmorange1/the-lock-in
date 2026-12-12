@@ -336,18 +336,83 @@
   </section>
 </div>
 
+
 <div id="evidenceModal" class="sheet-modal" hidden aria-hidden="true">
   <div class="sheet-backdrop" data-close-sheet></div>
-  <section class="sheet sheet-panel" role="dialog" aria-modal="true">
+
+  <section class="sheet sheet-panel evidence-panel"
+           role="dialog"
+           aria-modal="true"
+           aria-labelledby="evModalTitle">
+
     <header class="sheet-head">
-      <span class="pill" id="evModalMeta">EVIDENCE</span>
-      <button type="button" class="sheet-close" data-close-sheet aria-label="Close">×</button>
+      <span class="pill" id="evModalMeta">EXHIBIT</span>
+      <button type="button"
+              class="sheet-close"
+              data-close-sheet
+              aria-label="Close">×</button>
     </header>
+
+    <div id="evModalImage" class="exhibit-detail-image" hidden></div>
+
     <div class="sheet-prop" aria-hidden="true">✦</div>
+
     <h2 id="evModalTitle" class="sheet-title"></h2>
+
     <div id="evModalBody" class="sheet-body"></div>
+
+    <section class="evidence-assessment"
+             aria-label="Your private assessment">
+
+      <p class="eyebrow red">YOUR PRIVATE ASSESSMENT</p>
+
+      <div class="assessment-options"
+           role="group"
+           aria-label="Assess this evidence">
+
+        <button type="button"
+                data-ev-status="trusted"
+                aria-pressed="false">
+          Trust it
+        </button>
+
+        <button type="button"
+                data-ev-status="uncertain"
+                aria-pressed="false">
+          Unsure
+        </button>
+
+        <button type="button"
+                data-ev-status="disputed"
+                aria-pressed="false">
+          Dispute
+        </button>
+      </div>
+
+      <label for="evidencePrivateNote">
+        Investigator's note
+      </label>
+
+      <textarea id="evidencePrivateNote"
+                rows="3"
+                maxlength="1200"
+                placeholder="What do you notice? What doesn't add up?"></textarea>
+
+      <button type="button"
+              class="btn"
+              id="btnSaveEvidenceNote">
+        Save private assessment
+      </button>
+
+      <p id="evidenceNoteStatus"
+         class="muted small"
+         aria-live="polite">
+        Only you can see this assessment.
+      </p>
+    </section>
   </section>
 </div>
+
 
 <script src="/player/app.js?v=41" defer></script>
 <script src="/player/investigation.js?v=41" defer></script>
