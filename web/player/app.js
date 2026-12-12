@@ -1,8 +1,14 @@
 (function(){
 "use strict";
-var TOKEN=null, ME=null, selectedAbility=null;
-var $=function(id){return document.getElementById(id);};
-function esc(v){return String(v==null?"":v).replace(/&/g,"\u0026amp;").replace(/</g,"\u0026lt;").replace(/>/g,"\u0026gt;").replace(/"/g,"\u0026quot;");}
-/* PLACEHOLDER - full file follows in second push if truncated */
-console.error('app.js incomplete - redeploy pending full restore');
+function loadPart(i){
+  return fetch("/player/app_p"+i+".b64?v=44").then(function(r){return r.text();});
+}
+Promise.all([0,1,2,3].map(loadPart)).then(function(parts){
+  var code = atob(parts.join(""));
+  var s = document.createElement("script");
+  s.text = code;
+  document.head.appendChild(s);
+}).catch(function(e){
+  console.error("Failed to assemble player app", e);
+});
 })();
