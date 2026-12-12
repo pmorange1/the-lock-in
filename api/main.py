@@ -214,23 +214,34 @@ def gm_released_messages():
     return {"ids": list_released()}
 
 
+
 @app.post("/api/gm/messages/{message_id}/release")
 def gm_release_message(message_id: str):
     from message_releases import release
+    from player_routes import message_catalog
 
-    sched = load_json("master_schedule.json") or []
+    # Use the same catalogue as the player app and GM dashboard.
+    messages = message_catalog(load_json)
+
     message = next(
-        (item for item in sched if str(item.get("id")) == message_id),
+        (
+            item for item in messages
+            if str(item.get("id", "")).strip() == str(message_id).strip()
+        ),
         None
     )
 
     if message is None:
-        raise HTTPException(404, "Scheduled message not found")
+        raise HTTPException(
+            status_code=404,
+            detail=f"Message ID not found: {message_id}"
+        )
 
     try:
-        return release(message_id)
+        return release(str(message_id).strip())
     except ValueError as e:
-        raise HTTPException(400, str(e))
+        raise HTTPException(status_code=400, detail=str(e))
+
 
 
 
