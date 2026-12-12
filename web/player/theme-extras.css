@@ -2061,3 +2061,434 @@ button.ev-card.exhibit-card:active {
   }
 }
 
+/* =========================================
+   THE LOCK-IN — PLAYER VISUAL REFRESH
+   Version 1: cinematic casebook
+   Visual overrides only — no game logic
+   ========================================= */
+
+:root {
+  --lock-bg: #171514;
+  --lock-paper: #f4ead9;
+  --lock-ink: #251d19;
+  --lock-muted: #b7a99a;
+  --lock-red: #a93630;
+  --lock-gold: #bd9a62;
+}
+
+/* Main atmosphere */
+body {
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(139,45,38,.18), transparent 42%),
+    linear-gradient(180deg,#211b19 0%,#171514 55%,#211b19 100%);
+  color: #f2e7d7;
+}
+
+#appShell {
+  background: transparent;
+}
+
+/* Header becomes a proper case-file masthead */
+.topbar {
+  padding: .9rem 1rem;
+  background: rgba(20,17,16,.97);
+  border-bottom: 1px solid #8e332d;
+  box-shadow: 0 5px 20px rgba(0,0,0,.28);
+}
+
+.topbar .eyebrow {
+  color: #c18b70;
+  font-size: .59rem;
+  letter-spacing: .23em;
+}
+
+.topbar strong {
+  color: #fff1df;
+  font-family: var(--serif);
+  font-size: 1.25rem;
+  letter-spacing: .02em;
+}
+
+.player-id-badge {
+  border: 1px solid #8f704c;
+  background: #30231d;
+  color: #e6c99e;
+  padding: .4rem .6rem;
+  border-radius: 3px;
+  font-family: var(--mono);
+  letter-spacing: .07em;
+}
+
+/* Main page spacing */
+.main {
+  max-width: 660px;
+  padding: 1rem .9rem calc(7rem + env(safe-area-inset-bottom));
+}
+
+/* Headings */
+.panel-head {
+  margin: .8rem 0 1.3rem;
+}
+
+.panel-head h1,
+#tab-more > h1,
+#tab-abilities > h1 {
+  color: #fff0dc;
+  font-family: var(--serif);
+  font-weight: 500;
+  letter-spacing: -.025em;
+}
+
+.panel-head .eyebrow,
+#tab-more > .eyebrow {
+  color: #d17a69;
+  letter-spacing: .22em;
+}
+
+.panel-head .muted,
+#tab-home .muted {
+  color: #b9a99a;
+}
+
+/* Scenario photograph */
+.case-hero {
+  height: clamp(190px,56vw,290px);
+  margin: -.15rem 0 1.3rem;
+  border: 1px solid #71513b;
+  border-radius: 5px;
+  box-shadow: 0 12px 30px rgba(0,0,0,.35);
+}
+
+.case-hero-fade {
+  background: linear-gradient(
+    0deg,
+    rgba(18,14,13,.92),
+    rgba(18,14,13,.05) 75%
+  );
+}
+
+.case-hero-venue {
+  color: #f5e5cf;
+  font-family: var(--serif);
+  font-size: 1.45rem;
+}
+
+/* Day heading */
+#tab-home .panel-head h1 {
+  font-size: clamp(2.7rem,12vw,4rem);
+  line-height: .95;
+  margin: .45rem 0;
+}
+
+#homeDayBadge,
+#evidenceCountBadge {
+  background: #39251f;
+  border: 1px solid #9a6145;
+  color: #f0d2a6;
+  border-radius: 3px;
+  font-family: var(--mono);
+  letter-spacing: .08em;
+}
+
+/* Section titles */
+.section {
+  margin: 1.8rem 0 .75rem;
+  color: #d4a16e;
+  font-size: .67rem;
+  letter-spacing: .2em;
+  text-transform: uppercase;
+}
+
+/* Cards become dark, tactile panels */
+#tab-home .card,
+#tab-dossier .card,
+#tab-more .more-card,
+#tab-abilities .card,
+#tab-ask .card,
+#tab-moments .card,
+#tab-investigation .card {
+  background: linear-gradient(145deg,#332925,#261f1c);
+  color: #f2e5d5;
+  border: 1px solid #604638;
+  border-radius: 5px;
+  box-shadow: 0 5px 15px rgba(0,0,0,.2);
+}
+
+#tab-home .card p,
+#tab-home .card .muted,
+#tab-dossier .muted,
+#tab-investigation .muted {
+  color: #c0ad9a;
+}
+
+/* Action cards — make the next move feel important */
+#homeActions {
+  gap: .7rem;
+}
+
+.action-card {
+  position: relative;
+  min-height: 84px;
+  padding: 1rem 3rem 1rem 1rem;
+  background: linear-gradient(110deg,#513029,#30221e 75%);
+  border: 1px solid #9b5948;
+  border-left: 4px solid #bd6551;
+  border-radius: 4px;
+  color: #fff0df;
+  text-align: left;
+  box-shadow: 0 6px 16px rgba(0,0,0,.22);
+  transition: transform .18s ease, border-color .18s ease;
+}
+
+.action-card::after {
+  content: "↗";
+  position: absolute;
+  right: 1rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #d6a36d;
+  font-size: 1.2rem;
+}
+
+.action-card b {
+  display: block;
+  font-family: var(--serif);
+  font-size: 1.22rem;
+  font-weight: 600;
+}
+
+.action-card small {
+  display: block;
+  margin-top: .3rem;
+  color: #d0b9a4;
+  font-size: .73rem;
+  line-height: 1.35;
+}
+
+.action-card.is-hot {
+  background: linear-gradient(110deg,#762f2b,#39211f 85%);
+  border-color: #c27a5b;
+  border-left-color: #e0ad73;
+}
+
+.action-card:active {
+  transform: scale(.985);
+}
+
+/* Private notes and public updates */
+.envelope,
+.feed-card {
+  background: #302522;
+  border: 1px solid #654b3b;
+  border-radius: 4px;
+  color: #f5e8d7;
+  box-shadow: 0 4px 12px rgba(0,0,0,.18);
+}
+
+.envelope .muted,
+.feed-card .muted {
+  color: #c1ad9a;
+}
+
+/* Dossier */
+.dossier-section {
+  margin: .7rem 0;
+  background: #f1e5d2;
+  border: 1px solid #b89a73;
+  border-radius: 4px;
+  color: #30231d;
+  overflow: hidden;
+}
+
+.dossier-section summary {
+  padding: 1rem;
+  font-family: var(--serif);
+  font-size: 1.1rem;
+}
+
+.dossier-section summary small {
+  color: #8e392f;
+  font-family: var(--mono);
+}
+
+.dossier-section-body {
+  padding: .9rem 1rem;
+  color: #392b23;
+}
+
+.dossier-lede {
+  background: linear-gradient(145deg,#f7eddd,#e8d6bc) !important;
+  color: #30231d !important;
+  border: 1px solid #b99a72 !important;
+}
+
+.dossier-lede .dossier-oneline {
+  font-family: var(--serif);
+  font-size: 1.4rem;
+  line-height: 1.3;
+}
+
+/* Evidence tab */
+#tab-evidence .panel-head h1 {
+  font-size: 3rem;
+}
+
+#evidenceFilters {
+  position: sticky;
+  top: 62px;
+  z-index: 10;
+  padding: .6rem 0;
+  background: rgba(25,21,19,.96);
+  backdrop-filter: blur(12px);
+}
+
+.filter-pill {
+  border: 1px solid #765744;
+  background: #30241f;
+  color: #e6d3bd;
+  border-radius: 3px;
+}
+
+.filter-pill.active {
+  background: #8c342d;
+  border-color: #c17d5d;
+  color: #fff1df;
+}
+
+/* Keep the evidence itself in its paper identity */
+button.ev-card.exhibit-card {
+  background: linear-gradient(145deg,#fff8eb,#e9d9c1);
+  color: #2a201b;
+  border: 1px solid #b99a72;
+  border-radius: 5px;
+  box-shadow: 0 7px 18px rgba(0,0,0,.28);
+}
+
+.exhibit-thumb {
+  height: 190px;
+  min-height: 190px;
+}
+
+/* More menu */
+.more-card {
+  display: flex;
+  align-items: center;
+  gap: .9rem;
+  width: 100%;
+  min-height: 76px;
+  margin: .65rem 0;
+  padding: .85rem;
+  text-align: left;
+}
+
+.more-card b {
+  display: block;
+  color: #fff0df;
+  font-family: var(--serif);
+  font-size: 1.12rem;
+}
+
+.more-card small {
+  display: block;
+  margin-top: .2rem;
+  color: #c0aa96;
+}
+
+.more-ico {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  background: #4a2c25;
+  border: 1px solid #9a6c4d;
+  border-radius: 4px;
+  color: #e4bd83;
+  font-size: 1.2rem;
+}
+
+/* Bottom navigation — more like a control panel */
+.player-tabs {
+  background: rgba(20,17,16,.97);
+  border-top: 1px solid #77513d;
+  box-shadow: 0 -8px 25px rgba(0,0,0,.28);
+  backdrop-filter: blur(14px);
+}
+
+.player-tabs .tab {
+  color: #a99888;
+  font-size: .68rem;
+  letter-spacing: .04em;
+}
+
+.player-tabs .tab.active {
+  color: #f1c58c;
+}
+
+.player-tabs .tab.active::before {
+  background: #a83b32;
+}
+
+/* Buttons */
+.btn {
+  min-height: 48px;
+  border-radius: 4px;
+  background: linear-gradient(135deg,#a43c33,#702820);
+  border: 1px solid #c17b5c;
+  color: #fff2e2;
+  box-shadow: 0 4px 10px rgba(0,0,0,.2);
+  letter-spacing: .035em;
+}
+
+.btn.secondary {
+  background: #382923;
+  border-color: #795b45;
+  color: #ecd8bd;
+}
+
+/* Inputs */
+input, textarea, select {
+  border-radius: 4px !important;
+}
+
+input:focus, textarea:focus, select:focus {
+  outline: 2px solid #b87955;
+  outline-offset: 1px;
+}
+
+/* Day tracker */
+.day-track {
+  margin: 1.2rem 0 1.5rem;
+}
+
+/* Gentle motion, respects accessibility */
+@media (prefers-reduced-motion: no-preference) {
+  .action-card,
+  .more-card,
+  button.ev-card.exhibit-card {
+    transition: transform .18s ease, box-shadow .18s ease;
+  }
+
+  .action-card:active,
+  .more-card:active {
+    transform: scale(.985);
+  }
+}
+
+/* Small screen refinements */
+@media (max-width: 380px) {
+  .main {
+    padding-left: .7rem;
+    padding-right: .7rem;
+  }
+
+  .action-card {
+    padding-right: 2.5rem;
+  }
+
+  .exhibit-thumb {
+    height: 155px;
+    min-height: 155px;
+  }
+}
+
