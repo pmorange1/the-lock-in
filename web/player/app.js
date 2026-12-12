@@ -71,44 +71,44 @@ function evidenceStatusLabel(status){
   })[status]||"UNASSESSED";
 }
 
+
 function evidenceCardHtml(e,idx){
   var kind=evidenceKind(e);
   var src=(e.source||"house").toLowerCase();
+
   var sourceLabel=src==="private"?"PRIVATE":
     (src==="find"?"YOUR FIND":"HOUSE");
+
   var exhibitNo=e.no!=null?
     "EXHIBIT "+String(e.no).padStart(2,"0"):
     (src==="private"?"SEALED NOTE":"PERSONAL FIND");
 
   var saved=(window.__evidenceNotes||{})[evidenceKey(e)]||{};
-  var rel=(e.reliability||"").toLowerCase();
-  var relLabel=rel==="solid"?"SOURCE: SOLID":
-    (rel==="unclear"?"SOURCE: UNCLEAR":"SOURCE: UNVERIFIED");
 
   var image=e.image?
     '<img src="'+esc(e.image)+'" alt="" loading="lazy">':
     kindGlyph(kind);
 
   return '<button type="button" class="ev-card exhibit-card" data-ev-idx="'+idx+'" data-source="'+esc(src)+'">'+
+    '<span class="exhibit-top">'+
+      '<span class="ev-no">'+esc(exhibitNo)+'</span>'+
+      '<span class="ev-source">'+esc(sourceLabel)+'</span>'+
+    '</span>'+
     '<span class="exhibit-thumb">'+image+'</span>'+
     '<span class="exhibit-copy">'+
-      '<span class="ev-meta row-between">'+
-        '<span class="ev-no">'+esc(exhibitNo)+'</span>'+
-        '<span class="ev-source">'+esc(sourceLabel)+'</span>'+
-      '</span>'+
       '<span class="ev-title">'+esc(e.title||"Untitled exhibit")+'</span>'+
       '<span class="exhibit-foot">'+
         '<span>DAY '+esc(e.day||"—")+'</span>'+
         '<span>'+esc(kind.toUpperCase())+'</span>'+
-        '<span>'+esc(relLabel)+'</span>'+
       '</span>'+
       (saved.status&&saved.status!=="unmarked"?
         '<span class="exhibit-assessment '+esc(saved.status)+'">YOUR VIEW: '+esc(evidenceStatusLabel(saved.status))+'</span>':
         '')+
     '</span>'+
-    '<span class="ev-open-hint">INSPECT ↗</span>'+
+    '<span class="ev-open-hint">OPEN EXHIBIT ↗</span>'+
   '</button>';
 }
+
 
 function setEvidenceAssessment(status){
   document.querySelectorAll("[data-ev-status]").forEach(function(button){
