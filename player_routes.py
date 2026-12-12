@@ -373,15 +373,18 @@ def register_player_routes(app, load_json, require_scenario):
             rel = (e.get("reliability") or "").lower().strip()
             title = sk(e.get("title") or "", s)
             text = sk(e.get("text", ""), s)
-            out.append({
-                "no": e.get("no"),
-                "day": eday,
-                "title": title,
-                "reliability": safe_rel.get(rel),
-                "text": text,
-                "display_kind": _evidence_kind(title, text),
-                "source": "house",
-            })
+            
+        out.append({
+            "no": e.get("no"),
+            "day": eday,
+            "title": title,
+            "reliability": safe_rel.get(rel),
+            "text": text,
+            "display_kind": _evidence_kind(title, text),
+           "image": e.get("image"),
+           "source": "house",
+        })
+
 
         # Board also carries private drops + ability finds
         try:
