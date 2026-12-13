@@ -14,6 +14,186 @@ var SUB_TABS = ["abilities", "ask", "moments", "notebook"];
 var TABS = ["home", "dossier", "evidence", "more"].concat(SUB_TABS);
 var TOKEN_KEY = "lockin_token";
 
+var ACCOUNT_TOKEN_KEY = "lockin_account_token";
+var ACCOUNT_TOKEN = null;
+
+function accountMessage(id, message) {
+  var el = $(id);
+  if (!el) return;
+  el.textContent = message || "";
+  el.hidden = !message;
+}
+
+function accountPanel(show) {
+  if ($("accountAccess")) $("accountAccess").hidden = !!show;
+  if ($("accountJoinPanel")) $("accountJoinPanel").hidden = !show;
+}
+
+function saveAccountToken(token) {
+  ACCOUNT_TOKEN = token || null;
+  try {
+    if (ACCOUNT_TOKEN) {
+      localStorage.setItem(ACCOUNT_TOKEN_KEY, ACCOUNT_TOKEN);
+    } else {
+      localStorage.removeItem(ACCOUNT_TOKEN_KEY);
+    }
+  } catch (e) {}
+}
+
+async function accountRequest(path, payload) {
+  var headers = { "Content-Type": "application/json" };
+  if (ACCOUNT_TOKEN) {
+    headers.Authorization = "Bearer " + ACCOUNT_TOKEN;
+  }
+
+  var response = await fetch(path, {
+    method: payload === null ? "GET" : "POST",
+    headers: headers,
+    body: payload === null ? undefined : JSON.stringify(payload)
+  });
+
+  var raw = await response.text();
+  var data = null;
+  try { data = raw ? JSON.parse(raw) : null; } catch (e) {}
+
+  if (!response.ok) {
+    var message = data && (data.detail || data.message);
+    if (typeof message === "object") message = JSON.stringify(message);
+    throw new Error(message || raw || "Account request failed.");
+  }
+  return data || {};
+}
+
+async function accountLogin(register) {
+  var email = (($("accountEmail") || {}).value || "").trim();
+  var password = ($("accountPassword") || {}).value || "";
+
+  accountMessage("accountErr", "");
+  accountMessage("accountStatus", "");
+
+  if (!email || !password) {
+    accountMessage("accountErr", "Enter your email address and password.");
+    return;
+  }
+
+  var button = $(register ? "btnAccountRegister" : "btnAccountLogin");
+  if (button) button.disabled = true;
+
+  accountMessage("accountStatus", register
+    ? "Creating your account…"
+    : "Signing you in…");
+
+  try {
+    var result = await accountRequest(
+      register ? "/api/account/register" : "/api/account/login",
+      { email: email, password: password }
+    );
+
+    if (!result.token) throw new Error("No account session was returned.");
+
+    saveAccountToken(result.token);
+    if ($("accountPassword")) $("accountPassword").value = "";
+
+    accountMessage("accountStatus", "");
+    accountPanel(true);
+
+    var memberships = result.memberships || [];
+    var activeMembership = memberships.find(function (m) {
+      return m.status === "active";
+    });
+
+    if (activeMembership && $("accountRoomCode")) {
+      $("accountRoomCode").value = activeMembership.room_code || "";
+      accountMessage("accountJoinStatus",
+        "Your account is linked to a previous game. Try resuming it.");
+    } else {
+      accountMessage("accountJoinStatus",
+        "Account ready. Enter the room details supplied by the Archivist.");
+    }
+  } catch (e) {
+    accountMessage("accountStatus", "");
+    accountMessage("accountErr", e.message || "Could not sign in.");
+  } finally {
+    if (button) button.disabled = false;
+  }
+}
+
+async function accountResume() {
+  var roomCode = (($("accountRoomCode") || {}).value || "")
+    .trim().toUpperCase();
+
+  accountMessage("accountJoinErr", "");
+  accountMessage("accountJoinStatus", "");
+
+  if (!roomCode) {
+    accountMessage("accountJoinErr", "Enter your room code.");
+    return;
+  }
+
+  var button = $("btnAccountResume");
+  if (button) button.disabled = true;
+  accountMessage("accountJoinStatus", "Checking your game…");
+
+  try {
+    var result = await accountRequest("/api/account/resume", {
+      room_code: roomCode
+    });
+
+    if (!result.game_token) throw new Error("No game session was returned.");
+    await startSession(result.game_token);
+  } catch (e) {
+    accountMessage("accountJoinStatus", "");
+    accountMessage("accountJoinErr", e.message || "Could not resume this game.");
+  } finally {
+    if (button) button.disabled = false;
+  }
+}
+
+async function accountJoinGame() {
+  var roomCode = (($("accountRoomCode") || {}).value || "")
+    .trim().toUpperCase();
+  var name = (($("accountPlayerName") || {}).value || "").trim();
+  var pin = ($("accountPlayerPin") || {}).value || "";
+
+  accountMessage("accountJoinErr", "");
+  accountMessage("accountJoinStatus", "");
+
+  if (!roomCode || !name || !pin) {
+    accountMessage("accountJoinErr",
+      "Enter the room code, character name and player PIN.");
+    return;
+  }
+
+  var button = $("btnAccountJoin");
+  if (button) button.disabled = true;
+  accountMessage("accountJoinStatus", "Linking your character…");
+
+  try {
+    var result = await accountRequest("/api/account/join", {
+      room_code: roomCode,
+      name: name,
+      pin: pin
+    });
+
+    if (!result.game_token) throw new Error("No game session was returned.");
+    await startSession(result.game_token);
+  } catch (e) {
+    accountMessage("accountJoinStatus", "");
+    accountMessage("accountJoinErr", e.message || "Could not link this character.");
+  } finally {
+    if (button) button.disabled = false;
+  }
+}
+
+function accountSignOut() {
+  saveAccountToken(null);
+  accountPanel(false);
+  accountMessage("accountJoinErr", "");
+  accountMessage("accountJoinStatus", "");
+  if ($("accountPassword")) $("accountPassword").value = "";
+}
+
+
 function $(id) { return document.getElementById(id); }
 function esc(v) {
   return String(v == null ? "" : v)
@@ -934,6 +1114,12 @@ if ((el = t.closest("[data-inbox-item]"))) {
   });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeSheets(); });
   on("btnJoin", join);
+  on("btnAccountLogin", function () { accountLogin(false); });
+  on("btnAccountRegister", function () { accountLogin(true); });
+  on("btnAccountResume", accountResume);
+  on("btnAccountJoin", accountJoinGame);
+  on("btnAccountSignOut", accountSignOut);
+
   ["caseCode", "joinName", "joinPin"].forEach(function (id) {
     var el = $(id); if (el) el.addEventListener("keydown", function (e) { if (e.key === "Enter") join(); });
   });
@@ -1006,10 +1192,49 @@ async function boot() {
     joinError((e && e.message) || "That link is invalid or expired. Ask the Archivist for a fresh one, or sign in below.");
     return;
   }
+  
   try { TOKEN = localStorage.getItem(TOKEN_KEY); } catch (e) { TOKEN = null; }
-  if (!TOKEN) { showJoin(); return; }
-  try { await loadMe(); showApp(); tab("home"); }
-  catch (e) { logout(); }
+
+  if (TOKEN) {
+    try {
+      await loadMe();
+      showApp();
+      tab("home");
+      return;
+    } catch (e) {
+      logout();
+    }
+  }
+
+  showJoin();
+
+  try {
+    ACCOUNT_TOKEN = localStorage.getItem(ACCOUNT_TOKEN_KEY);
+  } catch (e) {
+    ACCOUNT_TOKEN = null;
+  }
+
+  if (ACCOUNT_TOKEN) {
+    try {
+      var account = await accountRequest("/api/account/me", null);
+      accountPanel(true);
+
+      var memberships = account.memberships || [];
+      var activeMembership = memberships.find(function (m) {
+        return m.status === "active";
+      });
+
+      if (activeMembership && $("accountRoomCode")) {
+        $("accountRoomCode").value = activeMembership.room_code || "";
+        accountMessage("accountJoinStatus",
+          "Welcome back. You can resume your linked game.");
+      }
+    } catch (e) {
+      saveAccountToken(null);
+      accountPanel(false);
+    }
+  }
+
 }
 
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
