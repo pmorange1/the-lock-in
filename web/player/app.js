@@ -148,7 +148,9 @@ async function loadHome() {
     setText("homeDayTitle", "Day " + DAY);
     var hero = $("caseHero");
     if (hero) {
-      var key = String(d.location_key || d.case_id || "cotswolds").toLowerCase().replace(/[^a-z0-9]/g, "");
+      var key = String(d.venue || d.location_key || d.case_id || "cotswolds")
+        .toLowerCase()
+        .replace(/[^a-z0-9]/g, "");
       hero.setAttribute("data-loc", key);
       var art = hero.querySelector(".case-hero-art");
       if (art) {
