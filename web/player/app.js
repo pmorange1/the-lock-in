@@ -4,6 +4,12 @@
 
 var TOKEN = null, ME = null, DAY = 1, selectedAbility = null;
 var EVIDENCE = [], EV_NOTES = {}, OPEN_EV = null, PUBLIC_ITEMS = [];
+
+var INBOX_ITEMS = [];
+var INBOX_READ = {};
+var INBOX_KNOWN = {};
+var INBOX_BASELINED = false;
+var INBOX_TIMER = null;
 var SUB_TABS = ["abilities", "ask", "moments", "notebook"];
 var TABS = ["home", "dossier", "evidence", "more"].concat(SUB_TABS);
 var TOKEN_KEY = "lockin_token";
@@ -64,8 +70,11 @@ function showJoin() {
 function showApp() {
   document.body.classList.remove("is-join");
   document.body.classList.add("app-ready");
+
   if ($("view-join")) $("view-join").hidden = true;
   if ($("appShell")) $("appShell").hidden = false;
+
+  startInboxWatcher();
 }
 function joinError(msg) {
   var s = $("joinStatus"); if (s) s.hidden = true;
@@ -94,6 +103,7 @@ async function startSession(token) {
   tab("home");
 }
 function logout(msg) {
+  stopInboxWatcher();
   TOKEN = null; ME = null;
   try { localStorage.removeItem(TOKEN_KEY); } catch (e) {}
   showJoin();
@@ -101,6 +111,7 @@ function logout(msg) {
 }
 
 async function loadMe() {
+  
   ME = await api("/api/me");
   window.ME = ME;
   DAY = ME.current_day || 1;
@@ -132,9 +143,262 @@ async function loadMe() {
   return ME;
 }
 
+/* ---------- Player case inbox ---------- */
 
+function inboxStorageKey() {
+  return "lockin_inbox_v1:" +
+    ((ME && ME.case_code) || "") + ":" +
+    ((ME && ME.name) || "").toLowerCase();
+}
+
+function inboxLoadState() {
+  try {
+    var saved = JSON.parse(localStorage.getItem(inboxStorageKey()) || "{}");
+
+    INBOX_KNOWN = {};
+    INBOX_READ = {};
+
+    (saved.known || []).forEach(function (id) {
+      INBOX_KNOWN[id] = true;
+    });
+
+    (saved.read || []).forEach(function (id) {
+      INBOX_READ[id] = true;
+    });
+
+    INBOX_BASELINED = !!saved.baselined;
+  } catch (e) {
+    INBOX_KNOWN = {};
+    INBOX_READ = {};
+    INBOX_BASELINED = false;
+  }
+}
+
+function inboxSaveState() {
+  try {
+    localStorage.setItem(inboxStorageKey(), JSON.stringify({
+      known: Object.keys(INBOX_KNOWN),
+      read: Object.keys(INBOX_READ),
+      baselined: INBOX_BASELINED
+    }));
+  } catch (e) {
+    console.warn("Could not save inbox state:", e);
+  }
+}
+
+function inboxUnreadCount() {
+  return INBOX_ITEMS.filter(function (item) {
+    return !INBOX_READ[item.id];
+  }).length;
+}
+
+function renderInbox() {
+  var count = inboxUnreadCount();
+  var badge = $("evidenceInboxBadge");
+  var alert = $("inboxAlert");
+  var alertText = $("inboxAlertText");
+
+  if (badge) {
+    badge.textContent = count > 99 ? "99+" : String(count);
+    badge.hidden = count === 0;
+  }
+
+  if (alert) {
+    alert.hidden = count === 0;
+  }
+
+  if (alertText && count > 0) {
+    alertText.textContent =
+      count + " new " + (count === 1 ? "item" : "items") +
+      " waiting in your case inbox.";
+  }
+
+  var host = $("inboxList");
+  if (!host) return;
+
+  if (!INBOX_ITEMS.length) {
+    host.innerHTML =
+      '<div class="inbox-empty">' +
+      '<span>✉</span>' +
+      '<strong>Your inbox is clear</strong>' +
+      '<p>New evidence and messages will appear here when the house releases them.</p>' +
+      '</div>';
+    return;
+  }
+
+  host.innerHTML = INBOX_ITEMS.slice().reverse().map(function (item) {
+    var unread = !INBOX_READ[item.id];
+
+    return (
+      '<button type="button" class="inbox-item' +
+        (unread ? ' is-unread' : '') +
+        '" data-inbox-item="' + esc(item.id) + '">' +
+
+        '<span class="inbox-item-icon">' +
+          (item.type === "message" ? "✉" : "▤") +
+        '</span>' +
+
+        '<span class="inbox-item-copy">' +
+          '<span class="inbox-item-type">' +
+            esc(item.type === "message" ? "HOUSE MESSAGE" : "NEW EXHIBIT") +
+            (item.day ? " · DAY " + esc(item.day) : "") +
+          '</span>' +
+          '<strong>' + esc(item.title) + '</strong>' +
+          '<small>' + esc(item.preview || "Open to examine this item.") + '</small>' +
+        '</span>' +
+
+        (unread ? '<span class="inbox-unread-dot"></span>' : '') +
+        '<span class="inbox-item-arrow">›</span>' +
+      '</button>'
+    );
+  }).join("");
+}
+
+function collectInboxItems(today, evidence) {
+  var items = [];
+
+  // Public group messages.
+  (today.public_items || []).forEach(function (message) {
+    if (!message.id) return;
+
+    items.push({
+      id: "message:" + message.id,
+      type: "message",
+      sourceId: String(message.id),
+      title: message.title || "House message",
+      preview: message.preview || "",
+      text: message.text || message.preview || "",
+      day: today.current_day || DAY
+    });
+  });
+
+  // House exhibits, private drops and player discoveries.
+  (evidence || []).forEach(function (item) {
+    var source = evSource(item);
+    var key = evKey(item);
+
+    if (!key) return;
+
+    var id = "evidence:" + source + ":" + key;
+
+    items.push({
+      id: id,
+      type: "evidence",
+      source: source,
+      key: key,
+      title: item.title || "New exhibit",
+      preview: item.text || "",
+      day: item.day || today.current_day || DAY
+    });
+  });
+
+  return items;
+}
+
+async function refreshInbox() {
+  if (!TOKEN || !ME) return;
+
+  try {
+    var results = await Promise.all([
+      api("/api/public/today"),
+      api("/api/public/evidence")
+    ]);
+
+    var today = results[0] || {};
+    var evidence = Array.isArray(results[1])
+      ? results[1]
+      : (results[1] && results[1].evidence) || [];
+
+    var items = collectInboxItems(today, evidence);
+
+    // First visit: establish a baseline, rather than flagging
+    // the entire existing case file as new.
+    if (!INBOX_BASELINED) {
+      items.forEach(function (item) {
+        INBOX_KNOWN[item.id] = true;
+        INBOX_READ[item.id] = true;
+      });
+
+      INBOX_BASELINED = true;
+    } else {
+      items.forEach(function (item) {
+        if (!INBOX_KNOWN[item.id]) {
+          INBOX_KNOWN[item.id] = true;
+          delete INBOX_READ[item.id];
+        }
+      });
+    }
+
+    INBOX_ITEMS = items;
+    inboxSaveState();
+    renderInbox();
+
+  } catch (e) {
+    console.warn("Inbox refresh failed:", e);
+  }
+}
+
+function startInboxWatcher() {
+  if (INBOX_TIMER) clearInterval(INBOX_TIMER);
+
+  inboxLoadState();
+  refreshInbox();
+
+  // Check for newly released items while the player app is open.
+  INBOX_TIMER = setInterval(refreshInbox, 25000);
+}
+
+function stopInboxWatcher() {
+  if (INBOX_TIMER) {
+    clearInterval(INBOX_TIMER);
+    INBOX_TIMER = null;
+  }
+}
+
+async function openInboxItem(id) {
+  var item = INBOX_ITEMS.filter(function (x) {
+    return x.id === id;
+  })[0];
+
+  if (!item) return;
+
+  // Mark this particular item as read, not the whole inbox.
+  INBOX_READ[item.id] = true;
+  inboxSaveState();
+  renderInbox();
+
+  closeSheets();
+
+  if (item.type === "message") {
+    setText("intelKind", "HOUSE MESSAGE");
+    setText("intelTitle", item.title);
+    setHtml("intelBody", fmt(item.text || item.preview || ""));
+    openSheet("intelModal");
+    return;
+  }
+
+  // Open the actual evidence exhibit.
+  tab("evidence", true);
+  await loadEvidence();
+
+  var index = EVIDENCE.findIndex(function (e) {
+    return evSource(e) === item.source &&
+      evKey(e) === item.key;
+  });
+
+  if (index >= 0) {
+    openEvidence(index);
+  } else {
+    toast("This exhibit is no longer available.");
+  }
+}
+
+function openInbox() {
+  renderInbox();
+  openSheet("inboxModal");
+}
 /* ---------- navigation ---------- */
-function tab(name) {
+function tab(name, skipLoad) {
   if (TABS.indexOf(name) === -1) name = "home";
   TABS.forEach(function (t) { var p = $("tab-" + t); if (p) p.hidden = t !== name; });
   var navTarget = SUB_TABS.indexOf(name) !== -1 ? "more" : name;
@@ -147,7 +411,7 @@ function tab(name) {
   window.scrollTo(0, 0);
   if (name === "home") loadHome();
   else if (name === "dossier") loadDossier();
-  else if (name === "evidence") loadEvidence();
+  else if (name === "evidence" && !skipLoad) loadEvidence();
   else if (name === "abilities") loadAbilities();
   else if (name === "ask") loadAsk();
   else if (name === "moments") loadMoments();
@@ -169,6 +433,7 @@ async function loadHome() {
     var d = await api("/api/public/today");
 
     DAY = d.current_day || DAY || 1;
+    setText("caseHeroDay", "DAY " + DAY);
     var total = d.total_days || 5;
     var briefing = d.case_briefing || {};
 
@@ -637,7 +902,15 @@ function wire() {
     if ((el = t.closest("[data-tab]"))) { tab(el.getAttribute("data-tab")); return; }
     if ((el = t.closest("[data-go]"))) { tab(el.getAttribute("data-go")); return; }
     if ((el = t.closest("[data-go-evidence]"))) { setFilter(el.getAttribute("data-go-evidence")); tab("evidence"); return; }
-    if ((el = t.closest("[data-open-public]"))) { openPublic(Number(el.getAttribute("data-open-public"))); return; }
+    if ((el = t.closest("[data-open-inbox]"))) {
+  openInbox();
+  return;
+}
+
+if ((el = t.closest("[data-inbox-item]"))) {
+  openInboxItem(el.getAttribute("data-inbox-item"));
+  return;
+}
     if ((el = t.closest("[data-ev-idx]"))) { openEvidence(Number(el.getAttribute("data-ev-idx"))); return; }
     if ((el = t.closest("[data-ev-filter]"))) { setFilter(el.getAttribute("data-ev-filter")); renderEvidence(); return; }
     if ((el = t.closest("[data-ev-status]"))) {
