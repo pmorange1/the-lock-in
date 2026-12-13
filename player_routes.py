@@ -272,6 +272,10 @@ def register_player_routes(app, load_json, require_scenario):
             from private_feed import player_private_items
             private = player_private_items(sched, p["name"], date)
         loc = case_location_meta(s)
+        from case_briefing import build_public_briefing, apply_public_override
+
+        briefing = build_public_briefing(s, day, public)
+        briefing = apply_public_override(s, briefing)
         return {
             "case_name": (s.get("case") or {}).get("name"),
             "case_id": loc["case_id"],
@@ -283,6 +287,7 @@ def register_player_routes(app, load_json, require_scenario):
             "public_items": public[:12],
             "private_items": private[:20],
             "private_count": len(private),
+            "case_briefing": briefing,
             "office_hours_left": 0 if p["is_archivist"] else left,
             "office_hours_max": OHQ,
             "moments_hint": "Day 3: top two suspects · Day 4: evidence challenge · Day 5: final vote" if day >= 3 else None,
