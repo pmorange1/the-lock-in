@@ -4661,3 +4661,237 @@ button.ev-card:active,
   .know-so-far { padding: 17px 14px; }
   .daily-action-card { padding: 16px; }
 }
+/* =========================================
+   CASE DAY PHOTO OVERLAY
+   ========================================= */
+
+.case-hero {
+  position: relative;
+  overflow: hidden;
+}
+
+.case-hero-day {
+  position: absolute;
+  z-index: 5;
+  top: 14px;
+  left: 14px;
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 12px;
+  background: rgba(24, 19, 18, .88);
+  border: 1px solid rgba(207, 174, 126, .7);
+  color: #f1dfc3;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: .7rem;
+  font-weight: 500;
+  letter-spacing: .16em;
+  box-shadow: 0 4px 14px rgba(0,0,0,.3);
+}
+
+/* =========================================
+   NEW EVIDENCE ALERT
+   ========================================= */
+
+.inbox-alert {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  margin: 14px 0 18px;
+  padding: 15px;
+  text-align: left;
+  color: #f1e4d0;
+  background: linear-gradient(135deg, #552b29, #30201f);
+  border: 1px solid rgba(192, 139, 105, .65);
+  border-radius: 8px;
+  box-shadow: 0 6px 18px rgba(0,0,0,.2);
+  cursor: pointer;
+}
+
+.inbox-alert[hidden] {
+  display: none;
+}
+
+.inbox-alert-icon {
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(226, 190, 150, .6);
+  border-radius: 50%;
+  font-size: 1.2rem;
+}
+
+.inbox-alert-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.inbox-alert-copy strong {
+  font-size: .91rem;
+  letter-spacing: .015em;
+}
+
+.inbox-alert-copy small {
+  color: #d7c1a9;
+  font-size: .73rem;
+  line-height: 1.4;
+}
+
+.inbox-alert-arrow {
+  font-size: 1.3rem;
+  color: #d6b48d;
+}
+
+/* =========================================
+   EVIDENCE NAVIGATION BADGE
+   ========================================= */
+
+.evidence-tab {
+  position: relative;
+}
+
+.inbox-nav-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  margin-left: 4px;
+  padding: 0 5px;
+  border-radius: 20px;
+  background: #963d34;
+  color: #fff5e9;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: .61rem;
+  font-weight: 600;
+}
+
+.inbox-nav-badge[hidden] {
+  display: none;
+}
+
+/* =========================================
+   CASE INBOX
+   ========================================= */
+
+.inbox-panel {
+  max-height: 86vh;
+  overflow-y: auto;
+}
+
+.inbox-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-top: 18px;
+}
+
+.inbox-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 13px 11px;
+  text-align: left;
+  color: #eadbc6;
+  background: rgba(255,255,255,.035);
+  border: 1px solid rgba(193, 164, 129, .2);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.inbox-item.is-unread {
+  background: rgba(112, 54, 46, .2);
+  border-color: rgba(183, 111, 87, .65);
+}
+
+.inbox-item-icon {
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  color: #d4b58d;
+  background: rgba(190, 157, 117, .1);
+  border-radius: 50%;
+  font-size: 1.05rem;
+}
+
+.inbox-item-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.inbox-item-type {
+  color: #bd9674;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: .57rem;
+  letter-spacing: .1em;
+}
+
+.inbox-item-copy strong {
+  color: #f0e2cf;
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.inbox-item-copy small {
+  display: -webkit-box;
+  overflow: hidden;
+  color: #b9a895;
+  font-size: .72rem;
+  line-height: 1.4;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.inbox-unread-dot {
+  flex: 0 0 8px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #c66b51;
+  box-shadow: 0 0 8px rgba(198,107,81,.4);
+}
+
+.inbox-item-arrow {
+  color: #b99b79;
+  font-size: 1.3rem;
+}
+
+.inbox-empty {
+  padding: 35px 18px;
+  text-align: center;
+  color: #c9b69f;
+  border: 1px dashed rgba(193, 164, 129, .3);
+  border-radius: 7px;
+}
+
+.inbox-empty > span {
+  display: block;
+  margin-bottom: 12px;
+  font-size: 1.7rem;
+  color: #b99b79;
+}
+
+.inbox-empty strong {
+  display: block;
+  color: #eadbc6;
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 1.35rem;
+}
+
+.inbox-empty p {
+  margin: 7px 0 0;
+  font-size: .78rem;
+  line-height: 1.5;
+}
