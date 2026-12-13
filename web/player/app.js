@@ -428,6 +428,31 @@ var DAY_TASKS = {
 };
 
 
+function renderHomeBriefing(d) {
+  var briefing = d.case_briefing || {};
+
+  setHtml(
+    "homeSummary",
+    briefing.summary
+      ? "<p>" + fmt(briefing.summary) + "</p>"
+      : '<p class="muted">The public case briefing is being prepared.</p>'
+  );
+
+  var points = briefing.talking_points || [];
+  var pointsHost = $("dailyTalkingPoints");
+
+  if (pointsHost) {
+    pointsHost.innerHTML = points.length
+      ? '<p class="talking-points-heading">CONSIDER THESE QUESTIONS</p><ul>' +
+        points.map(function(point) {
+          return "<li>" + esc(point) + "</li>";
+        }).join("") +
+        "</ul>"
+      : "";
+  }
+}
+
+  
 async function loadHome() {
   try {
     var d = await api("/api/public/today");
