@@ -40,6 +40,314 @@ app = FastAPI(
     version="0.8.0",
 )
 
+
+# =========================================================
+# GM AUTHENTICATION — THE LOCK-IN
+# =========================================================
+
+class GMLoginRequest(BaseModel):
+    password: str
+
+
+GM_SESSION_COOKIE = "lockin_gm_session"
+GM_SESSION_SECONDS = 60 * 60 * 12
+
+
+def gm_session_secret():
+    return os.environ.get("GM_SESSION_SECRET", "").strip().encode("utf-8")
+
+
+def make_gm_session():
+    secret = gm_session_secret()
+
+    if not secret:
+        raise HTTPException(
+            status_code=503,
+            detail="GM session secret is not configured."
+        )
+
+    expires = int(time.time()) + GM_SESSION_SECONDS
+    payload = str(expires)
+
+    signature = hmac.new(
+        secret,
+        payload.encode("utf-8"),
+        hashlib.sha256
+    ).hexdigest()
+
+    return payload + "." + signature
+
+
+def valid_gm_session(token):
+    if not token:
+        return False
+
+    secret = gm_session_secret()
+    if not secret:
+        return False
+
+    try:
+        expires_text, supplied_signature = token.split(".", 1)
+        expires = int(expires_text)
+
+        if expires <= int(time.time()):
+            return False
+
+        expected_signature = hmac.new(
+            secret,
+            expires_text.encode("utf-8"),
+            hashlib.sha256
+        ).hexdigest()
+
+        return hmac.compare_digest(
+            supplied_signature,
+            expected_signature
+        )
+
+    except (ValueError, TypeError):
+        return False
+
+
+@app.post("/api/gm/auth/login")
+def gm_login(body: GMLoginRequest):
+    configured_password = os.environ.get("GM_PASSWORD", "")
+
+    if not configured_password.strip():
+        raise HTTPException(
+            status_code=503,
+            detail="GM password has not been configured."
+        )
+
+    if not gm_session_secret():
+        raise HTTPException(
+            status_code=503,
+            detail="GM session secret has not been configured."
+        )
+
+    supplied = (body.password or "").encode("utf-8")
+    expected = configured_password.encode("utf-8")
+
+    if not hmac.compare_digest(supplied, expected):
+        raise HTTPException(
+            status_code=401,
+            detail="Incorrect GM password."
+        )
+
+    response = JSONResponse({"ok": True})
+
+    response.set_cookie(
+        key=GM_SESSION_COOKIE,
+        value=make_gm_session(),
+        max_age=GM_SESSION_SECONDS,
+        httponly=True,
+        secure=True,
+        samesite="strict",
+        path="/"
+    )
+
+    return response
+
+
+@app.get("/api/gm/auth/me")
+def gm_auth_status(request: Request):
+    authenticated = valid_gm_session(
+        request.cookies.get(GM_SESSION_COOKIE)
+    )
+
+    return {"authenticated": authenticated}
+
+
+@app.post("/api/gm/auth/logout")
+def gm_logout():
+    response = JSONResponse({"ok": True})
+
+    response.delete_cookie(
+        key=GM_SESSION_COOKIE,
+        path="/",
+        httponly=True,
+        secure=True,
+        samesite="strict"
+    )
+
+    return response
+
+
+@app.middleware("http")
+async def protect_gm_endpoints(request: Request, call_next):
+    path = request.url.path
+
+    # These authentication endpoints must remain accessible.
+    auth_routes = {
+        "/api/gm/auth/login",
+        "/api/gm/auth/me",
+        "/api/gm/auth/logout"
+    }
+
+    # GM-only data and management endpoints.
+    protected = (
+        path == "/data.json"
+        or path == "/api/cases"
+        or path == "/api/roster"
+        or path.startswith("/api/roster/")
+        or path == "/api/games"
+        or path.startswith("/api/games/")
+        or path == "/api/gm"
+        or path.startswith("/api/gm/")
+    )
+
+    if protected and path not in auth_routes:
+        token = request.cookies.get(GM_SESSION_COOKIE)
+
+        if not valid_gm_session(token):
+            return JSONResponse(
+                {"detail": "GM login required."},
+                status_code=401
+            )
+
+    return await call_next(request)
+
+
+class GMLoginRequest(BaseModel):
+    password: str
+
+
+GM_SESSION_COOKIE = "lockin_gm_session"
+GM_SESSION_SECONDS = 60 * 60 * 12
+
+
+def gm_session_secret():
+    """Use a stable secret to sign GM sessions."""
+    value = os.environ.get("GM_SESSION_SECRET", "").strip()
+
+    if value:
+        return value.encode("utf-8")
+
+    from player_access import _secret
+    return _secret()
+
+
+def make_gm_session():
+    expires = int(time.time()) + GM_SESSION_SECONDS
+    payload = str(expires)
+
+    signature = hmac.new(
+        gm_session_secret(),
+        payload.encode("utf-8"),
+        hashlib.sha256,
+    ).hexdigest()
+
+    return payload + "." + signature
+
+
+def valid_gm_session(token):
+    if not token:
+        return False
+
+    try:
+        expires_text, supplied_signature = token.split(".", 1)
+        expires = int(expires_text)
+
+        if expires < int(time.time()):
+            return False
+
+        expected = hmac.new(
+            gm_session_secret(),
+            expires_text.encode("utf-8"),
+            hashlib.sha256,
+        ).hexdigest()
+
+        return hmac.compare_digest(
+            supplied_signature,
+            expected,
+        )
+    except Exception:
+        return False
+
+
+@app.post("/api/gm/auth/login")
+def gm_login(body: GMLoginRequest, request: Request):
+    configured_password = os.environ.get("GM_PASSWORD", "")
+
+    if not configured_password:
+        raise HTTPException(
+            503,
+            "GM password has not been configured.",
+        )
+
+    supplied = (body.password or "").encode("utf-8")
+    expected = configured_password.encode("utf-8")
+
+    if not hmac.compare_digest(supplied, expected):
+        raise HTTPException(401, "Incorrect GM password.")
+
+    response = JSONResponse({"ok": True})
+
+    response.set_cookie(
+        key=GM_SESSION_COOKIE,
+        value=make_gm_session(),
+        max_age=GM_SESSION_SECONDS,
+        httponly=True,
+        secure=request.url.scheme == "https",
+        samesite="strict",
+        path="/",
+    )
+
+    return response
+
+
+@app.get("/api/gm/auth/me")
+def gm_auth_status(request: Request):
+    authenticated = valid_gm_session(
+        request.cookies.get(GM_SESSION_COOKIE)
+    )
+
+    return {"authenticated": authenticated}
+
+
+@app.post("/api/gm/auth/logout")
+def gm_logout():
+    response = JSONResponse({"ok": True})
+    response.delete_cookie(
+        key=GM_SESSION_COOKIE,
+        path="/",
+        httponly=True,
+        samesite="strict",
+    )
+    return response
+
+
+@app.middleware("http")
+async def protect_gm_endpoints(request: Request, call_next):
+    path = request.url.path
+
+    auth_routes = {
+        "/api/gm/auth/login",
+        "/api/gm/auth/me",
+        "/api/gm/auth/logout",
+    }
+
+    protected = (
+        path == "/data.json"
+        or path == "/api/cases"
+        or path == "/api/roster"
+        or path.startswith("/api/roster/")
+        or path == "/api/games"
+        or path.startswith("/api/games/")
+        or path.startswith("/api/gm/")
+    )
+
+    if protected and path not in auth_routes:
+        token = request.cookies.get(GM_SESSION_COOKIE)
+
+        if not valid_gm_session(token):
+            return JSONResponse(
+                {"detail": "GM login required."},
+                status_code=401,
+            )
+
+    return await call_next(request)
+
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
