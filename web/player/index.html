@@ -14,7 +14,7 @@
 <link rel="stylesheet" href="/player/theme-v54.css?v=56">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="/player/theme-v55.css?v=56">
-<link rel="stylesheet" href="/player/theme-v57.css?v=58">
+<link rel="stylesheet" href="/player/theme-v57.css?v=59">
 </head>
 <body class="is-join">
 <div id="toast" class="toast" hidden></div>
@@ -37,7 +37,8 @@
   </div>
 </section>
 <section id="appShell" class="view" hidden>
-  <header class="topbar">
+  
+<header class="topbar">
   <div class="brand-header">
     <div class="lockin-logo" aria-label="The Lock-In">
       <img class="lockin-wordmark header-wordmark" alt="The Lock-In">
@@ -47,13 +48,13 @@
     </div>
   </div>
 
-  <div class="player-identity-main">
-  <strong id="meName">—</strong>
-  <span id="meRole"></span>
-</div>
-    <div class="player-id-badge" id="playerIdBadge">ID —</div>
+  <div class="player-identity" aria-label="Player identity">
+    <strong id="meName">—</strong>
+    <span id="meRole"></span>
+    <span class="player-id-badge" id="playerIdBadge">ID —</span>
   </div>
 </header>
+
   <main class="main">
     <div id="tab-home" class="tab-panel">
       <div class="case-hero" id="caseHero" data-loc="manor" hidden>
