@@ -59,7 +59,21 @@
       <div class="case-hero-fade">
         <p class="case-hero-venue" id="caseHeroVenue"></p>
       </div>
-    </div>
+    </div> 
+    <button
+  type="button"
+  id="inboxAlert"
+  class="inbox-alert"
+  data-open-inbox
+  hidden
+>
+  <span class="inbox-alert-icon">✉</span>
+  <span class="inbox-alert-copy">
+    <strong>You have new evidence</strong>
+    <small id="inboxAlertText">A new item has been added to your case file.</small>
+  </span>
+  <span class="inbox-alert-arrow">→</span>
+</button>
       <div class="day-brief" id="dayBrief">
         
         
@@ -116,20 +130,7 @@
   </div>
 </details>
 
-        <details class="play-guide">
-          <summary>How to play & this scenario</summary>
-          <div class="play-guide-body" id="homeScenarioBody">
-            <h3>How to play</h3>
-            <p>Each day the house releases evidence and private intel. Read your dossier, examine the board, use your powers carefully, and note what does not add up.</p>
-            <ul>
-              <li><b>My Story</b> — your private role file.</li>
-              <li><b>Evidence</b> — house exhibits and sealed private files (Top Secret).</li>
-              <li><b>More</b> — abilities, Archivist questions, votes, notebook.</li>
-            </ul>
-            <h3>This scenario</h3>
-            <p id="scenarioBlurb">The brief will appear once the case is loaded.</p>
-          </div>
-        </details>
+        
       </div>
     </div>
     <div id="tab-dossier" class="tab-panel" hidden>
@@ -235,8 +236,11 @@
   </main>
   <nav class="tabbar player-tabs" aria-label="Main navigation">
     <button type="button" class="tab active" data-tab="home">Today</button>
-    <button type="button" class="tab" data-tab="dossier">My Story</button>
-    <button type="button" class="tab" data-tab="evidence">Evidence</button>
+    <button type="button" class="tab" data-tab="dossier">My Files</button> 
+    <button type="button" class="tab evidence-tab" data-tab="evidence">
+      Evidence
+      <span id="evidenceInboxBadge" class="inbox-nav-badge" hidden>0</span>
+      </button>
     <button type="button" class="tab" data-tab="more">More</button>
   </nav>
 </section>
@@ -246,6 +250,24 @@
     <header class="sheet-head"><span class="pill" id="intelKind">NOTE</span><button type="button" class="sheet-close" data-close-sheet aria-label="Close">×</button></header>
     <h2 id="intelTitle" class="sheet-title"></h2>
     <div id="intelBody" class="sheet-body"></div>
+  </section>
+</div>
+<div id="inboxModal" class="sheet-modal" hidden aria-hidden="true">
+  <div class="sheet-backdrop" data-close-sheet></div>
+
+  <section class="sheet sheet-panel inbox-panel" role="dialog" aria-modal="true">
+    <header class="sheet-head">
+      <span class="pill">CASE INBOX</span>
+      <button type="button" class="sheet-close" data-close-sheet aria-label="Close">×</button>
+    </header>
+
+    <p class="eyebrow red">NEW DEVELOPMENTS</p>
+    <h2 class="sheet-title">Your case inbox</h2>
+    <p class="muted small">New exhibits and messages released to you by the house.</p>
+
+    <div id="inboxList" class="inbox-list">
+      <p class="muted">Checking for new items…</p>
+    </div>
   </section>
 </div>
 <div id="evidenceModal" class="sheet-modal" hidden aria-hidden="true">
