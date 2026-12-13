@@ -228,3 +228,89 @@ button.ev-card,
     padding: .4rem;
   }
 }
+
+/* v58 — player identity: classified case-file styling */
+
+.player-identity {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 15px 16px;
+  background:
+    linear-gradient(110deg, rgba(104,34,30,.5), transparent 70%),
+    linear-gradient(180deg, #30221b, #1b1410) !important;
+  border-bottom: 2px solid #98774f;
+  box-shadow: inset 0 1px 0 rgba(235,205,160,.12);
+}
+
+.player-identity-main {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+/* Player name */
+.player-identity #meName {
+  font-family: var(--serif), Georgia, serif !important;
+  font-size: clamp(1.45rem, 6vw, 1.9rem) !important;
+  line-height: 1.05 !important;
+  font-weight: 700 !important;
+  letter-spacing: .015em;
+  color: #fff0d7 !important;
+  text-shadow: 0 2px 5px rgba(0,0,0,.45);
+}
+
+/* Actual assigned character role */
+.player-identity #meRole {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 3px;
+  padding: 4px 9px;
+  border-left: 3px solid #b84c40;
+  background: rgba(111,35,30,.34);
+  color: #e7bd87 !important;
+  font-family: var(--sans), sans-serif !important;
+  font-size: 1.08rem !important;
+  font-weight: 800 !important;
+  line-height: 1.2;
+  letter-spacing: .035em;
+  overflow-wrap: anywhere;
+}
+
+/* ID presented like a brass case reference */
+.player-identity .player-id-badge {
+  align-self: center;
+  min-width: 76px;
+  padding: 10px 9px;
+  border: 1px solid #b08b59 !important;
+  border-radius: 3px !important;
+  background:
+    linear-gradient(145deg, #403021, #211710) !important;
+  color: #f0d5a7 !important;
+  font-family: var(--mono), monospace;
+  font-size: .8rem !important;
+  font-weight: 700;
+  letter-spacing: .07em;
+  text-align: center;
+  box-shadow:
+    inset 0 1px 0 rgba(255,235,190,.16),
+    0 3px 8px rgba(0,0,0,.35);
+}
+
+@media (max-width: 360px) {
+  .player-identity {
+    padding: 12px;
+    gap: 8px;
+  }
+
+  .player-identity #meName {
+    font-size: 1.4rem !important;
+  }
+
+  .player-identity #meRole {
+    font-size: .96rem !important;
+  }
+}
