@@ -235,6 +235,15 @@ function init(){
   if($("buildReveal"))$("buildReveal").addEventListener("click",function(){api("/api/games/current/day5/reveal",{method:"POST",body:"{}"}).then(function(r){$("revealBody").hidden=false;$("revealBody").textContent=r.reveal_preview||"";}).catch(function(e){toast(e.message);});});
   document.querySelectorAll("[data-close]").forEach(function(b){b.addEventListener("click",function(){if($("masterModal"))$("masterModal").hidden=true;if($("msgModal"))$("msgModal").hidden=true;});});
   if($("copyMsg"))$("copyMsg").addEventListener("click",function(){copy($("msgModalBody").textContent);});
+  if ($("saveBriefing")) {
+  $("saveBriefing").addEventListener("click", saveCaseBriefing);
+  }
+
+  if ($("resetBriefing")) {
+  $("resetBriefing").addEventListener("click", resetCaseBriefing);
+  }
+
+  loadCaseBriefing();
   loadData().then(function(){renderDashboardStats();loadDashboardActivity();}).catch(function(e){toast(e.message);});
   var dashboardObserver=new MutationObserver(renderDashboardStats);
   ["dueList","sentList"].forEach(function(id){if($(id))dashboardObserver.observe($(id),{childList:true,subtree:true});});
