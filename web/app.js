@@ -146,6 +146,40 @@ async function loadCaseBriefing() {
   }
 }
 
+async function previewCaseBriefing() {
+  var daySelect = $("briefingPreviewDay");
+  var output = $("gmBriefingPreview");
+  var status = $("briefingPreviewStatus");
+
+  if (!daySelect || !output) return;
+
+  var selectedDay = Number(daySelect.value || 1);
+
+  try {
+    if (status) status.textContent = "Building Day " + selectedDay + " preview…";
+
+    var data = await api(
+      "/api/gm/case-briefing?preview_day=" + encodeURIComponent(selectedDay)
+    );
+
+    var generated = data.generated || {};
+
+    output.value = generated.summary || "No case summary generated.";
+
+    if (status) {
+      status.textContent =
+        "Previewing Day " + data.preview_day +
+        " · " + (generated.public_evidence_count || 0) +
+        " public exhibits included" +
+        (data.is_preview ? " · Live game remains on Day " + data.live_day : " · This is the live day");
+    }
+
+  } catch (e) {
+    if (status) status.textContent = "Preview failed: " + e.message;
+  }
+}
+
+
 async function saveCaseBriefing() {
   var summary = $("gmBriefingSummary");
   var points = $("gmBriefingPoints");
@@ -242,6 +276,11 @@ function init(){
   if ($("resetBriefing")) {
   $("resetBriefing").addEventListener("click", resetCaseBriefing);
   }
+  
+  if ($("previewBriefing")) {
+    $("previewBriefing").addEventListener("click", previewCaseBriefing);
+  }
+
 
   loadCaseBriefing();
   loadData().then(function(){renderDashboardStats();loadDashboardActivity();}).catch(function(e){toast(e.message);});
