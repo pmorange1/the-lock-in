@@ -485,13 +485,8 @@ async function loadHome() {
       hero.hidden = false;
     }
 
-    // Public case briefing only. Never display private feed material here.
-    setHtml(
-      "homeSummary",
-      briefing.summary
-        ? "<p>" + fmt(briefing.summary) + "</p>"
-        : '<p class="muted">The public case briefing is being prepared.</p>'
-    );
+    // Public case briefing only.
+      renderHomeBriefing(d);
 
     // Day-specific activity.
     var titles = {
@@ -513,18 +508,7 @@ async function loadHome() {
     setText("dailyActionTitle", titles[DAY] || titles[1]);
     setText("dailyActionText", actions[DAY] || actions[1]);
 
-    var points = briefing.talking_points || [];
-    var pointsHost = $("dailyTalkingPoints");
-
-    if (pointsHost) {
-      pointsHost.innerHTML = points.length
-        ? '<p class="talking-points-heading">CONSIDER THESE QUESTIONS</p><ul>' +
-          points.map(function (point) {
-            return "<li>" + esc(point) + "</li>";
-          }).join("") +
-          "</ul>"
-        : "";
-    }
+  
 
     var actionButton = $("dailyActionButton");
     if (actionButton) {
@@ -537,31 +521,6 @@ async function loadHome() {
 
     // Public announcements are separate from the briefing.
     PUBLIC_ITEMS = d.public_items || [];
-
-    var updatesHost = $("homeUpdates");
-    var countHost = $("homeUpdatesCount");
-
-    if (countHost) {
-      countHost.textContent = PUBLIC_ITEMS.length
-        ? PUBLIC_ITEMS.length + " public announcement" +
-          (PUBLIC_ITEMS.length === 1 ? "" : "s")
-        : "No announcements yet";
-    }
-
-    if (updatesHost) {
-      updatesHost.innerHTML = PUBLIC_ITEMS.length
-        ? '<ul class="board-list">' +
-          PUBLIC_ITEMS.slice(0, 12).map(function (item, i) {
-            return '<li><button type="button" class="link-btn" data-open-public="' +
-              i + '">' + esc(item.title || "House update") +
-              (item.time
-                ? ' <small class="muted">' + esc(item.time) + "</small>"
-                : "") +
-              "</button></li>";
-          }).join("") +
-          "</ul>"
-        : '<p class="muted">The house has not posted any public updates yet.</p>';
-    }
 
     if (d.case_name || d.venue) {
       setText(
