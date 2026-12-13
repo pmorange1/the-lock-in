@@ -216,8 +216,11 @@ def gm_released_messages():
     return {"ids": list_released()}
 
 
+
 @app.get("/api/gm/case-briefing")
-def gm_case_briefing():
+def gm_case_briefing(
+    preview_day: Optional[int] = Query(None, ge=1, le=5)
+):
     from case_briefing import build_public_briefing, apply_public_override
     from player_routes import message_catalog
     from message_releases import list_released
@@ -249,15 +252,26 @@ def gm_case_briefing():
             "released": True,
         })
 
+    live_day = info["current_day"]
+    total_days = max(1, int(info.get("total_days") or 5))
+
+    selected_day = preview_day if preview_day is not None else live_day
+    selected_day = max(1, min(selected_day, total_days))
+
     generated = build_public_briefing(
-        s, info["current_day"], public
+        s, selected_day, public
     )
 
     return {
         "generated": generated,
         "briefing": apply_public_override(s, generated),
         "override": s.get("public_briefing_override") or {},
+        "live_day": live_day,
+        "preview_day": selected_day,
+        "is_preview": selected_day != live_day,
+        "total_days": total_days,
     }
+
 
 
 @app.put("/api/gm/case-briefing")
