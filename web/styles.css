@@ -626,3 +626,101 @@ input, select, textarea {
   padding: .35rem .65rem;
   font-size: .7rem;
 }
+
+/* PLAYER ACCOUNT DIRECTORY */
+
+.player-accounts-panel {
+  margin-top: 1rem;
+}
+
+.player-accounts-heading,
+.player-account-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .75rem;
+}
+
+.player-accounts-heading h2 {
+  margin: .2rem 0;
+  font-size: 1.8rem;
+}
+
+.player-account-stats {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: .65rem;
+  margin: 1rem 0;
+}
+
+.player-account-stats > div {
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: .75rem;
+  padding: .8rem;
+}
+
+.player-account-stats strong,
+.player-account-stats small {
+  display: block;
+}
+
+.player-account-stats strong {
+  font-size: 1.6rem;
+}
+
+.player-account-stats small {
+  color: var(--muted);
+  font-size: .75rem;
+}
+
+.player-account-card {
+  padding: 1rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.player-account-top strong,
+.player-account-top small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.player-account-top small {
+  color: var(--muted);
+  font-size: .75rem;
+  margin-top: .2rem;
+}
+
+.player-account-status {
+  color: #426c48;
+  background: #e8f0e5;
+  border-radius: 999px;
+  padding: .25rem .55rem;
+  font-size: .7rem;
+  white-space: nowrap;
+}
+
+.player-account-games {
+  margin-top: .85rem;
+}
+
+.player-account-game {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .5rem;
+  padding: .55rem .7rem;
+  margin-top: .35rem;
+  background: var(--panel-2);
+  border-radius: .55rem;
+}
+
+.player-account-game span,
+.player-account-game small {
+  color: var(--muted);
+  font-size: .75rem;
+}
+
+.player-account-game small {
+  margin-left: auto;
+}
