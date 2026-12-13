@@ -13,6 +13,23 @@ class JoinRequest(BaseModel):
     pin: str
 
 
+class AccountRegisterRequest(BaseModel):
+    email: str
+    password: str
+
+
+class AccountLoginRequest(BaseModel):
+    email: str
+    password: str
+
+
+class AccountJoinRequest(BaseModel):
+    room_code: str
+    name: str
+    pin: str
+
+
+
 class PlayerSuspectsRequest(BaseModel):
     suspect_a: str
     suspect_b: str
@@ -128,6 +145,118 @@ def case_location_meta(s: dict) -> dict:
 
 
 def register_player_routes(app, load_json, require_scenario):
+    
+    def require_account(authorization: Optional[str] = None):
+        if not authorization:
+            raise HTTPException(401, "Account login required.")
+
+        token = authorization.replace("Bearer ", "").strip()
+
+        try:
+            from account_store import parse_account_token
+            return parse_account_token(token)
+        except ValueError as e:
+            raise HTTPException(401, str(e))
+
+    @app.post("/api/account/register")
+    def account_register(body: AccountRegisterRequest):
+        try:
+            from account_store import (
+                create_account,
+                issue_account_token,
+            )
+
+            account = create_account(body.email, body.password)
+            token = issue_account_token(account["id"])
+
+            return {
+                "ok": True,
+                "token": token,
+                "account": account,
+                "memberships": [],
+            }
+
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+
+    @app.post("/api/account/login")
+    def account_login(body: AccountLoginRequest):
+        from account_store import (
+            authenticate_account,
+            issue_account_token,
+            list_memberships,
+        )
+
+        account = authenticate_account(body.email, body.password)
+
+        if not account:
+            raise HTTPException(
+                401, "Email address or password is incorrect."
+            )
+
+        token = issue_account_token(account["id"])
+
+        return {
+            "ok": True,
+            "token": token,
+            "account": account,
+            "memberships": list_memberships(account["id"]),
+        }
+
+    @app.get("/api/account/me")
+    def account_me(authorization: Optional[str] = Header(default=None)):
+        account = require_account(authorization)
+
+        from account_store import list_memberships
+
+        return {
+            "account": account,
+            "memberships": list_memberships(account["id"]),
+        }
+
+    @app.post("/api/account/join")
+    def account_join(
+        body: AccountJoinRequest,
+        authorization: Optional[str] = Header(default=None),
+    ):
+        account = require_account(authorization)
+
+        try:
+            from player_access import verify_join
+            from account_store import create_membership
+
+            # Validate the room code, player name and GM-issued PIN
+            # against the existing active game roster.
+            joined = verify_join(
+                body.room_code,
+                body.name,
+                body.pin,
+            )
+
+            player = joined["player"]
+
+            # Link this permanent account to this character in this room.
+            membership = create_membership(
+                account_id=account["id"],
+                room_code=joined["case_code"],
+                player_name=player["name"],
+                role_key=player["role_key"],
+                is_archivist=player["is_archivist"],
+            )
+
+            return {
+                "ok": True,
+                "account": account,
+                "membership": membership,
+                "game_token": joined["token"],
+                "player": player,
+                "case_name": joined.get("case_name"),
+                "case_code": joined.get("case_code"),
+            }
+
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+
     def require_player(authorization: Optional[str] = None) -> dict:
         if not authorization:
             raise HTTPException(401, "Login required")
