@@ -305,6 +305,22 @@ async function refreshInbox() {
     ]);
 
     var today = results[0] || {};
+    
+// Keep the visible case board synchronised with newly released evidence.
+var homePanel = $("tab-home");
+
+if (homePanel && !homePanel.hidden) {
+  var incomingDay = Number(today.current_day || DAY);
+
+  if (incomingDay !== Number(DAY)) {
+    // A new game day has begun: refresh the complete Today screen.
+    loadHome();
+  } else {
+    // Same day: update the public summary and talking points.
+    renderHomeBriefing(today);
+  }
+}
+
     var evidence = Array.isArray(results[1])
       ? results[1]
       : (results[1] && results[1].evidence) || [];
