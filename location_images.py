@@ -1,4 +1,4 @@
-"""Serve location heroes and evidence photos from .jpg or .b64 under web/player/."""
+"""Serve location heroes, evidence photos, and brand assets from .jpg or .b64."""
 from __future__ import annotations
 
 import base64
@@ -10,8 +10,8 @@ from fastapi.responses import Response
 ROOT = Path(__file__).resolve().parent
 LOC = ROOT / "web" / "player" / "locations"
 EVIDENCE = ROOT / "web" / "player" / "images" / "evidence"
+BRAND = ROOT / "web" / "player" / "images" / "brand"
 
-ALLOWED_LOCATIONS = {"chalet", "cotswolds", "offsite", "wedding", "manor"}
 ALIASES = {
     "manor": "cotswolds",
     "fernhill": "offsite",
@@ -19,11 +19,10 @@ ALIASES = {
     "meadowbrook": "cotswolds",
     "thornbury": "wedding",
 }
-MIN_BYTES = 20_000
+MIN_BYTES = 15_000
 
 
 def _load_from_dir(folder: Path, key: str) -> bytes:
-    """Load JPEG bytes from folder/key.jpg or folder/key.b64 / key.N.b64 shards."""
     jpg = folder / f"{key}.jpg"
     if jpg.exists() and jpg.stat().st_size >= MIN_BYTES:
         return jpg.read_bytes()
@@ -98,3 +97,20 @@ def register_location_routes(app):
             except Exception:
                 pass
         raise HTTPException(404, f"Evidence image not found: {name}")
+
+    @app.get("/player/images/brand/{name}")
+    def brand_image(name: str):
+        raw = (name or "").strip()
+        key = raw[:-4] if raw.lower().endswith((".jpg", ".png")) else raw
+        key = key.replace(" ", "-")
+        for candidate in (key, key.lower()):
+            try:
+                data = _load_from_dir(BRAND, candidate)
+                return Response(
+                    content=data,
+                    media_type="image/jpeg",
+                    headers={"Cache-Control": "public, max-age=604800"},
+                )
+            except Exception:
+                continue
+        raise HTTPException(404, f"Brand image not found: {name}")

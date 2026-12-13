@@ -10,6 +10,9 @@ KEY_IMAGE = {
     "twist": "/player/images/evidence/Twist-clue.jpg",
     "wifi": "/player/images/evidence/Wifi-logs.jpg",
     "draft": "/player/images/evidence/Unsent-draft.jpg",
+    "access": "/player/images/evidence/Access-logs.jpg",
+    "phone": "/player/images/evidence/Desk-telephone.jpg",
+    "log": "/player/images/evidence/Lock-in-log.jpg",
 }
 NUM_IMAGE = {
     1: KEY_IMAGE["door1"],
@@ -24,7 +27,7 @@ NUM_IMAGE = {
     10: KEY_IMAGE["draft"],
 }
 KIND_IMAGE = {
-    "log": KEY_IMAGE["door1"],
+    "log": "/player/images/evidence/Access-logs.jpg",
     "photo": "/player/images/evidence/Corridor.jpg",
     "note": "/player/images/evidence/Handwritten-letter.jpg",
     "object": "/player/images/evidence/Brass-key.jpg",
@@ -43,6 +46,13 @@ def resolve_evidence_image(e: dict, kind: str):
     src = (e.get("source") or e.get("reliability") or "").lower()
     if src in ("private", "find"):
         return PRIVATE_IMAGE
+    title = (e.get("title") or "").lower()
+    if "access" in title or "door 1" in title or "smart-lock" in title:
+        return KEY_IMAGE["door1"]
+    if "telephone" in title or "phone" in title:
+        return KEY_IMAGE["phone"]
+    if "lock-in log" in title or "clipboard" in title:
+        return KEY_IMAGE["log"]
     if e.get("no") in NUM_IMAGE:
         return NUM_IMAGE[e["no"]]
     return KIND_IMAGE.get(kind)
