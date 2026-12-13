@@ -366,5 +366,104 @@ if ($("briefingPreviewDay")) {
   ["dueList","sentList"].forEach(function(id){if($(id))dashboardObserver.observe($(id),{childList:true,subtree:true});});
   api("/api/cases").then(function(list){cases=list||[];if($("caseSelect"))$("caseSelect").innerHTML=cases.map(function(c){return '<option value="'+esc(c.id)+'">'+esc(c.name||c.id)+'</option>';}).join("");}).catch(function(){});
 }
-if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
+// =====================================================
+// GM LOGIN GATE
+// =====================================================
+
+var dashboardInitialised = false;
+
+function showGMDashboard() {
+  document.body.classList.remove("gm-locked");
+
+  if (!dashboardInitialised) {
+    dashboardInitialised = true;
+    init();
+  }
+}
+
+function lockGMDashboard() {
+  document.body.classList.add("gm-locked");
+
+  var password = $("gmPassword");
+  if (password) password.value = "";
+
+  var error = $("gmLoginError");
+  if (error) error.textContent = "";
+}
+
+async function checkGMLogin() {
+  try {
+    var result = await api("/api/gm/auth/me");
+
+    if (result.authenticated) {
+      showGMDashboard();
+    } else {
+      lockGMDashboard();
+    }
+  } catch (e) {
+    lockGMDashboard();
+    $("gmLoginError").textContent =
+      "Unable to check your session. Please try again.";
+  }
+}
+
+function wireGMLogin() {
+  var form = $("gmLoginForm");
+
+  if (form) {
+    form.addEventListener("submit", async function(e) {
+      e.preventDefault();
+
+      var button = $("gmLoginButton");
+      var error = $("gmLoginError");
+      var password = $("gmPassword").value;
+
+      error.textContent = "";
+      button.disabled = true;
+      button.textContent = "Checking…";
+
+      try {
+        await api("/api/gm/auth/login", {
+          method: "POST",
+          body: JSON.stringify({ password: password })
+        });
+
+        $("gmPassword").value = "";
+        showGMDashboard();
+
+      } catch (err) {
+        error.textContent = err.message || "Login failed.";
+      } finally {
+        button.disabled = false;
+        button.textContent = "Unlock dashboard";
+      }
+    });
+  }
+
+  var logout = $("gmLogout");
+
+  if (logout) {
+    logout.addEventListener("click", async function() {
+      try {
+        await api("/api/gm/auth/logout", {
+          method: "POST",
+          body: "{}"
+        });
+      } catch (e) {
+        console.error("GM logout failed", e);
+      }
+
+      lockGMDashboard();
+    });
+  }
+
+  checkGMLogin();
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", wireGMLogin);
+} else {
+  wireGMLogin();
+}
+
 })();
