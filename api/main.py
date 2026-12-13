@@ -107,18 +107,32 @@ class OfficeAnswerRequest(BaseModel):
 class CaseBriefingOverride(BaseModel):
     summary: str = ""
     talking_points: list[str] = []
+
 @app.get("/health")
 def health():
+    data_scenario = DATA / "scenario.json"
+    root_scenario = ROOT / "scenario.json"
+    data_access = DATA / "player_access.json"
+    root_access = ROOT / "player_access.json"
+
     return {
         "ok": True,
         "engine_root": str(ROOT),
-        "has_scenario": Path("scenario.json").exists(),
+        "data_dir": str(DATA),
+        "using_volume": str(DATA.resolve()) != str(ROOT.resolve()),
+
+        "has_scenario": data_scenario.exists() or root_scenario.exists(),
+        "scenario_in_data": data_scenario.exists(),
+        "scenario_in_root": root_scenario.exists(),
+
+        "has_player_access": data_access.exists() or root_access.exists(),
+        "player_access_in_data": data_access.exists(),
+        "player_access_in_root": root_access.exists(),
+
         "has_web": WEB.exists(),
         "has_player_ui": (WEB / "player" / "index.html").exists(),
-        "has_player_access": Path("player_access.json").exists(),
-        "data_dir": str(DATA),
-        "using_volume": str(Path(DATA).resolve()) != str(ROOT.resolve()),
     }
+
 
 
 @app.get("/api/cases")
