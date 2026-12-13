@@ -577,7 +577,7 @@ function wire() {
    and logo-seal.* (small mark for accents). Each is optional; the text logo stays
    until a file loads. */
 function probeImage(base) {
-  var exts = ["png", "webp", "svg", "jpg"];
+  var exts = ["png", "PNG", "webp", "svg", "jpg"];
   return new Promise(function (resolve) {
     (function next(i) {
       if (i >= exts.length) return resolve(null);
