@@ -25,6 +25,10 @@ from paths import DATA, ensure_data_dir
 ensure_data_dir()
 os.chdir(str(DATA))
 
+# Initialise permanent player account storage.
+from account_store import init_db
+init_db()
+
 WEB = ROOT / "web"
 
 app = FastAPI(
