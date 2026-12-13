@@ -99,16 +99,39 @@ function logout(msg) {
   showJoin();
   if (msg) joinError(msg);
 }
+
 async function loadMe() {
   ME = await api("/api/me");
   window.ME = ME;
   DAY = ME.current_day || 1;
+
   setText("meName", ME.name || "—");
-  setText("meRole", ME.role_label || "");
+
+  // Start with a safe fallback, then load the actual assigned character role.
+  var assignedRole = ME.is_archivist ? "Archivist" : "";
+
+  if (!ME.is_archivist) {
+    try {
+      var dossier = await api("/api/me/dossier");
+      assignedRole = dossier.role_name || (dossier.dossier && dossier.dossier.role_name) || "";
+    } catch (e) {
+      console.warn("Could not load assigned role:", e);
+    }
+  }
+
+  setText("meRole", assignedRole || "Role pending");
+
   var id = ME.id_no;
-  setText("playerIdBadge", id == null || id === "" ? "ID —" : (/^id\b/i.test(String(id)) ? String(id) : "ID #" + id));
+  setText(
+    "playerIdBadge",
+    id == null || id === ""
+      ? "ID —"
+      : (/^id\b/i.test(String(id)) ? String(id) : "ID #" + id)
+  );
+
   return ME;
 }
+
 
 /* ---------- navigation ---------- */
 function tab(name) {
