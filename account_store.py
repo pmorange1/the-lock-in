@@ -394,3 +394,40 @@ def parse_account_token(token):
         raise ValueError("Account not found or inactive.")
 
     return account
+
+def list_all_accounts():
+    """Return registered accounts and their game memberships.
+    Never expose password hashes, salts or authentication tokens.
+    """
+    init_db()
+    db = _connect()
+
+    try:
+        accounts = db.execute("""
+            SELECT id, email, created_at, is_active
+            FROM player_accounts
+            ORDER BY created_at DESC
+        """).fetchall()
+
+        result = []
+
+        for account in accounts:
+            memberships = db.execute("""
+                SELECT room_code, player_name, status, created_at
+                FROM room_memberships
+                WHERE account_id = ?
+                ORDER BY created_at DESC
+            """, (account["id"],)).fetchall()
+
+            result.append({
+                "id": account["id"],
+                "email": account["email"],
+                "created_at": account["created_at"],
+                "is_active": bool(account["is_active"]),
+                "memberships": [dict(m) for m in memberships]
+            })
+
+        return result
+
+    finally:
+        db.close()
