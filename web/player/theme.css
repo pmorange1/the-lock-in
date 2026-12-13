@@ -4188,3 +4188,303 @@ button.ev-card,
     font-size: .61rem !important;
   }
 }
+
+/* =========================================================
+   THE LOCK-IN — THEME POLISH
+   Mobile-first refinement
+   Append to the VERY END of theme.css
+   ========================================================= */
+
+/* 1. PLAYER IDENTITY — name and ID above the assigned role */
+
+.topbar .player-identity {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto !important;
+  grid-template-areas:
+    "name id"
+    "role role";
+  align-items: center !important;
+  gap: 7px 12px !important;
+  min-height: 0;
+  padding: 13px 16px 14px !important;
+  background:
+    linear-gradient(110deg, rgba(112, 35, 30, .28), transparent 65%),
+    linear-gradient(180deg, #261b16, #17110e) !important;
+  border-top: 1px solid rgba(201, 168, 122, .24);
+  border-bottom: 2px solid #98734a;
+}
+
+.topbar .player-identity #meName {
+  grid-area: name;
+  min-width: 0;
+  padding: 0 !important;
+  margin: 0;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+  font-family: var(--serif), Georgia, serif !important;
+  font-size: clamp(1.2rem, 5.5vw, 1.65rem) !important;
+  font-weight: 700 !important;
+  line-height: 1.08 !important;
+  letter-spacing: .01em;
+  color: #fff0d7 !important;
+}
+
+.topbar .player-identity #meRole {
+  grid-area: role;
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 !important;
+  padding: 5px 10px 5px 9px !important;
+  border: 0;
+  border-left: 3px solid #a94338;
+  border-radius: 0 4px 4px 0;
+  background: rgba(126, 42, 34, .2) !important;
+  color: #e8c28e !important;
+  font-family: var(--sans), Arial, sans-serif !important;
+  font-size: clamp(.9rem, 4vw, 1.08rem) !important;
+  font-weight: 800 !important;
+  line-height: 1.25;
+  letter-spacing: .025em;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+}
+
+.topbar .player-identity .player-id-badge {
+  grid-area: id;
+  justify-self: end;
+  align-self: center;
+  margin: 0 !important;
+  min-width: 0 !important;
+  padding: 6px 8px !important;
+  border: 1px solid #a98555 !important;
+  border-radius: 3px !important;
+  background: linear-gradient(145deg, #403021, #211710) !important;
+  color: #f0d8b2 !important;
+  font-size: .66rem !important;
+  letter-spacing: .04em;
+}
+
+/* 2. EVIDENCE LOCKER — consistent, image-led cards */
+
+.ev-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 12px;
+  width: 100%;
+}
+
+button.ev-card,
+.ev-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: 100%;
+  padding: 8px;
+  gap: 7px;
+  overflow: hidden;
+  border: 1px solid #c8ad89;
+  border-radius: 9px;
+  background: linear-gradient(155deg, #fffaf1 0%, #f0e3ce 100%);
+  box-shadow:
+    0 3px 8px rgba(20, 12, 8, .12),
+    inset 0 1px 0 rgba(255,255,255,.8);
+  color: #292019;
+  text-align: left;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ev-card .exhibit-thumb {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  min-height: 0;
+  height: auto;
+  overflow: hidden;
+  border: 1px solid rgba(85, 59, 37, .28);
+  border-radius: 6px;
+  background: #211914;
+}
+
+.ev-card .exhibit-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: cover;
+  object-position: center;
+}
+
+.ev-card .ev-title {
+  margin: 2px 0 0;
+  color: #2c2119;
+  font-family: var(--serif), Georgia, serif;
+  font-size: clamp(.94rem, 3.8vw, 1.08rem);
+  font-weight: 700;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.ev-card p {
+  margin: 0;
+  color: #756452;
+  font-size: .68rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.ev-card .ev-prop {
+  margin-top: auto;
+}
+
+/* Classified stamp — keep it legible without hiding the image */
+
+.ev-card .top-secret-stamp {
+  top: 10px !important;
+  right: 10px !important;
+  padding: 4px 6px !important;
+  font-size: .55rem !important;
+  letter-spacing: .1em;
+  border-width: 1px !important;
+  transform: rotate(4deg);
+}
+
+/* 3. OPENED EXHIBITS — make the photograph the focal point */
+
+.exhibit-detail-image {
+  margin: 0 0 16px;
+  padding: 7px;
+  border: 1px solid rgba(169, 139, 99, .55);
+  border-radius: 10px;
+  background: linear-gradient(145deg, #30241c, #17110e);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, .2);
+}
+
+.exhibit-detail-image img {
+  display: block;
+  width: 100%;
+  max-height: 62vh;
+  height: auto;
+  object-fit: contain;
+  border-radius: 5px;
+  background: #100d0b;
+}
+
+/* 4. SECTION HEADINGS — more deliberate case-file hierarchy */
+
+.panel-head {
+  padding: 0 0 11px;
+  margin: 0 0 14px;
+  border-bottom: 1px solid rgba(169, 139, 99, .35);
+}
+
+.panel-head h1 {
+  margin: 3px 0 6px;
+  line-height: 1.04;
+  letter-spacing: -.025em;
+}
+
+.panel-head .eyebrow,
+.eyebrow {
+  letter-spacing: .16em;
+}
+
+/* 5. CASE HERO — subtle depth and a stronger image treatment */
+
+.case-hero {
+  overflow: hidden;
+  border: 1px solid rgba(201, 168, 122, .4);
+  border-radius: 12px;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, .2);
+}
+
+.case-hero-art {
+  background-position: center;
+  background-size: cover;
+}
+
+.case-hero-fade {
+  background: linear-gradient(
+    180deg,
+    transparent 15%,
+    rgba(15, 11, 9, .22) 42%,
+    rgba(15, 11, 9, .94) 100%
+  );
+}
+
+/* 6. BUTTONS — tactile feedback without changing their function */
+
+button,
+.btn,
+.tabbar .tab {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:focus-visible,
+.btn:focus-visible,
+a:focus-visible {
+  outline: 2px solid #d5b17c;
+  outline-offset: 3px;
+}
+
+button.ev-card:active,
+.ev-card:active,
+.action-card:active {
+  transform: scale(.985);
+  transition: transform .12s ease;
+}
+
+/* 7. SMALL PHONE SAFEGUARDS */
+
+@media (max-width: 380px) {
+  .topbar .player-identity {
+    padding: 11px 12px 12px !important;
+    gap: 6px 8px !important;
+  }
+
+  .topbar .player-identity #meName {
+    font-size: 1.12rem !important;
+  }
+
+  .topbar .player-identity #meRole {
+    font-size: .88rem !important;
+  }
+
+  .topbar .player-identity .player-id-badge {
+    padding: 5px 6px !important;
+    font-size: .6rem !important;
+  }
+
+  .ev-grid {
+    gap: 8px;
+  }
+
+  button.ev-card,
+  .ev-card {
+    padding: 6px;
+    gap: 6px;
+  }
+
+  .ev-card .ev-title {
+    font-size: .9rem;
+  }
+
+  .ev-card p {
+    font-size: .63rem;
+  }
+}
+
+/* Respect reduced-motion preferences */
+
+@media (prefers-reduced-motion: reduce) {
+  button.ev-card:active,
+  .ev-card:active,
+  .action-card:active {
+    transform: none;
+    transition: none;
+  }
+}
