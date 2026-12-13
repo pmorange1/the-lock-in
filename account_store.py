@@ -71,6 +71,9 @@ def init_db():
 
         CREATE INDEX IF NOT EXISTS idx_membership_account
         ON room_memberships(account_id);
+
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_membership_room_player
+        ON room_memberships(room_code, lower(player_name));
         """)
         db.commit()
     finally:
@@ -322,3 +325,72 @@ def list_memberships(account_id):
         ]
     finally:
         db.close()
+
+def issue_account_token(account_id, ttl_s=60 * 60 * 24 * 30):
+    """Issue a separate, long-lived permanent account session."""
+    from player_access import _secret
+
+    account = get_account(account_id)
+    if not account:
+        raise ValueError("Account not found or inactive.")
+
+    expires = int(__import__("time").time()) + ttl_s
+    payload = f"acct|{account_id}|{expires}"
+
+    key = hmac.new(
+        _secret(),
+        b"the-lock-in-account-session-v1",
+        hashlib.sha256,
+    ).digest()
+
+    signature = hmac.new(
+        key, payload.encode("utf-8"), hashlib.sha256
+    ).hexdigest()
+
+    return f"{payload}|{signature}"
+
+
+def parse_account_token(token):
+    """Validate a permanent account session."""
+    from player_access import _secret
+    import time
+
+    if not token:
+        raise ValueError("Account login required.")
+
+    parts = token.split("|")
+    if len(parts) != 4 or parts[0] != "acct":
+        raise ValueError("Invalid account session.")
+
+    _, account_id, expires_text, supplied_signature = parts
+
+    payload = f"acct|{account_id}|{expires_text}"
+
+    key = hmac.new(
+        _secret(),
+        b"the-lock-in-account-session-v1",
+        hashlib.sha256,
+    ).digest()
+
+    expected_signature = hmac.new(
+        key, payload.encode("utf-8"), hashlib.sha256
+    ).hexdigest()
+
+    if not hmac.compare_digest(
+        supplied_signature, expected_signature
+    ):
+        raise ValueError("Invalid account session.")
+
+    try:
+        expires = int(expires_text)
+    except (TypeError, ValueError):
+        raise ValueError("Invalid account session.")
+
+    if expires < int(time.time()):
+        raise ValueError("Account session expired. Please sign in again.")
+
+    account = get_account(account_id)
+    if not account:
+        raise ValueError("Account not found or inactive.")
+
+    return account
