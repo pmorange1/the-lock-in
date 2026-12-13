@@ -37,20 +37,24 @@
 </section>
 <section id="appShell" class="view" hidden>
   <header class="topbar">
-    <div class="brand">
-      <div class="lockin-logo" aria-label="The Lock-In">
-        <img class="lockin-wordmark header-wordmark" alt="The Lock-In" style="display:none">
-        <span class="logo-seal" aria-hidden="true"></span>
-        <span class="logo-mark">CASEFILE</span>
-        <span class="logo-word">THE LOCK<span>-IN</span></span>
-      </div>
-      <div>
-        <strong id="meName">—</strong>
-        <span class="muted" id="meRole"></span>
-      </div>
+  <div class="brand-header">
+    <div class="lockin-logo" aria-label="The Lock-In">
+      <img class="lockin-wordmark header-wordmark" alt="The Lock-In">
+      <span class="logo-seal" aria-hidden="true"></span>
+      <span class="logo-mark">CASEFILE</span>
+      <span class="logo-word">THE LOCK<span>-IN</span></span>
     </div>
-    <span class="player-id-badge" id="playerIdBadge">ID —</span>
-  </header>
+  </div>
+
+  <div class="player-identity">
+    <div class="player-identity-main">
+      <span class="identity-label">INVESTIGATOR</span>
+      <strong id="meName">—</strong>
+      <span id="meRole"></span>
+    </div>
+    <div class="player-id-badge" id="playerIdBadge">ID —</div>
+  </div>
+</header>
   <main class="main">
     <div id="tab-home" class="tab-panel">
       <div class="case-hero" id="caseHero" data-loc="manor" hidden>
