@@ -534,3 +534,95 @@ input, select, textarea {
   font-weight: 700;
   letter-spacing: .12em;
 }
+/* =========================================
+   GM AUTHENTICATION SCREEN
+   ========================================= */
+
+.gm-locked #drawer,
+.gm-locked .main-wrap,
+.gm-locked .bottom-nav,
+.gm-locked #masterModal,
+.gm-locked #msgModal {
+  display: none !important;
+}
+
+.gm-login {
+  display: none;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 24px;
+  align-items: center;
+  justify-content: center;
+  background:
+    radial-gradient(ellipse at 50% 20%, rgba(160,45,35,.18), transparent 55%),
+    linear-gradient(145deg, #28201e, #121110);
+  color: #f5e8d7;
+}
+
+.gm-locked .gm-login {
+  display: flex;
+}
+
+.gm-login-card {
+  width: 100%;
+  max-width: 390px;
+  padding: 2rem 1.5rem;
+  background: #211b18;
+  border: 1px solid #66513d;
+  border-top: 3px solid #b52d25;
+  border-radius: 14px;
+  box-shadow: 0 20px 60px rgba(0,0,0,.4);
+}
+
+.gm-login-mark {
+  font-size: 2rem;
+  margin-bottom: 1.2rem;
+}
+
+.gm-login-card h1 {
+  color: #f8ead8;
+  font-size: 2.5rem;
+  margin: .3rem 0;
+}
+
+.gm-login-card p {
+  color: #c8b5a1;
+  line-height: 1.55;
+}
+
+.gm-login-card label {
+  color: #d9b77f;
+  margin-top: 1.5rem;
+}
+
+.gm-login-card input {
+  display: block;
+  width: 100%;
+  margin: .5rem 0 1rem;
+  background: #fff9ef;
+  color: #211b19;
+  min-height: 52px;
+}
+
+.gm-login-card .btn {
+  width: 100%;
+  margin-top: .4rem;
+}
+
+#gmLoginError {
+  color: #ff9388;
+  min-height: 1.4rem;
+  font-size: .85rem;
+}
+
+.gm-header-actions {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+}
+
+#gmLogout {
+  min-height: 36px;
+  padding: .35rem .65rem;
+  font-size: .7rem;
+}
