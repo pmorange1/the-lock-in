@@ -326,6 +326,26 @@ def list_memberships(account_id):
     finally:
         db.close()
 
+def list_claimed_player_names(room_code):
+    """Return names already linked to accounts in a game room."""
+    init_db()
+    db = _connect()
+
+    try:
+        rows = db.execute(
+            """
+            SELECT lower(player_name)
+            FROM room_memberships
+            WHERE room_code = ?
+            """,
+            ((room_code or "").strip().upper(),),
+        ).fetchall()
+
+        return {row[0] for row in rows}
+
+    finally:
+        db.close()
+
 def issue_account_token(account_id, ttl_s=60 * 60 * 24 * 30):
     """Issue a separate, long-lived permanent account session."""
     from player_access import _secret
