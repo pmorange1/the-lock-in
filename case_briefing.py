@@ -1,4 +1,12 @@
-"""Free, deterministic public case briefing for The Lock-In."""
+"""Free, deterministic public case briefing for The Lock-In.
+
+The player case board is built from the public case introduction and the
+public summaries attached to house exhibits available by the current day.
+It deliberately does not read roles, private messages, motives, evidence
+truth fields or GM notes.
+"""
+
+import re
 
 DAY_PROMPTS = {
     1: [
@@ -10,81 +18,165 @@ DAY_PROMPTS = {
         "What would help establish a clearer timeline?",
     ],
     3: [
-        "Who are your two leading suspects, and what public information supports each choice?",
-        "Which account deserves the closest scrutiny?",
+        "Which public exhibit changes your understanding of the timeline?",
+        "Which account or piece of evidence deserves closer scrutiny?",
     ],
     4: [
-        "Which public exhibit or announcement do you find least reliable?",
+        "Which public exhibit do you find hardest to interpret?",
         "What alternative explanation could fit the same information?",
     ],
     5: [
         "Who do you believe is the Killer?",
-        "What is the strongest information supporting your final decision?",
+        "What is the strongest public evidence supporting your decision?",
     ],
 }
 
 
 def clean_text(value, limit=600):
-    import re
-    value = re.sub(r"[*_#>]", "", str(value or ""))
-    value = re.sub(r"\s+", " ", value).strip()
+    value = re.sub(r"\s+", " ", str(value or "")).strip()
     return value[:limit]
 
 
+def _day_number(value, default=1):
+    try:
+        return max(1, min(5, int(value or default)))
+    except (TypeError, ValueError):
+        return default
+
+
+def _public_evidence(scenario, day):
+    """Collect public exhibit summaries available by this day.
+
+    `truth` is intentionally never read. Red-herring/planted classifications
+    are not exposed in the public briefing.
+    """
+    try:
+        from skin import sk
+    except Exception:
+        sk = lambda value, _scenario: value
+
+    rows = []
+    for item in (scenario or {}).get("evidence") or []:
+        if not isinstance(item, dict):
+            continue
+        try:
+            item_day = int(item.get("day") or 99)
+        except (TypeError, ValueError):
+            continue
+        if item_day > day:
+            continue
+
+        # The summary is written for the public evidence board. Never fall
+        # back to `text`, `truth`, or hidden scenario/role fields.
+        summary = clean_text(sk(item.get("summary") or "", scenario), 260)
+        title = clean_text(sk(item.get("title") or "Public exhibit", scenario), 90)
+        if not summary:
+            continue
+
+        # Only these two statuses are safe to distinguish publicly.
+        # "red herring" and "planted" remain undisclosed.
+        reliability = str(item.get("reliability") or "").strip().lower()
+        if reliability not in ("reliable", "ambiguous"):
+            reliability = "unclassified"
+
+        rows.append({
+            "day": item_day,
+            "key": clean_text(item.get("key") or "", 50).lower(),
+            "title": title,
+            "summary": summary,
+            "reliability": reliability,
+            "no": item.get("no") or 0,
+        })
+
+    rows.sort(key=lambda row: (row["day"], row["no"], row["title"]))
+    return rows
+
+
+def _render_evidence(rows, day):
+    """Turn public exhibit summaries into a small number of case-board themes."""
+    categories = [
+        ("Timeline & access", {"door1", "door2", "pins", "wifi"}),
+        ("The death & scene", {"tox"}),
+        ("Money", {"envelope"}),
+        ("Communications", {"draft"}),
+        ("Physical traces", {"coaster", "glove", "twist", "herring"}),
+    ]
+
+    used = set()
+    parts = []
+    for heading, keys in categories:
+        group = [row for row in rows if row["key"] in keys]
+        if not group:
+            continue
+        used.update(id(row) for row in group)
+        statements = []
+        for row in group:
+            statement = row["summary"]
+            if row["reliability"] == "ambiguous":
+                statement = "Still to interpret: " + statement
+            if row["day"] == day:
+                statement = "New today: " + statement
+            statements.append(statement)
+        parts.append(f"*{heading}*")
+        parts.append(" ".join(statements))
+
+    other = [row for row in rows if id(row) not in used]
+    if other:
+        parts.append("*Other findings*")
+        parts.append(" ".join(
+            ("New today: " if row["day"] == day else "") + row["summary"]
+            for row in other
+        ))
+
+    if not rows:
+        parts.append(
+            "No public house exhibits have been released yet. "
+            "This board will develop as evidence becomes available."
+        )
+
+    established = sum(1 for row in rows if row["reliability"] == "reliable")
+    uncertain = sum(1 for row in rows if row["reliability"] == "ambiguous")
+    new_count = sum(1 for row in rows if row["day"] == day)
+    return parts, established, uncertain, new_count
+
+
 def build_public_briefing(scenario, day, public_items=None):
-    """Build a short public case overview, never a feed of individual releases."""
+    """Build the player-facing case board from public case data only."""
     scenario = scenario or {}
     case = scenario.get("case") or {}
     tokens = case.get("tokens") or {}
+    day = _day_number(day)
 
     venue = clean_text(
         tokens.get("venue") or case.get("name") or "the house", 100
     )
 
-    # Only explicitly public case-pack fields are considered here. Do not
-    # derive the overview from private scenario facts, roles, motives or clues.
-    overview = clean_text(
+    # Select ONE introduction. Do not append cold_open as well: in the case
+    # packs it repeats the same premise as the blurb.
+    incident = clean_text(
         case.get("public_overview")
-        or case.get("overview")
         or scenario.get("public_case_overview")
+        or case.get("overview")
+        or case.get("blurb")
         or scenario.get("public_blurb")
         or "",
-        900,
+        420,
     )
-    blurb = clean_text(case.get("blurb") or "", 500)
-    cold_open = clean_text(tokens.get("cold_open") or "", 500)
 
-    public_facts = case.get("public_facts") or []
-    facts = [
-        clean_text(fact, 220)
-        for fact in public_facts
-        if str(fact or "").strip()
-    ][:4]
+    evidence = _public_evidence(scenario, day)
+    evidence_parts, established_count, uncertain_count, new_count = (
+        _render_evidence(evidence, day)
+    )
 
-    day = max(1, min(5, int(day or 1)))
-    day_context = {
-        1: "The investigation is just beginning. Establish what happened and listen carefully to the accounts around the house.",
-        2: "The investigation is developing. Compare accounts and exhibits, and look for details that do not quite fit.",
-        3: "The group is beginning to narrow its suspicions. Separate what is established from what is still only an explanation.",
-        4: "The investigation is entering its final stage. Test the reliability of the evidence and consider alternative explanations.",
-        5: "The final decision is approaching. Weigh the public evidence carefully before deciding who you believe is the Killer.",
-    }[day]
-
-    parts = [f"The case is centred on {venue}."]
-    if overview:
-        parts.append(overview)
-    if blurb and blurb.lower() not in (overview or "").lower():
-        parts.append(blurb)
-    if cold_open and cold_open.lower() not in (overview or "").lower():
-        parts.append(cold_open)
-    if facts:
-        parts.append("The public case establishes: " + " ".join(facts))
-    parts.append(day_context)
+    parts = [f"*The incident · {venue}*"]
+    if incident:
+        parts.append(incident)
+    parts.extend(evidence_parts)
 
     prompts = list(DAY_PROMPTS.get(day, DAY_PROMPTS[1]))
 
-    # Keep this count for existing GM tooling, but never insert individual
-    # message titles or previews into the case overview.
+    # Keep the existing release count for GM tooling, but do not put message
+    # titles, previews or individual GM announcements in the case summary.
     public_count = sum(
         1 for item in (public_items or [])
         if isinstance(item, dict) and item.get("released") is True
@@ -94,6 +186,10 @@ def build_public_briefing(scenario, day, public_items=None):
         "summary": "\n\n".join(parts),
         "talking_points": prompts[:3],
         "public_update_count": public_count,
+        "public_evidence_count": len(evidence),
+        "established_finding_count": established_count,
+        "uncertain_finding_count": uncertain_count,
+        "new_finding_count": new_count,
         "day": day,
         "generated": True,
     }
