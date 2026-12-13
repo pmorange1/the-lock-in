@@ -1,0 +1,27 @@
+
+/*
+ * THE LOCK-IN — PLAYER THEME
+ * Consolidated stylesheet entry point.
+ *
+ * IMPORTANT:
+ * Preserve the original stylesheet order.
+ * Do not reorder or remove imports until the
+ * visual regression checks have passed.
+ */
+
+/* Original player foundations */
+@import url("/player/theme-extras.css");
+
+/* Historical theme layers — retained temporarily */
+@import url("/player/theme-v43.css");
+@import url("/player/theme-v48.css");
+@import url("/player/theme-v53.css");
+@import url("/player/theme-v54.css");
+@import url("/player/theme-v55.css");
+@import url("/player/theme-v57.css");
+
+/*
+ * Next stage:
+ * Merge duplicate selectors and remove obsolete
+ * declarations after comparing computed styles.
+ */
