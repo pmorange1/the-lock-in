@@ -51,6 +51,40 @@
         </div>
         <span class="stamp">GM ONLY</span>
       </div>
+      
+<section class="case-summary-editor">
+  <p class="eyebrow red">PLAYER APP · PUBLIC BRIEFING</p>
+  <h2 class="serif">Case briefing control</h2>
+  <p class="muted small">
+    Automatically generated from released public information.
+    Edit the text to override the automatic version.
+  </p>
+
+  <div id="briefingMode" class="briefing-mode">
+    Loading briefing…
+  </div>
+
+  <label for="gmBriefingSummary">Case summary</label>
+  <textarea id="gmBriefingSummary"
+    placeholder="The automatic briefing will appear here…"></textarea>
+
+  <label for="gmBriefingPoints">Talking points — one per line</label>
+  <textarea id="gmBriefingPoints"
+    class="briefing-points-input"
+    placeholder="One discussion question per line"></textarea>
+
+  <div class="button-row">
+    <button type="button" class="btn" id="saveBriefing">
+      Save GM version
+    </button>
+    <button type="button" class="btn secondary" id="resetBriefing">
+      Restore automatic
+    </button>
+  </div>
+
+  <p id="briefingStatus" class="muted small" aria-live="polite"></p>
+</section>
+
       <div class="command-stats">
         <div class="command-stat"><span>DUE NOW</span><b id="dashDue">—</b><small>Messages</small></div>
         <div class="command-stat"><span>POSTED</span><b id="dashPosted">—</b><small>Released</small></div>
