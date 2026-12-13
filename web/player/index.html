@@ -15,22 +15,100 @@
 <body class="is-join">
 <div id="toast" class="toast" hidden></div>
 <section id="view-join" class="view">
-  <div class="join-card">
-    <div class="lockin-logo" style="margin-bottom:.75rem">
-      <span class="logo-seal" aria-hidden="true"></span>
-      <img class="lockin-wordmark" alt="The Lock-In" style="display:none">
-      <span class="logo-mark">CASEFILE</span>
-      <span class="logo-word">THE LOCK<span>-IN</span></span>
-    </div>
-    <h1 class="serif">The house is waiting.</h1>
-    <p class="muted">Your private companion for the investigation.</p>
-    <label>Case code<input id="caseCode" autocomplete="off" autocapitalize="characters"></label>
-    <label>Your name<input id="joinName" autocomplete="name"></label>
-    <label>PIN<input id="joinPin" type="password" inputmode="numeric" autocomplete="one-time-code"></label>
+  
+<div class="join-card">
+  <div class="lockin-logo" style="margin-bottom:.75rem">
+    <span class="logo-seal" aria-hidden="true"></span>
+    <img class="lockin-wordmark" alt="The Lock-In" style="display:none">
+    <span class="logo-mark">CASEFILE</span>
+    <span class="logo-word">THE LOCK<span>-IN</span></span>
+  </div>
+
+  <h1 class="serif">The house is waiting.</h1>
+  <p class="muted">Your private companion for the investigation.</p>
+
+  <section id="accountAccess">
+    <p class="eyebrow red">YOUR PLAYER ACCOUNT</p>
+
+    <label>Email address
+      <input id="accountEmail" type="email" autocomplete="email"
+             placeholder="you@example.com">
+    </label>
+
+    <label>Password
+      <input id="accountPassword" type="password"
+             autocomplete="current-password"
+             placeholder="At least 12 characters">
+    </label>
+
+    <p id="accountErr" class="error" hidden></p>
+    <p id="accountStatus" class="muted small" hidden></p>
+
+    <button type="button" class="btn" id="btnAccountLogin">
+      Sign in
+    </button>
+    <button type="button" class="btn secondary" id="btnAccountRegister">
+      Create account
+    </button>
+  </section>
+
+  <section id="accountJoinPanel" hidden>
+    <hr>
+    <p class="eyebrow red">YOUR GAME</p>
+    <h2 class="serif">Enter the house</h2>
+    <p class="muted small">
+      Use your room code to return to a game, or link your account
+      to a new character with the details supplied by the Archivist.
+    </p>
+
+    <label>Room code
+      <input id="accountRoomCode" autocomplete="off"
+             autocapitalize="characters">
+    </label>
+
+    <button type="button" class="btn" id="btnAccountResume">
+      Resume my game
+    </button>
+
+    <details class="account-link-details">
+      <summary>Joining this game for the first time?</summary>
+      <label>Your character name
+        <input id="accountPlayerName" autocomplete="name">
+      </label>
+      <label>Player PIN
+        <input id="accountPlayerPin" type="password"
+               inputmode="numeric" autocomplete="one-time-code">
+      </label>
+      <button type="button" class="btn" id="btnAccountJoin">
+        Link my character
+      </button>
+    </details>
+
+    <p id="accountJoinErr" class="error" hidden></p>
+    <p id="accountJoinStatus" class="muted small" hidden></p>
+    <button type="button" class="btn secondary" id="btnAccountSignOut">
+      Sign out of account
+    </button>
+  </section>
+
+  <details class="legacy-login">
+    <summary>Use the existing PIN login instead</summary>
+    <label>Case code
+      <input id="caseCode" autocomplete="off" autocapitalize="characters">
+    </label>
+    <label>Your name
+      <input id="joinName" autocomplete="name">
+    </label>
+    <label>PIN
+      <input id="joinPin" type="password" inputmode="numeric"
+             autocomplete="one-time-code">
+    </label>
     <p id="joinStatus" class="muted small" hidden></p>
     <p id="joinErr" class="error" hidden></p>
-    <button type="button" class="btn" id="btnJoin">Enter the house</button>
-  </div>
+    <button type="button" class="btn" id="btnJoin">Enter with PIN</button>
+  </details>
+</div>
+
 </section>
 <section id="appShell" class="view" hidden>
   
