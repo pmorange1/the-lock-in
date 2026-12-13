@@ -1,0 +1,324 @@
+
+"""Permanent player accounts and game-room memberships.
+
+Stored separately from temporary game-run files.
+Uses SQLite on the persistent Railway data volume.
+"""
+from __future__ import annotations
+
+import hashlib
+import hmac
+import re
+import secrets
+import sqlite3
+import uuid
+from datetime import datetime, timezone
+
+from paths import DATA, ensure_data_dir
+
+DB_PATH = DATA / "player_accounts.sqlite3"
+PBKDF2_ITERATIONS = 600_000
+
+
+def _now():
+    return datetime.now(timezone.utc).isoformat()
+
+
+def _connect():
+    ensure_data_dir()
+    db = sqlite3.connect(str(DB_PATH), timeout=20)
+    db.row_factory = sqlite3.Row
+    db.execute("PRAGMA foreign_keys = ON")
+    db.execute("PRAGMA busy_timeout = 20000")
+    return db
+
+
+def init_db():
+    """Create the permanent account and membership tables."""
+    db = _connect()
+    try:
+        db.execute("PRAGMA journal_mode = WAL")
+
+        db.executescript("""
+        CREATE TABLE IF NOT EXISTS player_accounts (
+            id TEXT PRIMARY KEY,
+            email TEXT NOT NULL,
+            email_normalized TEXT NOT NULL UNIQUE,
+            password_hash TEXT NOT NULL,
+            password_salt TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            is_active INTEGER NOT NULL DEFAULT 1
+        );
+
+        CREATE TABLE IF NOT EXISTS room_memberships (
+            id TEXT PRIMARY KEY,
+            account_id TEXT NOT NULL,
+            room_code TEXT NOT NULL,
+            player_name TEXT NOT NULL,
+            role_key TEXT NOT NULL,
+            is_archivist INTEGER NOT NULL DEFAULT 0,
+            status TEXT NOT NULL DEFAULT 'active',
+            created_at TEXT NOT NULL,
+            UNIQUE(account_id, room_code),
+            FOREIGN KEY(account_id)
+                REFERENCES player_accounts(id)
+                ON DELETE CASCADE
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_membership_room
+        ON room_memberships(room_code);
+
+        CREATE INDEX IF NOT EXISTS idx_membership_account
+        ON room_memberships(account_id);
+        """)
+        db.commit()
+    finally:
+        db.close()
+
+    try:
+        DB_PATH.chmod(0o600)
+    except OSError:
+        pass
+
+
+def _normalise_email(email):
+    return (email or "").strip().casefold()
+
+
+def _validate_email(email):
+    email = (email or "").strip()
+
+    if len(email) > 254 or not re.fullmatch(
+        r"[^@\s]+@[^@\s]+\.[^@\s]+", email
+    ):
+        raise ValueError("Enter a valid email address.")
+
+    return email
+
+
+def _validate_password(password):
+    if not isinstance(password, str):
+        raise ValueError("Enter a password.")
+
+    if len(password) < 12:
+        raise ValueError("Your password must be at least 12 characters.")
+
+    if len(password) > 128:
+        raise ValueError("Your password is too long.")
+
+    return password
+
+
+def _hash_password(password, salt):
+    return hashlib.pbkdf2_hmac(
+        "sha256",
+        password.encode("utf-8"),
+        bytes.fromhex(salt),
+        PBKDF2_ITERATIONS,
+    ).hex()
+
+
+def _public_account(row):
+    if not row:
+        return None
+
+    return {
+        "id": row["id"],
+        "email": row["email"],
+        "created_at": row["created_at"],
+        "is_active": bool(row["is_active"]),
+    }
+
+
+def create_account(email, password):
+    """Register a permanent player account."""
+    init_db()
+
+    email = _validate_email(email)
+    password = _validate_password(password)
+
+    salt = secrets.token_hex(16)
+    password_hash = _hash_password(password, salt)
+    account_id = str(uuid.uuid4())
+    now = _now()
+
+    db = _connect()
+    try:
+        db.execute(
+            """
+            INSERT INTO player_accounts
+            (id, email, email_normalized, password_hash,
+             password_salt, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                account_id,
+                email,
+                _normalise_email(email),
+                password_hash,
+                salt,
+                now,
+                now,
+            ),
+        )
+        db.commit()
+
+        row = db.execute(
+            "SELECT * FROM player_accounts WHERE id = ?",
+            (account_id,),
+        ).fetchone()
+
+        return _public_account(row)
+
+    except sqlite3.IntegrityError:
+        db.rollback()
+        raise ValueError(
+            "An account with this email address already exists."
+        )
+    finally:
+        db.close()
+
+
+def authenticate_account(email, password):
+    """Return an account when its email and password are correct."""
+    init_db()
+
+    email = _normalise_email(email)
+
+    if not email or not isinstance(password, str):
+        return None
+
+    db = _connect()
+    try:
+        row = db.execute(
+            """
+            SELECT * FROM player_accounts
+            WHERE email_normalized = ?
+            AND is_active = 1
+            """,
+            (email,),
+        ).fetchone()
+
+        if not row:
+            return None
+
+        supplied_hash = _hash_password(
+            password,
+            row["password_salt"],
+        )
+
+        if not hmac.compare_digest(
+            supplied_hash,
+            row["password_hash"],
+        ):
+            return None
+
+        return _public_account(row)
+    finally:
+        db.close()
+
+
+def get_account(account_id):
+    init_db()
+
+    db = _connect()
+    try:
+        row = db.execute(
+            """
+            SELECT * FROM player_accounts
+            WHERE id = ? AND is_active = 1
+            """,
+            (account_id,),
+        ).fetchone()
+
+        return _public_account(row)
+    finally:
+        db.close()
+
+
+def create_membership(
+    account_id,
+    room_code,
+    player_name,
+    role_key,
+    is_archivist=False,
+):
+    """Attach an existing account to a particular game room."""
+    init_db()
+
+    room_code = (room_code or "").strip().upper()
+    player_name = (player_name or "").strip()
+    role_key = (role_key or "").strip()
+
+    if not room_code or not player_name or not role_key:
+        raise ValueError("Room and player details are required.")
+
+    membership_id = str(uuid.uuid4())
+
+    db = _connect()
+    try:
+        db.execute(
+            """
+            INSERT INTO room_memberships
+            (id, account_id, room_code, player_name,
+             role_key, is_archivist, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                membership_id,
+                account_id,
+                room_code,
+                player_name,
+                role_key,
+                int(bool(is_archivist)),
+                _now(),
+            ),
+        )
+        db.commit()
+
+        return {
+            "id": membership_id,
+            "account_id": account_id,
+            "room_code": room_code,
+            "player_name": player_name,
+            "role_key": role_key,
+            "is_archivist": bool(is_archivist),
+        }
+
+    except sqlite3.IntegrityError:
+        db.rollback()
+        raise ValueError(
+            "This account already has a membership in that room, "
+            "or the account does not exist."
+        )
+    finally:
+        db.close()
+
+
+def list_memberships(account_id):
+    """List the game rooms belonging to an account."""
+    init_db()
+
+    db = _connect()
+    try:
+        rows = db.execute(
+            """
+            SELECT id, account_id, room_code, player_name,
+                   role_key, is_archivist, status, created_at
+            FROM room_memberships
+            WHERE account_id = ?
+            ORDER BY created_at DESC
+            """,
+            (account_id,),
+        ).fetchall()
+
+        return [
+            {
+                **dict(row),
+                "is_archivist": bool(row["is_archivist"]),
+            }
+            for row in rows
+        ]
+    finally:
+        db.close()
