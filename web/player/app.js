@@ -282,13 +282,32 @@ async function startSession(token) {
   showApp();
   tab("home");
 }
+
 function logout(msg) {
   stopInboxWatcher();
-  TOKEN = null; ME = null;
-  try { localStorage.removeItem(TOKEN_KEY); } catch (e) {}
+  TOKEN = null;
+  ME = null;
+
+  try {
+    localStorage.removeItem(TOKEN_KEY);
+    ACCOUNT_TOKEN = localStorage.getItem(ACCOUNT_TOKEN_KEY);
+  } catch (e) {
+    ACCOUNT_TOKEN = null;
+  }
+
   showJoin();
+  accountPanel(!!ACCOUNT_TOKEN);
+
+  if (ACCOUNT_TOKEN) {
+    accountMessage(
+      "accountJoinStatus",
+      "Your account is still signed in. Enter your room code to resume."
+    );
+  }
+
   if (msg) joinError(msg);
 }
+
 
 async function loadMe() {
   
