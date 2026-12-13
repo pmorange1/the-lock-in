@@ -161,6 +161,20 @@ def register_player_routes(app, load_json, require_scenario):
         except ValueError as e:
             raise HTTPException(401, str(e))
 
+    
+    @app.get("/api/gm/player-accounts")
+    def gm_player_accounts():
+        from account_store import list_all_accounts
+
+        accounts = list_all_accounts()
+
+        return {
+            "accounts": accounts,
+            "total": len(accounts),
+            "active": sum(1 for a in accounts if a["is_active"])
+        }
+
+
     @app.post("/api/account/register")
     def account_register(body: AccountRegisterRequest):
         try:
