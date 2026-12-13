@@ -4970,3 +4970,66 @@ button.ev-card:active,
   outline: 3px solid #a94d37;
   outline-offset: 3px;
 }
+
+/* PERMANENT PLAYER ACCOUNT ACCESS */
+#view-join .join-card {
+  text-align: left;
+}
+
+#view-join .join-card > .lockin-logo,
+#view-join .join-card > h1,
+#view-join .join-card > p {
+  text-align: center;
+}
+
+#accountAccess,
+#accountJoinPanel {
+  margin-top: 1.5rem;
+}
+
+#accountAccess .eyebrow,
+#accountJoinPanel .eyebrow {
+  margin-bottom: .75rem;
+}
+
+#accountAccess .btn,
+#accountJoinPanel > .btn {
+  width: 100%;
+  margin-top: .65rem;
+}
+
+#accountAccess .btn.secondary,
+#accountJoinPanel .btn.secondary {
+  margin-top: .5rem;
+}
+
+.account-link-details,
+.legacy-login {
+  margin-top: 1.2rem;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(110, 78, 54, .25);
+}
+
+.account-link-details summary,
+.legacy-login summary {
+  cursor: pointer;
+  color: #76533e;
+  font-size: .88rem;
+  padding: .45rem 0;
+}
+
+.account-link-details label,
+.legacy-login label {
+  margin-top: .8rem;
+}
+
+.account-link-details .btn,
+.legacy-login .btn {
+  width: 100%;
+  margin-top: .8rem;
+}
+
+#accountAccess[hidden],
+#accountJoinPanel[hidden] {
+  display: none !important;
+}
