@@ -60,10 +60,60 @@
       <div class="day-brief" id="dayBrief">
         <p class="day-label">DAY <span id="homeDayNum">—</span></p>
         <h1 class="serif" id="homeDayTitle">Day —</h1>
-        <section class="know-so-far">
-          <h2>What we know so far</h2>
-          <div id="homeSummary"><p class="muted">Loading the brief…</p></div>
-        </section>
+        
+<section class="know-so-far">
+  <p class="eyebrow red">THE INVESTIGATION</p>
+  <h2>What we know so far</h2>
+  <div id="homeSummary" class="case-summary-text">
+    <p class="muted">Preparing the case briefing…</p>
+  </div>
+  <p class="case-summary-credit">PUBLIC CASE BRIEFING</p>
+</section>
+
+<section class="daily-action-card">
+  <p class="eyebrow red">YOUR INVESTIGATION · DAY <span id="actionDay">1</span></p>
+  <h2 id="dailyActionTitle">Today's focus</h2>
+  <p id="dailyActionText"></p>
+  <div id="dailyTalkingPoints" class="talking-points"></div>
+  <button type="button" class="btn" id="dailyActionButton" data-go="moments" hidden>
+    Open today's action
+  </button>
+</section>
+
+<details class="today-accordion updates-accordion">
+  <summary>
+    <span>
+      <strong>Latest updates</strong>
+      <small id="homeUpdatesCount">House announcements</small>
+    </span>
+    <span class="accordion-chevron">+</span>
+  </summary>
+  <div class="today-accordion-body" id="homeUpdates">
+    <p class="muted">Loading public updates…</p>
+  </div>
+</details>
+
+<details class="today-accordion play-guide">
+  <summary>
+    <span>
+      <strong>How to play & this scenario</strong>
+      <small>Instructions and scenario details</small>
+    </span>
+    <span class="accordion-chevron">+</span>
+  </summary>
+  <div class="play-guide-body" id="homeScenarioBody">
+    <h3>How to play</h3>
+    <p>Read your file, examine the evidence, compare accounts and decide who you trust. Not everyone knows the same things.</p>
+    <ul>
+      <li><b>My Story</b> — your private role file.</li>
+      <li><b>Evidence</b> — house exhibits and your sealed private files.</li>
+      <li><b>More</b> — abilities, Archivist questions, votes and notebook.</li>
+    </ul>
+    <h3>This scenario</h3>
+    <p id="scenarioBlurb">The scenario details will appear here.</p>
+  </div>
+</details>
+
         <details class="play-guide">
           <summary>How to play & this scenario</summary>
           <div class="play-guide-body" id="homeScenarioBody">
