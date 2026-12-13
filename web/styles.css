@@ -483,3 +483,54 @@ input, select, textarea {
     font-size: .58rem;
   }
 }
+
+.case-summary-editor {
+  margin: 1rem 0;
+  padding: 1.2rem;
+  color: #f1e4d1;
+  background: linear-gradient(145deg, #29221d, #1e1a17);
+  border: 1px solid rgba(170,135,91,.4);
+  border-left: 4px solid #8d3029;
+  border-radius: 7px;
+}
+
+.case-summary-editor h2 {
+  margin: .2rem 0 .4rem;
+  font-size: 1.7rem;
+}
+
+.case-summary-editor label {
+  display: block;
+  margin-top: .9rem;
+  color: #d9b77f;
+  font-size: .8rem;
+  font-weight: 600;
+}
+
+.case-summary-editor textarea {
+  display: block;
+  width: 100%;
+  min-height: 130px;
+  margin: .5rem 0;
+  padding: .85rem;
+  box-sizing: border-box;
+  resize: vertical;
+  color: #f1e4d1;
+  background: #171411;
+  border: 1px solid #756047;
+  border-radius: 6px;
+  font: inherit;
+  line-height: 1.55;
+}
+
+.case-summary-editor .briefing-points-input {
+  min-height: 100px;
+}
+
+.briefing-mode {
+  margin: .8rem 0;
+  color: #d9b77f;
+  font-size: .7rem;
+  font-weight: 700;
+  letter-spacing: .12em;
+}
