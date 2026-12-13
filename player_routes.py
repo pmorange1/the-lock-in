@@ -444,31 +444,7 @@ def register_player_routes(app, load_json, require_scenario):
             "ambiguous": "unclear"
         }
 
-        # Match photographs to the actual generated evidence keys.
-        
-        # Coherent exhibit photos (filenames under web/player/images/evidence/)
-        image_map = {
-            1: "/player/images/evidence/Access-logs.jpg",
-            2: "/player/images/evidence/Brass-key.jpg",
-            3: "/player/images/evidence/Pocket-notebook.jpg",
-            4: "/player/images/evidence/Corridor.jpg",
-            5: "/player/images/evidence/Desk-telephone.jpg",
-            6: "/player/images/evidence/Handwritten-letter.jpg",
-            7: "/player/images/evidence/Garden-path.jpg",
-            8: "/player/images/evidence/Pocket-notebook.jpg",
-            9: "/player/images/evidence/Desk-telephone.jpg",
-            10: "/player/images/evidence/Handwritten-letter.jpg",
-            11: "/player/images/evidence/Garden-path.jpg",
-            12: "/player/images/evidence/Corridor.jpg",
-        }
-        kind_image = {
-            "log": "/player/images/evidence/Access-logs.jpg",
-            "photo": "/player/images/evidence/Corridor.jpg",
-            "note": "/player/images/evidence/Handwritten-letter.jpg",
-            "object": "/player/images/evidence/Brass-key.jpg",
-            "print": "/player/images/evidence/Pocket-notebook.jpg",
-        }
-
+        from evidence_images import resolve_evidence_image, secret_image
 
         out = []
 
@@ -484,6 +460,8 @@ def register_player_routes(app, load_json, require_scenario):
             text = sk(e.get("text", ""), s)
 
             evidence_key = str(e.get("no") or "")
+            clue = str(e.get("key") or "")
+            kind = _evidence_kind(title, text)
 
             out.append({
                 "key": evidence_key,
@@ -492,12 +470,9 @@ def register_player_routes(app, load_json, require_scenario):
                 "title": title,
                 "reliability": safe_rel.get(rel),
                 "text": text,
-                "display_kind": _evidence_kind(title, text),
-                "image": (
-                    e.get("image")
-                    or image_map.get(e.get("no"))
-                    or kind_image.get(_evidence_kind(title, text))
-                ),
+                "clue": clue,
+                "display_kind": kind,
+                "image": resolve_evidence_image(clue, kind, e.get("image")),
                 "source": "house",
             })
 
@@ -538,7 +513,7 @@ def register_player_routes(app, load_json, require_scenario):
                         "display_kind": "note",
                         "source": "private",
                         "id": item.get("id"),
-                        "image": None,  # classified — no photo; UI stamps TOP SECRET
+                        "image": secret_image(),  # sealed cover if added; else UI stamps TOP SECRET
                         "classified": True,
                     })
 

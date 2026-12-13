@@ -257,7 +257,7 @@ function renderEvidence() {
     var meta = [e.no != null ? "#" + e.no : (priv ? "SEALED" : "FIND"), e.day ? "DAY " + e.day : "", REL_LABEL[e.reliability] || ""].filter(Boolean).join(" \u00b7 ");
     return '<button type="button" class="ev-card' + (priv ? " is-private" : "") + '" data-source="' + esc(src) + '" data-ev-idx="' + idx + '">' +
       (priv ? '<span class="top-secret-stamp">Top Secret</span>' : "") +
-      '<div class="exhibit-thumb">' + (e.image && !priv ? '<img src="' + esc(e.image) + '" alt="" loading="lazy" decoding="async">' : "") + "</div>" +
+      '<div class="exhibit-thumb">' + (e.image ? '<img src="' + esc(e.image) + '" alt="" loading="lazy" decoding="async">' : "") + "</div>" +
       '<h3 class="ev-title">' + esc(e.title || "Exhibit") + "</h3>" +
       '<p class="muted small">' + esc(meta) + (note && STATUS_LABEL[note.status] ? " \u00b7 <b>" + esc(STATUS_LABEL[note.status]) + "</b>" : "") + "</p></button>";
   }).join("");
@@ -285,7 +285,7 @@ function openEvidence(idx) {
   setHtml("evModalBody", fmt(e.text || ""));
   var img = $("evModalImage");
   if (img) {
-    if (e.image && !priv) { img.innerHTML = '<img src="' + esc(e.image) + '" alt="">'; img.hidden = false; }
+    if (e.image) { img.innerHTML = '<img src="' + esc(e.image) + '" alt="">'; img.hidden = false; }
     else { img.innerHTML = ""; img.hidden = true; }
   }
   var n = EV_NOTES[evKey(e)] || { status: "unmarked", note: "" };
@@ -572,7 +572,37 @@ function wire() {
   on("btnNbClear", nbClearForm);
 }
 
+
+/* Brand art: web/player/images/brand/logo-wordmark.* (full logo, header + sign-in)
+   and logo-seal.* (small mark for accents). Each is optional; the text logo stays
+   until a file loads. */
+function probeImage(base) {
+  var exts = ["png", "webp", "svg", "jpg"];
+  return new Promise(function (resolve) {
+    (function next(i) {
+      if (i >= exts.length) return resolve(null);
+      var url = base + "." + exts[i] + "?v=56", im = new Image();
+      im.onload = function () { resolve(im.naturalWidth > 8 ? url : null); };
+      im.onerror = function () { next(i + 1); };
+      im.src = url;
+    })(0);
+  });
+}
+function loadBrand() {
+  var root = document.documentElement;
+  probeImage("/player/images/brand/logo-wordmark").then(function (url) {
+    if (!url) return;
+    root.classList.add("has-wordmark-art");
+    document.querySelectorAll(".lockin-wordmark").forEach(function (im) { im.src = url; im.style.display = ""; });
+  });
+  probeImage("/player/images/brand/logo-seal").then(function (url) {
+    if (!url) return;
+    root.style.setProperty("--brand-seal", 'url("' + url + '")');
+    root.classList.add("has-seal-art");
+  });
+}
 async function boot() {
+  loadBrand();
   wire();
   var q = new URLSearchParams(location.search);
   var code = q.get("code") || q.get("case_code");

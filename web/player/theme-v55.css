@@ -38,9 +38,7 @@
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  background:
-    url("/player/images/brand/logo-seal.jpg") center/cover no-repeat,
-    radial-gradient(circle at 40% 35%, #3a3228, #14110e);
+  background: radial-gradient(circle at 40% 35%, #3a3228, #14110e);
   border: 1.5px solid #c9a87a;
   box-shadow: 0 0 0 1px rgba(0,0,0,.5), 0 0 12px rgba(201,168,122,.2);
 }
@@ -180,4 +178,51 @@
 .btn.primary:hover, .btn:not(.ghost):not(.danger):hover {
   border-color: #e0c090;
   color: #fff8e8;
+}
+
+/* ---- v56 brand art: only shows when the image files exist (set by app.js) ---- */
+.lockin-logo .logo-seal { display: none; }
+.has-seal-art .lockin-logo .logo-seal {
+  display: block;
+  background: var(--brand-seal) center/cover no-repeat;
+}
+/* Header: full logo replaces the text wordmark */
+.topbar .header-wordmark {
+  height: 34px; width: auto; max-width: 150px; margin: 0;
+  filter: drop-shadow(0 1px 6px rgba(201,168,122,.25));
+}
+.has-wordmark-art .topbar .lockin-logo .logo-mark,
+.has-wordmark-art .topbar .lockin-logo .logo-word,
+.has-wordmark-art .topbar .lockin-logo .logo-seal { display: none; }
+/* Sign-in: big logo, text hidden */
+.has-wordmark-art .join-card .lockin-logo .logo-mark,
+.has-wordmark-art .join-card .lockin-logo .logo-word { display: none; }
+
+/* Small seal accents: section labels, sub-menu icons, bullets */
+.has-seal-art .eyebrow::before,
+.has-seal-art h2.section::before {
+  content: ""; display: inline-block; width: 1.15em; height: 1.15em;
+  margin: 0 .45em -.22em 0; border-radius: 50%;
+  background: var(--brand-seal) center/cover no-repeat;
+}
+.has-seal-art .more-card .more-ico {
+  color: transparent; font-size: 0;
+  background: var(--brand-seal) center/72% no-repeat, rgba(201,168,122,.08);
+}
+.has-seal-art .play-guide-body ul,
+.has-seal-art .dossier-section ul,
+.has-seal-art .card ul:not(.board-list) { list-style: none; padding-left: 0; }
+.has-seal-art .play-guide-body li,
+.has-seal-art .dossier-section li,
+.has-seal-art .card ul:not(.board-list) > li { position: relative; padding-left: 1.5em; }
+.has-seal-art .play-guide-body li::before,
+.has-seal-art .dossier-section li::before,
+.has-seal-art .card ul:not(.board-list) > li::before {
+  content: ""; position: absolute; left: 0; top: .3em;
+  width: .95em; height: .95em; border-radius: 50%;
+  background: var(--brand-seal) center/cover no-repeat;
+}
+.has-seal-art .tabbar .tab.active::after {
+  content: ""; display: block; width: 14px; height: 14px; margin: 2px auto 0;
+  border-radius: 50%; background: var(--brand-seal) center/cover no-repeat;
 }
