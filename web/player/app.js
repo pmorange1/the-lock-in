@@ -17,6 +17,81 @@ async function loadAbilities(){try{var a=await api("/api/me/abilities");selected
 async function runAbility(preview){if(!selectedAbility){toast("Select an ability first");return;}try{var res=await api("/api/me/abilities/use",{method:"POST",body:JSON.stringify({key:selectedAbility,arg:(($("abilityArg")||{}).value||""),preview:!!preview})});if($("abilityResult")){$("abilityResult").hidden=false;$("abilityResult").innerHTML=fmt(res.reply||"")+(res.public?('<p class="eyebrow red" style="margin-top:.8rem">POSTED TO THE GROUP</p>'+fmt(res.public)):"");}toast(preview?"Preview ready":"Ability used");if(!preview)loadAbilities();}catch(err){toast(err.message||"Ability failed");if($("abilityResult")){$("abilityResult").hidden=false;$("abilityResult").innerHTML='<p class="error">'+esc(err.message)+'</p>';}}}
 async function loadMoments(){try{var players=await api("/api/me/players");var opts=(players.players||players||[]).map(function(p){var n=p.name||p;return '<option value="'+esc(n)+'">'+esc(n)+'</option>';}).join('');["suspectA","suspectB","finalVote"].forEach(function(id){if($(id))$(id).innerHTML='<option value="">Choose…</option>'+opts;});}catch(e){}}
 async function loadAsk(){try{var oh=await api("/api/me/office-hours");if($("ohRemaining"))$("ohRemaining").textContent=(oh.remaining!=null?oh.remaining:"?")+" left";var h=$("ohHistory");if(h)h.innerHTML=(oh.history||[]).map(function(x){return '<div class="card"><b>Q:</b> '+esc(x.question||"")+'<br><b>A:</b> '+fmt(x.answer||x.reply||"Pending")+'</div>';}).join('')||'<p class="muted">No questions yet.</p>';}catch(e){}}
-function init(){document.body.addEventListener("click",function(e){var t=e.target.closest("[data-tab]");if(t){tab(t.getAttribute("data-tab"));return;}var go=e.target.closest("[data-go]");if(go){tab(go.getAttribute("data-go"));return;}var ab=e.target.closest("[data-ability]");if(ab){selectedAbility=ab.getAttribute("data-ability");if($("abilityRunner"))$("abilityRunner").hidden=false;if($("abilityArg"))$("abilityArg").value="";if($("abilityResult"))$("abilityResult").hidden=true;return;}var ev=e.target.closest("[data-ev-idx]");if(ev){var idx=Number(ev.getAttribute("data-ev-idx"));var item=(window.__evidence||[])[idx];if(item){var m=$("evidenceModal");if(m){m.hidden=false;m.setAttribute("aria-hidden","false");if($("evModalTitle"))$("evModalTitle").textContent=item.title||"Evidence";if($("evModalBody"))$("evModalBody").innerHTML=fmt(item.text||"");if($("evModalMeta"))$("evModalMeta").textContent=(item.source||"EXHIBIT").toUpperCase();document.body.classList.add("sheet-open");}}return;}if(e.target.closest("[data-close-sheet]")){document.querySelectorAll(".sheet-modal").forEach(function(m){m.hidden=true;m.setAttribute("aria-hidden","true");});document.body.classList.remove("sheet-open");return;}});document.querySelectorAll("[data-ev-filter]").forEach(function(b){b.addEventListener("click",function(){document.querySelectorAll("[data-ev-filter]").forEach(function(x){x.classList.remove("active");});b.classList.add("active");loadEvidence();});});if($("btnJoin"))$("btnJoin").addEventListener("click",async function(){try{var code=($("caseCode")||{}).value||"";var name=($("joinName")||{}).value||"";var pin=($("joinPin")||{}).value||"";var r=await api("/api/auth/join",{method:"POST",body:JSON.stringify({case_code:code,name:name,pin:pin})});TOKEN=r.token||r.access_token;try{localStorage.setItem("lockin_token",TOKEN);}catch(e){}await loadMe();showApp();tab("home");}catch(err){if($("joinErr")){$("joinErr").hidden=false;$("joinErr").textContent=err.message||"Join failed";}}});if($("btnLogout"))$("btnLogout").addEventListener("click",function(){TOKEN=null;try{localStorage.removeItem("lockin_token");}catch(e){}showJoin();});if($("btnAbilityRun"))$("btnAbilityRun").addEventListener("click",function(){runAbility(false);});if($("btnAbilityPreview"))$("btnAbilityPreview").addEventListener("click",function(){runAbility(true);});if($("btnOfficeHours"))$("btnOfficeHours").addEventListener("click",async function(){try{var r=await api("/api/me/office-hours",{method:"POST",body:JSON.stringify({question:($("ohQuestion")||{}).value||""})});if($("ohStatus"))$("ohStatus").textContent=r.reply||r.message||"Sent";if($("ohQuestion"))$("ohQuestion").value="";loadAsk();}catch(e){if($("ohStatus"))$("ohStatus").textContent=e.message;}});if($("btnSubmitSuspects"))$("btnSubmitSuspects").addEventListener("click",async function(){try{await api("/api/me/suspects",{method:"POST",body:JSON.stringify({suspect_a:($("suspectA")||{}).value||"",suspect_b:($("suspectB")||{}).value||""})});toast("Suspects recorded");}catch(e){toast(e.message);}});try{TOKEN=localStorage.getItem("lockin_token");}catch(e){TOKEN=null;}if(TOKEN){loadMe().then(function(){showApp();tab("home");}).catch(function(){showJoin();});}else{var q=new URLSearchParams(location.search);var t=q.get("token")||q.get("t");if(t){TOKEN=t;try{localStorage.setItem("lockin_token",TOKEN);}catch(e){}loadMe().then(function(){showApp();tab("home");}).catch(function(){showJoin();});}else showJoin();}}
+function init(){document.body.addEventListener("click",function(e){var t=e.target.closest("[data-tab]");if(t){tab(t.getAttribute("data-tab"));return;}var go=e.target.closest("[data-go]");if(go){tab(go.getAttribute("data-go"));return;}var ab=e.target.closest("[data-ability]");if(ab){selectedAbility=ab.getAttribute("data-ability");if($("abilityRunner"))$("abilityRunner").hidden=false;if($("abilityArg"))$("abilityArg").value="";if($("abilityResult"))$("abilityResult").hidden=true;return;}var ev=e.target.closest("[data-ev-idx]");if(ev){var idx=Number(ev.getAttribute("data-ev-idx"));var item=(window.__evidence||[])[idx];if(item){var m=$("evidenceModal");if(m){m.hidden=false;m.setAttribute("aria-hidden","false");if($("evModalTitle"))$("evModalTitle").textContent=item.title||"Evidence";if($("evModalBody"))$("evModalBody").innerHTML=fmt(item.text||"");if($("evModalMeta"))$("evModalMeta").textContent=(item.source||"EXHIBIT").toUpperCase();document.body.classList.add("sheet-open");}}return;}if(e.target.closest("[data-close-sheet]")){document.querySelectorAll(".sheet-modal").forEach(function(m){m.hidden=true;m.setAttribute("aria-hidden","true");});document.body.classList.remove("sheet-open");return;}});document.querySelectorAll("[data-ev-filter]").forEach(function(b){b.addEventListener("click",function(){document.querySelectorAll("[data-ev-filter]").forEach(function(x){x.classList.remove("active");});b.classList.add("active");loadEvidence();});});if($("btnJoin"))$("btnJoin").addEventListener("click",async function(){try{var code=($("caseCode")||{}).value||"";var name=($("joinName")||{}).value||"";var pin=($("joinPin")||{}).value||"";var r=await api("/api/auth/join",{method:"POST",body:JSON.stringify({case_code:code,name:name,pin:pin})});TOKEN=r.token||r.access_token;try{localStorage.setItem("lockin_token",TOKEN);}catch(e){}await loadMe();showApp();tab("home");}catch(err){if($("joinErr")){$("joinErr").hidden=false;$("joinErr").textContent=err.message||"Join failed";}}});if($("btnLogout"))$("btnLogout").addEventListener("click",function(){TOKEN=null;try{localStorage.removeItem("lockin_token");}catch(e){}showJoin();});if($("btnAbilityRun"))$("btnAbilityRun").addEventListener("click",function(){runAbility(false);});if($("btnAbilityPreview"))$("btnAbilityPreview").addEventListener("click",function(){runAbility(true);});if($("btnOfficeHours"))$("btnOfficeHours").addEventListener("click",async function(){try{var r=await api("/api/me/office-hours",{method:"POST",body:JSON.stringify({question:($("ohQuestion")||{}).value||""})});if($("ohStatus"))$("ohStatus").textContent=r.reply||r.message||"Sent";if($("ohQuestion"))$("ohQuestion").value="";loadAsk();}catch(e){if($("ohStatus"))$("ohStatus").textContent=e.message;}});if($("btnSubmitSuspects"))$("btnSubmitSuspects").addEventListener("click",async function(){try{await api("/api/me/suspects",{method:"POST",body:JSON.stringify({suspect_a:($("suspectA")||{}).value||"",suspect_b:($("suspectB")||{}).value||""})});toast("Suspects recorded");}catch(e){toast(e.message);}});
+var q = new URLSearchParams(location.search);
+var invite = q.get("i");
+var t = q.get("token") || q.get("t");
+var code = q.get("code") || q.get("case_code");
+
+if (code && $("caseCode")) $("caseCode").value = code;
+if (q.get("name") && $("joinName")) $("joinName").value = q.get("name");
+if (q.get("pin") && $("joinPin")) $("joinPin").value = q.get("pin");
+
+function cleanInviteUrl() {
+  try {
+    var u = new URL(location.href);
+    ["i","token","t","code","case_code","name","pin"].forEach(function(k) {
+      u.searchParams.delete(k);
+    });
+    history.replaceState({}, document.title, u.pathname + u.search + u.hash);
+  } catch(e) {}
+}
+
+async function enterWithToken(token) {
+  if (!token) throw new Error("No login token was returned.");
+  TOKEN = token;
+  try { localStorage.setItem("lockin_token", TOKEN); } catch(e) {}
+  await loadMe();
+  cleanInviteUrl();
+  showApp();
+  tab("home");
+}
+
+if (invite) {
+  showJoin();
+  if ($("joinStatus")) {
+    $("joinStatus").hidden = false;
+    $("joinStatus").textContent = "Opening your personal invite…";
+  }
+
+  api("/api/auth/invite?i=" + encodeURIComponent(invite), {
+    method: "POST",
+    body: JSON.stringify({})
+  }).then(function(r) {
+    return enterWithToken(r.token);
+  }).catch(function(err) {
+    if ($("joinStatus")) $("joinStatus").hidden = true;
+    if ($("joinErr")) {
+      $("joinErr").hidden = false;
+      $("joinErr").textContent = err.message || "Invite invalid or expired. Ask the GM for a fresh link.";
+    }
+  });
+
+} else if (t) {
+  enterWithToken(t).catch(function(err) {
+    showJoin();
+    if ($("joinErr")) {
+      $("joinErr").hidden = false;
+      $("joinErr").textContent = err.message || "Login link invalid. Please enter your details.";
+    }
+  });
+
+} else {
+  try { TOKEN = localStorage.getItem("lockin_token"); } catch(e) { TOKEN = null; }
+
+  if (TOKEN) {
+    loadMe().then(function() {
+      showApp();
+      tab("home");
+    }).catch(function() {
+      TOKEN = null;
+      try { localStorage.removeItem("lockin_token"); } catch(e) {}
+      showJoin();
+    });
+  } else {
+    showJoin();
+  }
+}
+
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
 })();
