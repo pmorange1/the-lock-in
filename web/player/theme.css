@@ -4895,3 +4895,78 @@ button.ev-card:active,
   font-size: .78rem;
   line-height: 1.5;
 }
+
+/* =========================================
+   CASE INBOX — PARCHMENT CONTRAST FIX
+   ========================================= */
+
+.inbox-panel .inbox-item {
+  color: #29201b;
+  background: #fffaf1;
+  border: 1px solid #d5bea2;
+  border-radius: 10px;
+  box-shadow: 0 3px 9px rgba(65, 42, 25, .07);
+  padding: 15px 13px;
+  gap: 12px;
+  text-align: left;
+}
+
+.inbox-panel .inbox-item.is-unread {
+  background: #fff5e7;
+  border: 1.5px solid #b85b43;
+  box-shadow: 0 3px 12px rgba(120, 54, 38, .10);
+}
+
+.inbox-panel .inbox-item:not(.is-unread) {
+  background: rgba(255, 255, 255, .55);
+  border-color: #e2d5c4;
+  box-shadow: none;
+}
+
+.inbox-panel .inbox-item-icon {
+  color: #784532;
+  background: #f0dfc9;
+  border: 1px solid #dfc6a7;
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+}
+
+.inbox-panel .inbox-item-type {
+  color: #8b6244;
+  font-size: .62rem;
+  font-weight: 600;
+  letter-spacing: .09em;
+}
+
+.inbox-panel .inbox-item-copy strong {
+  color: #29201b;
+  font-size: 1.25rem;
+  line-height: 1.2;
+  font-weight: 600;
+}
+
+.inbox-panel .inbox-item-copy small {
+  color: #665448;
+  font-size: .82rem;
+  line-height: 1.45;
+}
+
+.inbox-panel .inbox-unread-dot {
+  background: #bd4938;
+  box-shadow: 0 0 0 3px rgba(189, 73, 56, .12);
+}
+
+.inbox-panel .inbox-item-arrow {
+  color: #875b3e;
+  font-size: 1.5rem;
+}
+
+.inbox-panel .inbox-item:active {
+  transform: scale(.985);
+}
+
+.inbox-panel .inbox-item:focus-visible {
+  outline: 3px solid #a94d37;
+  outline-offset: 3px;
+}
