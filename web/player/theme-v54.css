@@ -278,3 +278,23 @@ details.dossier-section .dossier-section-body {
   color: #e07a6e;
   margin: 0;
 }
+
+/* v55 — classes used by the consolidated app.js */
+.day-brief .today-task { margin: 0 0 .75rem; line-height: 1.45; }
+.day-brief .board-list { list-style: none; margin: .25rem 0 .75rem; padding: 0; }
+.day-brief .board-list li { border-top: 1px solid rgba(0,0,0,.08); }
+.link-btn { appearance: none; background: none; border: 0; padding: .55rem 0; width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; text-decoration: underline; text-decoration-color: rgba(139,46,42,.35); text-underline-offset: 3px; }
+.link-btn:focus-visible { outline: 2px solid #8b2e2a; outline-offset: 2px; }
+.ability-card.active { outline: 2px solid #8b2e2a; outline-offset: -2px; }
+.ability-card.is-used { opacity: .6; }
+#abilityRunner { margin-top: -.25rem; }
+.moment-card .row-between { gap: .5rem; align-items: center; }
+.moment-card .row-between .card-title { margin: 0; }
+.notebook-entry .notebook-body { white-space: normal; overflow-wrap: anywhere; }
+.exhibit-detail-image img { display: block; width: 100%; height: auto; max-height: 50vh; object-fit: cover; border-radius: 6px; }
+.ev-card .exhibit-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.moment-card .card-title { color: #f3e6d3 !important; }
+.moment-card.is-waiting .card-title { color: #cdbba5 !important; }
+.notebook-entry, .notebook-entry .card-title { color: #2a1f1b; }
+.notebook-entry .notebook-body { color: #3b2e28; }
+.notebook-entry .muted { color: #7a6a5e; }
