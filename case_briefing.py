@@ -1,7 +1,4 @@
-
 """Free, deterministic public case briefing for The Lock-In."""
-
-import re
 
 DAY_PROMPTS = {
     1: [
@@ -27,77 +24,76 @@ DAY_PROMPTS = {
 }
 
 
-def clean_text(value, limit=240):
+def clean_text(value, limit=600):
+    import re
     value = re.sub(r"[*_#>]", "", str(value or ""))
     value = re.sub(r"\s+", " ", value).strip()
     return value[:limit]
 
 
-def build_public_briefing(scenario, day, public_items):
-    """Build a briefing exclusively from public information."""
-
+def build_public_briefing(scenario, day, public_items=None):
+    """Build a short public case overview, never a feed of individual releases."""
     scenario = scenario or {}
     case = scenario.get("case") or {}
+    tokens = case.get("tokens") or {}
 
     venue = clean_text(
-        (case.get("tokens") or {}).get("venue")
-        or case.get("name")
-        or "the house",
-        100,
+        tokens.get("venue") or case.get("name") or "the house", 100
     )
 
-    blurb = clean_text(
-        case.get("blurb")
+    # Only explicitly public case-pack fields are considered here. Do not
+    # derive the overview from private scenario facts, roles, motives or clues.
+    overview = clean_text(
+        case.get("public_overview")
+        or case.get("overview")
+        or scenario.get("public_case_overview")
         or scenario.get("public_blurb")
         or "",
-        500,
+        900,
     )
+    blurb = clean_text(case.get("blurb") or "", 500)
+    cold_open = clean_text(tokens.get("cold_open") or "", 500)
 
-    items = [
-        item for item in (public_items or [])
-        if isinstance(item, dict)
-        and item.get("released") is True
-    ][-8:]
-
-    parts = [f"The investigation is centred on {venue}."]
-
-    if blurb:
-        parts.append(blurb)
-
-    if items:
-        parts.append("Public developments:")
-
-        for item in items:
-            title = clean_text(
-                item.get("title") or "House announcement", 90
-            )
-            preview = clean_text(
-                item.get("preview") or item.get("text") or "", 180
-            )
-
-            parts.append(
-                f"• {title}" + (f" — {preview}" if preview else "")
-            )
-    else:
-        parts.append(
-            "No public group announcements have been released yet. "
-            "The briefing will develop as the house publishes information."
-        )
+    public_facts = case.get("public_facts") or []
+    facts = [
+        clean_text(fact, 220)
+        for fact in public_facts
+        if str(fact or "").strip()
+    ][:4]
 
     day = max(1, min(5, int(day or 1)))
+    day_context = {
+        1: "The investigation is just beginning. Establish what happened and listen carefully to the accounts around the house.",
+        2: "The investigation is developing. Compare accounts and exhibits, and look for details that do not quite fit.",
+        3: "The group is beginning to narrow its suspicions. Separate what is established from what is still only an explanation.",
+        4: "The investigation is entering its final stage. Test the reliability of the evidence and consider alternative explanations.",
+        5: "The final decision is approaching. Weigh the public evidence carefully before deciding who you believe is the Killer.",
+    }[day]
+
+    parts = [f"The case is centred on {venue}."]
+    if overview:
+        parts.append(overview)
+    if blurb and blurb.lower() not in (overview or "").lower():
+        parts.append(blurb)
+    if cold_open and cold_open.lower() not in (overview or "").lower():
+        parts.append(cold_open)
+    if facts:
+        parts.append("The public case establishes: " + " ".join(facts))
+    parts.append(day_context)
+
     prompts = list(DAY_PROMPTS.get(day, DAY_PROMPTS[1]))
 
-    if items:
-        latest = clean_text(items[-1].get("title"), 90)
-        prompts.insert(
-            0,
-            f"What questions does “{latest}” raise, and what would help answer them?"
-        )
+    # Keep this count for existing GM tooling, but never insert individual
+    # message titles or previews into the case overview.
+    public_count = sum(
+        1 for item in (public_items or [])
+        if isinstance(item, dict) and item.get("released") is True
+    )
 
     return {
         "summary": "\n\n".join(parts),
         "talking_points": prompts[:3],
-        "public_update_count": len(items),
+        "public_update_count": public_count,
         "day": day,
         "generated": True,
     }
@@ -105,9 +101,7 @@ def build_public_briefing(scenario, day, public_items):
 
 def apply_public_override(scenario, generated):
     """Apply an explicit GM override without changing the automatic version."""
-
     override = (scenario or {}).get("public_briefing_override") or {}
-
     result = dict(generated)
 
     if str(override.get("summary") or "").strip():
@@ -117,7 +111,6 @@ def apply_public_override(scenario, generated):
         result["summary_overridden"] = False
 
     points = override.get("talking_points") or []
-
     if points:
         result["talking_points"] = [
             str(point).strip()
