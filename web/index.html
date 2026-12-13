@@ -9,7 +9,31 @@
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/styles.css?v=16">
 </head>
-<body>
+<body class="gm-locked">
+  <section id="gmLogin" class="gm-login">
+  <div class="gm-login-card">
+    <div class="gm-login-mark">🔒</div>
+    <p class="eyebrow">THE LOCK-IN · PRIVATE ACCESS</p>
+    <h1 class="serif">Archivist's desk</h1>
+    <p>Enter your GM password to access the case management dashboard.</p>
+
+    <form id="gmLoginForm">
+      <label for="gmPassword">GM password</label>
+      <input
+        id="gmPassword"
+        type="password"
+        autocomplete="current-password"
+        placeholder="Enter your password"
+        required
+      >
+      <button class="btn" id="gmLoginButton" type="submit">
+        Unlock dashboard
+      </button>
+    </form>
+
+    <p id="gmLoginError" role="alert"></p>
+  </div>
+</section>
 <aside id="drawer" class="drawer">
   <div class="brand"><span>🔒</span><div><b>THE LOCK-IN</b><small>Archivist Companion</small></div></div>
   <p class="nav-label">Run the weekend</p>
@@ -26,7 +50,12 @@
 <main class="main-wrap">
 <header class="topbar">
   <div class="topbrand"><b>THE LOCK-IN</b><small>Archivist Companion</small></div>
+  <div class="gm-header-actions">
   <span class="gm-badge">GM ONLY</span>
+  <button type="button" id="gmLogout" class="btn secondary">
+    Lock dashboard
+  </button>
+</div>
 </header>
 
 <div class="content">
