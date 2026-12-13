@@ -20,6 +20,7 @@ function view(name){
     b.classList.toggle("active", b.dataset.view===name);
   });
   if(name==="journey") renderJourney();
+  if (name === "players") loadPlayerAccounts();
   if(name==="setup"){ try{loadInvites();}catch(e){} try{loadRoster();}catch(e){} }
 }
 function players(){return (DATA&&DATA.players)||[];}
@@ -326,6 +327,74 @@ async function loadInvites(){
   }catch(e){if($("blastInviteList"))$("blastInviteList").innerHTML='<p class="error">'+esc(e.message)+'</p>';}
 }
 async function loadRoster(){try{var r=await api("/api/roster");if($("rosterArchivist")&&r.archivist_name!=null)$("rosterArchivist").value=r.archivist_name||"";if($("rosterList"))$("rosterList").innerHTML=(r.players||[]).map(function(p){return '<div class="panel" style="margin:.35rem 0;padding:.55rem;display:flex;justify-content:space-between;gap:.5rem;align-items:center"><span><b>'+esc(p.name)+'</b></span><button class="btn secondary" data-roster-remove="'+esc(p.name)+'">Remove</button></div>';}).join("")||'<p class="muted small">No players.</p>';}catch(e){}}
+  
+async function loadPlayerAccounts() {
+  var list = $("playerAccountsList");
+  if (!list) return;
+
+  list.innerHTML = '<p class="muted">Loading registered players…</p>';
+
+  try {
+    var result = await api("/api/gm/player-accounts");
+
+    if ($("accountTotal")) {
+      $("accountTotal").textContent = result.total || 0;
+    }
+
+    if ($("accountActive")) {
+      $("accountActive").textContent = result.active || 0;
+    }
+
+    var accounts = result.accounts || [];
+
+    if (!accounts.length) {
+      list.innerHTML =
+        '<p class="muted">No player accounts registered yet.</p>';
+      return;
+    }
+
+    list.innerHTML = accounts.map(function(account) {
+      var memberships = account.memberships || [];
+
+      var games = memberships.length
+        ? memberships.map(function(game) {
+            return '<div class="player-account-game">' +
+              '<strong>' + esc(game.player_name) + '</strong>' +
+              '<span>' + esc(game.room_code) + '</span>' +
+              '<small>' + esc(game.status) + '</small>' +
+              '</div>';
+          }).join("")
+        : '<p class="muted small">Not linked to a game yet.</p>';
+
+      var date = account.created_at
+        ? new Date(account.created_at).toLocaleDateString()
+        : "Unknown";
+
+      return '<article class="player-account-card">' +
+        '<div class="player-account-top">' +
+          '<div>' +
+            '<strong>' + esc(account.email) + '</strong>' +
+            '<small>Registered ' + esc(date) + '</small>' +
+          '</div>' +
+          '<span class="player-account-status">' +
+            (account.is_active ? 'Active' : 'Inactive') +
+          '</span>' +
+        '</div>' +
+        '<div class="player-account-games">' +
+          '<p class="eyebrow">GAME HISTORY</p>' +
+          games +
+        '</div>' +
+      '</article>';
+    }).join("");
+
+  } catch (error) {
+    list.innerHTML =
+      '<p class="error">' +
+      esc(error.message || "Could not load player accounts.") +
+      '</p>';
+  }
+}
+
 function init(){
   document.querySelectorAll(".nav-item").forEach(function(b){b.addEventListener("click",function(){view(b.dataset.view);});});
   document.querySelectorAll(".bottom-nav button").forEach(function(b){b.addEventListener("click",function(){view(b.dataset.view);});});
@@ -357,6 +426,13 @@ function init(){
 
 if ($("briefingPreviewDay")) {
   $("briefingPreviewDay").addEventListener("change", previewCaseBriefing);
+}
+
+  if ($("refreshPlayerAccounts")) {
+  $("refreshPlayerAccounts").addEventListener(
+    "click",
+    loadPlayerAccounts
+  );
 }
 
 
