@@ -119,7 +119,81 @@ async function postAllDue(){
   if(btn) btn.disabled=false;
   toast(ok+" posted"+(fail?(" · "+fail+" failed"):"")+".");
 }
-async function startGame(){var btn=$("btnNewGame");if(btn)btn.disabled=true;if($("ncStatus"))$("ncStatus").textContent="Building…";try{var payload={case_id:$("caseSelect").value};var ag=$("agendaSelect").value;if(ag)payload.archivist_variant=ag;if($("startDate").value)payload.start_date=$("startDate").value;var started=await api("/api/games",{method:"POST",body:JSON.stringify(payload)});sent={};released={};try{localStorage.removeItem("lockin_sent");}catch(e){}if(started&&started.player_invites){if($("ncStatus"))$("ncStatus").textContent="Case code "+started.player_invites.case_code;}else{if($("ncStatus"))$("ncStatus").textContent="Case created.";}await loadData();try{loadInvites();}catch(x){}view("today");try{loadInvites();}catch(x){}toast("Case live — open Players for magic links.");}catch(e){if($("ncStatus"))$("ncStatus").textContent="Could not start: "+e.message;}finally{if(btn)btn.disabled=false;}}
+
+async function startGame() {
+  var btn = $("btnNewGame");
+
+  if (btn) btn.disabled = true;
+  if ($("ncStatus")) $("ncStatus").textContent = "Building…";
+
+  try {
+    var payload = {
+      case_id: $("caseSelect").value
+    };
+
+    var ag = $("agendaSelect").value;
+    if (ag) payload.archivist_variant = ag;
+
+    if ($("startDate").value) {
+      payload.start_date = $("startDate").value;
+    }
+
+    var started = await api("/api/games", {
+      method: "POST",
+      body: JSON.stringify(payload)
+    });
+
+    sent = {};
+    released = {};
+
+    try {
+      localStorage.removeItem("lockin_sent");
+    } catch (e) {}
+
+    if (started && started.player_invites) {
+      if ($("ncStatus")) {
+        $("ncStatus").textContent =
+          "Case code " + started.player_invites.case_code;
+      }
+    } else {
+      if ($("ncStatus")) {
+        $("ncStatus").textContent = "Case created.";
+      }
+    }
+
+    await loadData();
+    await loadCaseBriefing();
+
+    if ($("briefingPreviewDay")) {
+      $("briefingPreviewDay").value = String(currentDay || 1);
+    }
+
+    if ($("gmBriefingPreview")) {
+      $("gmBriefingPreview").value = "";
+    }
+
+    if ($("briefingPreviewStatus")) {
+      $("briefingPreviewStatus").textContent =
+        "Choose a day to generate your preview.";
+    }
+
+    try {
+      await loadInvites();
+    } catch (e) {}
+
+    view("today");
+    toast("Case live — briefing refreshed.");
+
+  } catch (e) {
+    if ($("ncStatus")) {
+      $("ncStatus").textContent =
+        "Could not start: " + e.message;
+    }
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
 
 async function loadCaseBriefing() {
   try {
@@ -278,8 +352,12 @@ function init(){
   }
   
   if ($("previewBriefing")) {
-    $("previewBriefing").addEventListener("click", previewCaseBriefing);
-  }
+  $("previewBriefing").addEventListener("click", previewCaseBriefing);
+}
+
+if ($("briefingPreviewDay")) {
+  $("briefingPreviewDay").addEventListener("change", previewCaseBriefing);
+}
 
 
   loadCaseBriefing();
