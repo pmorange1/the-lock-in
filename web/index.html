@@ -206,11 +206,47 @@
     <div id="journeyList"></div>
   </section>
 
-  <section id="view-players" class="view" hidden>
-    <p class="eyebrow red">People in the house</p>
-    <h1 class="serif">Players</h1>
-    <div id="playersBody" class="panel"><p class="muted">Open Setup for roster and magic links.</p></div>
+  
+<section id="view-players" class="view" hidden>
+  <p class="eyebrow red">People in the house</p>
+  <h1 class="serif">Players</h1>
+
+  <div id="playersBody" class="panel">
+    <p class="muted">Open Setup for roster and magic links.</p>
+  </div>
+
+  <section class="panel player-accounts-panel">
+    <div class="player-accounts-heading">
+      <div>
+        <p class="eyebrow red">PERMANENT ACCOUNTS</p>
+        <h2 class="serif">Player accounts</h2>
+        <p class="muted small">
+          Everyone who has registered for The Lock-In.
+        </p>
+      </div>
+      <button type="button" class="btn secondary"
+              id="refreshPlayerAccounts">
+        Refresh
+      </button>
+    </div>
+
+    <div class="player-account-stats">
+      <div>
+        <strong id="accountTotal">—</strong>
+        <small>Registered</small>
+      </div>
+      <div>
+        <strong id="accountActive">—</strong>
+        <small>Active</small>
+      </div>
+    </div>
+
+    <div id="playerAccountsList">
+      <p class="muted">Loading accounts…</p>
+    </div>
   </section>
+</section>
+
 
   <section id="view-setup" class="view" hidden>
     <p class="eyebrow red">Before and during the weekend</p>
