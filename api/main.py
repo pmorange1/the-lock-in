@@ -104,7 +104,9 @@ class AbilityUseRequest(BaseModel):
 class OfficeAnswerRequest(BaseModel):
     answer: str
 
-
+class CaseBriefingOverride(BaseModel):
+    summary: str = ""
+    talking_points: list[str] = []
 @app.get("/health")
 def health():
     return {
@@ -213,6 +215,87 @@ def gm_released_messages():
     from message_releases import list_released
     return {"ids": list_released()}
 
+
+@app.get("/api/gm/case-briefing")
+def gm_case_briefing():
+    from case_briefing import build_public_briefing, apply_public_override
+    from player_routes import message_catalog
+    from message_releases import list_released
+    from game_day import day_info
+
+    s = require_scenario()
+    schedule = message_catalog(load_json)
+    raw_schedule = load_json("master_schedule.json") or []
+    info = day_info(raw_schedule)
+    released = set(list_released())
+
+    public = []
+
+    for item in schedule:
+        if item.get("target_type") != "group":
+            continue
+        if item.get("id") not in released:
+            continue
+
+        message = item.get("message") or item.get("body") or ""
+        title = (item.get("title") or "").strip()
+
+        if not title:
+            title = message.strip().split("\n")[0][:70]
+
+        public.append({
+            "title": title,
+            "preview": message[:180],
+            "released": True,
+        })
+
+    generated = build_public_briefing(
+        s, info["current_day"], public
+    )
+
+    return {
+        "generated": generated,
+        "briefing": apply_public_override(s, generated),
+        "override": s.get("public_briefing_override") or {},
+    }
+
+
+@app.put("/api/gm/case-briefing")
+def save_gm_case_briefing(body: CaseBriefingOverride):
+    from paths import data_file
+
+    s = require_scenario()
+
+    s["public_briefing_override"] = {
+        "summary": body.summary.strip()[:3000],
+        "talking_points": [
+            str(point).strip()[:300]
+            for point in body.talking_points[:4]
+            if str(point).strip()
+        ],
+    }
+
+    data_file("scenario.json").write_text(
+        json.dumps(s, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+
+    return {"ok": True}
+
+
+@app.delete("/api/gm/case-briefing")
+def reset_gm_case_briefing():
+    from paths import data_file
+
+    s = require_scenario()
+    s.pop("public_briefing_override", None)
+
+    data_file("scenario.json").write_text(
+        json.dumps(s, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+
+    return {"ok": True}
 
 
 @app.post("/api/gm/messages/{message_id}/release")
