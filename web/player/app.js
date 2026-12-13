@@ -162,51 +162,130 @@ var DAY_TASKS = {
   4: "Group moment: challenge one piece of evidence you think is false.",
   5: "Final day: cast your vote for the Killer before voting closes."
 };
+
+
 async function loadHome() {
   try {
     var d = await api("/api/public/today");
+
     DAY = d.current_day || DAY || 1;
     var total = d.total_days || 5;
+    var briefing = d.case_briefing || {};
+
     setText("homeDayNum", DAY);
     setText("homeDayTitle", "Day " + DAY);
+    setText("actionDay", DAY);
+
     var hero = $("caseHero");
     if (hero) {
       var key = String(d.venue || d.location_key || d.case_id || "cotswolds")
         .toLowerCase()
         .replace(/[^a-z0-9]/g, "");
+
       hero.setAttribute("data-loc", key);
+
       var art = hero.querySelector(".case-hero-art");
       if (art) {
         art.style.backgroundImage = 'url("/player/locations/' + key + '.jpg")';
         art.style.backgroundSize = "cover";
         art.style.backgroundPosition = "center 40%";
       }
+
       setText("caseHeroVenue", d.venue || d.case_name || "");
       hero.hidden = false;
     }
+
+    // Public case briefing only. Never display private feed material here.
+    setHtml(
+      "homeSummary",
+      briefing.summary
+        ? "<p>" + fmt(briefing.summary) + "</p>"
+        : '<p class="muted">The public case briefing is being prepared.</p>'
+    );
+
+    // Day-specific activity.
+    var titles = {
+      1: "Get to know the house",
+      2: "Compare the evidence",
+      3: "Name your suspects",
+      4: "Challenge the evidence",
+      5: "Make your final decision"
+    };
+
+    var actions = {
+      1: "Start forming your own picture of the people involved. Listen carefully and compare what people tell you.",
+      2: "Look for differences between accounts. Consider what is established and what still needs explaining.",
+      3: "Choose your two leading suspects and consider the public information supporting your choices.",
+      4: "Identify one piece of evidence you believe may be unreliable and consider why.",
+      5: "Decide who you believe is the Killer and submit your final vote."
+    };
+
+    setText("dailyActionTitle", titles[DAY] || titles[1]);
+    setText("dailyActionText", actions[DAY] || actions[1]);
+
+    var points = briefing.talking_points || [];
+    var pointsHost = $("dailyTalkingPoints");
+
+    if (pointsHost) {
+      pointsHost.innerHTML = points.length
+        ? '<p class="talking-points-heading">CONSIDER THESE QUESTIONS</p><ul>' +
+          points.map(function (point) {
+            return "<li>" + esc(point) + "</li>";
+          }).join("") +
+          "</ul>"
+        : "";
+    }
+
+    var actionButton = $("dailyActionButton");
+    if (actionButton) {
+      actionButton.hidden = DAY < 3;
+      actionButton.textContent =
+        DAY === 5 ? "Open final vote →" :
+        DAY === 4 ? "Open evidence challenge →" :
+        "Open suspect selection →";
+    }
+
+    // Public announcements are separate from the briefing.
     PUBLIC_ITEMS = d.public_items || [];
-    var html = '<p class="today-task"><b>Today:</b> ' + esc(DAY_TASKS[Math.min(DAY, 5)] || DAY_TASKS[1]) + "</p>";
-    if (DAY >= 3) html += '<p><button type="button" class="btn" data-go="moments">Open Votes</button></p>';
-    if (PUBLIC_ITEMS.length) {
-      html += '<p><b>From the house</b></p><ul class="board-list">' + PUBLIC_ITEMS.slice(0, 8).map(function (it, i) {
-        return '<li><button type="button" class="link-btn" data-open-public="' + i + '">' + esc(it.title || "Update") +
-          (it.time ? ' <small class="muted">' + esc(it.time) + "</small>" : "") + "</button></li>";
-      }).join("") + "</ul>";
-    } else {
-      html += '<p class="muted">The house has not posted anything yet today.</p>';
+
+    var updatesHost = $("homeUpdates");
+    var countHost = $("homeUpdatesCount");
+
+    if (countHost) {
+      countHost.textContent = PUBLIC_ITEMS.length
+        ? PUBLIC_ITEMS.length + " public announcement" +
+          (PUBLIC_ITEMS.length === 1 ? "" : "s")
+        : "No announcements yet";
     }
-    if (d.private_count) {
-      html += '<p><button type="button" class="link-btn" data-go-evidence="private">You have ' + d.private_count +
-        " sealed file" + (d.private_count === 1 ? "" : "s") + " on the Evidence tab \u2192</button></p>";
+
+    if (updatesHost) {
+      updatesHost.innerHTML = PUBLIC_ITEMS.length
+        ? '<ul class="board-list">' +
+          PUBLIC_ITEMS.slice(0, 12).map(function (item, i) {
+            return '<li><button type="button" class="link-btn" data-open-public="' +
+              i + '">' + esc(item.title || "House update") +
+              (item.time
+                ? ' <small class="muted">' + esc(item.time) + "</small>"
+                : "") +
+              "</button></li>";
+          }).join("") +
+          "</ul>"
+        : '<p class="muted">The house has not posted any public updates yet.</p>';
     }
-    setHtml("homeSummary", html);
+
     if (d.case_name || d.venue) {
-      setText("scenarioBlurb", "You are locked into " + (d.venue || d.case_name) +
-        ". Someone died overnight, and one of the people in the house is the Killer. Over " + total +
-        " days the house releases evidence and each of you gets private files. Compare notes, decide who to trust, and vote on the final day.");
+      setText(
+        "scenarioBlurb",
+        "You are locked into " + (d.venue || d.case_name) +
+        ". Over " + total +
+        " days the house releases evidence. Compare notes, decide who to trust, and vote on the final day."
+      );
     }
-  } catch (e) { setHtml("homeSummary", errHtml(e)); }
+  } catch (e) {
+    setHtml("homeSummary", errHtml(e));
+  }
 }
+
 function openPublic(i) {
   var it = PUBLIC_ITEMS[i]; if (!it) return;
   setText("intelKind", "HOUSE" + (it.time ? " \u00b7 " + it.time : ""));
