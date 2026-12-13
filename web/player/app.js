@@ -258,7 +258,7 @@ function renderEvidence() {
     var note = EV_NOTES[evKey(e)];
     var meta = [e.no != null ? "#" + e.no : (priv ? "SEALED" : "FIND"), e.day ? "DAY " + e.day : "", REL_LABEL[e.reliability] || ""].filter(Boolean).join(" \u00b7 ");
     return '<button type="button" class="ev-card' + (priv ? " is-private" : "") + '" data-source="' + esc(src) + '" data-ev-idx="' + idx + '">' +
-      (priv ? '<span class="top-secret-stamp">Top Secret</span>' : "") +
+      ((priv || src === "find") ? '<span class="top-secret-stamp">TOP SECRET</span>' : "") +
       '<div class="exhibit-thumb">' + (e.image ? '<img src="' + esc(e.image) + '" alt="" loading="lazy" decoding="async">' : "") + "</div>" +
       '<h3 class="ev-title">' + esc(e.title || "Exhibit") + "</h3>" +
       '<p class="muted small">' + esc(meta) + (note && STATUS_LABEL[note.status] ? " \u00b7 <b>" + esc(STATUS_LABEL[note.status]) + "</b>" : "") + "</p></button>";
