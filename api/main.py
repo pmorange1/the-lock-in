@@ -118,10 +118,7 @@ def health():
     root_scenario = ROOT / "scenario.json"
     data_access = DATA / "player_access.json"
     root_access = ROOT / "player_access.json"
-    "has_player_accounts_db": account_db.is_file(),
-    "player_accounts_db_size": (
-    account_db.stat().st_size if account_db.is_file() else 0
-),
+    
 
     return {
         "ok": True,
