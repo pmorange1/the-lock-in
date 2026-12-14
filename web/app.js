@@ -543,6 +543,95 @@ async function loadHouseChat() {
 }
 
 
+var houseAnnouncementsLoading = false;
+
+async function loadHouseAnnouncements() {
+  var host = $("gmHouseAnnouncements");
+
+  if (!host || houseAnnouncementsLoading) return;
+
+  houseAnnouncementsLoading = true;
+
+  try {
+    var result = await api("/api/gm/announcements");
+    var announcements = result.announcements || [];
+
+    if (!announcements.length) {
+      host.innerHTML =
+        '<p class="muted">No official announcements have been issued.</p>';
+      return;
+    }
+
+    host.innerHTML = announcements.slice().reverse().map(function(item) {
+      var date = item.created_at
+        ? new Date(Number(item.created_at) * 1000).toLocaleString()
+        : "Time unavailable";
+
+      return (
+        '<article class="gm-house-announcement">' +
+          '<div class="gm-house-announcement-top">' +
+            '<strong>' + esc(item.author || "THE HOUSE") + '</strong>' +
+            '<time>' + esc(date) + '</time>' +
+          '</div>' +
+          '<p>' + esc(item.message || "") + '</p>' +
+        '</article>'
+      );
+    }).join("");
+
+  } catch (error) {
+    host.innerHTML =
+      '<p class="muted">Could not load official announcements.</p>';
+  } finally {
+    houseAnnouncementsLoading = false;
+  }
+}
+
+async function publishHouseAnnouncement(form) {
+  var messageField = $("houseAnnouncementMessage");
+  var status = $("houseAnnouncementStatus");
+  var button = form.querySelector('button[type="submit"]');
+
+  var message = messageField ? messageField.value.trim() : "";
+
+  if (!message) {
+    if (status) status.textContent = "Write an announcement first.";
+    return;
+  }
+
+  if (button) {
+    button.disabled = true;
+    button.textContent = "Publishing…";
+  }
+
+  if (status) status.textContent = "Sending official notice…";
+
+  try {
+    await api("/api/gm/announcements", {
+      method: "POST",
+      body: JSON.stringify({ message: message })
+    });
+
+    messageField.value = "";
+
+    if (status) {
+      status.textContent = "Official announcement published.";
+    }
+
+    await loadHouseAnnouncements();
+
+  } catch (error) {
+    if (status) {
+      status.textContent =
+        error.message || "Could not publish announcement.";
+    }
+  } finally {
+    if (button) {
+      button.disabled = false;
+      button.textContent = "Publish announcement";
+    }
+  }
+}
+
 /* =====================================================
    GM COMMUNICATIONS — ARCHIVIST QUESTION INBOX
 ===================================================== */
