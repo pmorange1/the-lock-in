@@ -324,6 +324,7 @@ def _use_ability(s, player_name, key, arg=None, day=None, preview=False, rng=Non
         res["planted"]["text"] = sk(res["planted"]["text"], s)
     res["tips"] = [(n, p, sk(m, s)) for n, p, m in res.get("tips", [])]
     res["player"], res["phone"] = s["players"][role]["name"], s["players"][role]["phone"]
+    
     if not preview and res.get("spent", True):
         st["uses"].append({
             "date": day,
@@ -340,9 +341,11 @@ def _use_ability(s, player_name, key, arg=None, day=None, preview=False, rng=Non
                 for n, _p, m in res.get("tips", [])
             ],
         })
+
         if res.get("planted"):
             st.setdefault("planted", []).append(res["planted"])
-        if not preview:
+
         _save(st)
 
     return res
+
