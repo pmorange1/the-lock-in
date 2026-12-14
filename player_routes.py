@@ -436,36 +436,109 @@ def register_player_routes(app, load_json, require_scenario):
             raise HTTPException(400, str(e))
 
     @app.post("/api/account/link-current")
-    def account_link_current(
-        body: AccountLinkRequest,
-        authorization: Optional[str] = Header(default=None),
+def account_link_current(
+    body: AccountLinkRequest,
+    authorization: Optional[str] = Header(default=None),
+):
+    """Link the current game character to the signed-in account."""
+
+    account = require_account(authorization)
+
+    from player_access import parse_token, load_access
+    from account_store import create_membership, list_memberships
+
+    try:
+        player = parse_token(body.game_token)
+    except ValueError as e:
+        raise HTTPException(401, str(e))
+
+    code = (player.get("case_code") or "").strip().upper()
+
+    if not code:
+        raise HTTPException(400, "The game token has no room code.")
+
+    active = load_access()
+
+    if not active:
+        raise HTTPException(404, "There is no active game.")
+
+    active_code = (active.get("case_code") or "").strip().upper()
+
+    if code != active_code:
+        raise HTTPException(403, "This character does not belong to the active game.")
+
+    roster_player = next(
+        (
+            p for p in (active.get("players") or [])
+            if (p.get("name") or "").strip().casefold()
+            == (player.get("name") or "").strip().casefold()
+        ),
+        None
+    )
+
+    if not roster_player:
+        raise HTTPException(403, "This character is not on the active roster.")
+
+    if (
+        roster_player.get("role_key") != player.get("role_key")
+        or bool(roster_player.get("is_archivist"))
+        != bool(player.get("is_archivist"))
     ):
-        """Link the character a player opened by invite link to the
-        account signed in on the same device. No PIN needed: the game
-        token already proves which character they are."""
-        account = require_account(authorization)
-        from player_access import parse_token
-        from account_store import create_membership, list_memberships
-        try:
-            player = parse_token(body.game_token)
-        except ValueError as e:
-            raise HTTPException(401, str(e))
-        code = player["case_code"].upper()
-        existing = next((m for m in list_memberships(account["id"])
-                         if (m.get("room_code") or "").upper() == code), None)
-        if existing:
-            if (existing.get("player_name") or "").casefold() != player["name"].casefold():
-                raise HTTPException(409, "This account already has a different character in this game.")
-            return {"ok": True, "membership": existing, "already": True}
-        try:
-            membership = create_membership(
-                account_id=account["id"], room_code=code,
-                player_name=player["name"], role_key=player["role_key"],
-                is_archivist=player["is_archivist"],
+        raise HTTPException(403, "The character assignment does not match the active roster.")
+
+    existing = next(
+        (
+            m for m in list_memberships(account["id"])
+            if (m.get("room_code") or "").strip().upper() == code
+        ),
+        None
+    )
+
+    if existing:
+        same_character = (
+            (existing.get("player_name") or "").strip().casefold()
+            == (player.get("name") or "").strip().casefold()
+
+            and existing.get("role_key") == player.get("role_key")
+
+            and bool(existing.get("is_archivist"))
+            == bool(player.get("is_archivist"))
+        )
+
+        if not same_character:
+            raise HTTPException(
+                409,
+                "This account already has a different character in this game."
             )
-        except ValueError as e:
-            raise HTTPException(409, str(e))
-        return {"ok": True, "membership": membership}
+
+        if existing.get("status") != "active":
+            raise HTTPException(
+                403,
+                "This game membership is inactive. Ask the Archivist for help."
+            )
+
+        return {
+            "ok": True,
+            "membership": existing,
+            "already": True
+        }
+
+    try:
+        membership = create_membership(
+            account_id=account["id"],
+            room_code=code,
+            player_name=roster_player["name"],
+            role_key=roster_player["role_key"],
+            is_archivist=bool(roster_player.get("is_archivist")),
+        )
+
+    except ValueError as e:
+        raise HTTPException(409, str(e))
+
+    return {
+        "ok": True,
+        "membership": membership
+    }
 
     def require_player(authorization: Optional[str] = None) -> dict:
         if not authorization:
