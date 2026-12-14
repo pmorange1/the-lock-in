@@ -5103,3 +5103,144 @@ button.ev-card:active,
   line-height: 1.1 !important;
   white-space: nowrap !important;
 }
+
+/* ===== HOUSE CHAT ===== */
+
+.house-chat-card {
+  overflow: hidden;
+  background: #201d1b;
+  border: 1px solid rgba(190, 158, 112, .28);
+  border-radius: 14px;
+}
+
+.house-chat-heading {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 14px;
+  color: #d8b36f;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: .68rem;
+  letter-spacing: .09em;
+  border-bottom: 1px solid rgba(190, 158, 112, .2);
+}
+
+.house-chat-live {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #83a77c;
+  box-shadow: 0 0 9px rgba(131, 167, 124, .6);
+}
+
+.house-chat-refresh {
+  margin-left: auto;
+  color: #a69b8c;
+  font-size: .6rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.house-chat-messages {
+  height: min(52vh, 480px);
+  min-height: 260px;
+  overflow-y: auto;
+  padding: 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  overscroll-behavior: contain;
+}
+
+.house-chat-message {
+  max-width: 88%;
+  align-self: flex-start;
+  padding: 11px 13px;
+  background: #302b27;
+  border: 1px solid rgba(190, 158, 112, .16);
+  border-radius: 3px 13px 13px 13px;
+}
+
+.house-chat-message.mine {
+  align-self: flex-end;
+  background: #3a2927;
+  border-color: rgba(190, 100, 80, .28);
+  border-radius: 13px 3px 13px 13px;
+}
+
+.house-chat-message-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+
+.house-chat-message-meta strong {
+  color: #d8b36f;
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 1rem;
+}
+
+.house-chat-message-meta time {
+  color: #968b7e;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: .62rem;
+}
+
+.house-chat-message p {
+  margin: 0;
+  color: #eee6da;
+  font-size: .9rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.house-chat-compose {
+  padding: 13px;
+  background: #191716;
+  border-top: 1px solid rgba(190, 158, 112, .2);
+}
+
+.house-chat-compose textarea {
+  width: 100%;
+  min-height: 65px;
+  resize: vertical;
+  box-sizing: border-box;
+}
+
+.house-chat-compose-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 9px;
+}
+
+.house-chat-compose-footer span {
+  color: #a69b8c;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: .68rem;
+}
+
+.house-chat-compose .muted {
+  margin-bottom: 0;
+}
+
+.house-chat-empty {
+  margin: auto;
+  text-align: center;
+  padding: 25px 12px;
+  color: #b8aa98;
+}
+
+.house-chat-empty > span {
+  color: #d8b36f;
+  font-size: 1.7rem;
+}
+
+.house-chat-empty h3 {
+  color: #eee6da;
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 1.5rem;
+}
+
