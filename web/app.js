@@ -1,6 +1,9 @@
 (function(){
 "use strict";
 var DATA=null, cases=[], currentDay=1, selectedAbility=null, selectedPlayer="", sent={}, released={};
+var houseChatTimer = null;
+var houseChatLoading = false;
+var houseChatFirstLoad = true;
 try{JSON.parse(localStorage.getItem("lockin_sent")||"[]").forEach(function(x){sent[x]=1;});}catch(e){}
 var $=function(id){return document.getElementById(id);};
 function esc(v){return String(v==null?"":v).split("&").join("&"+"amp;").split("<").join("&"+"lt;").split(">").join("&"+"gt;").split('"').join("&"+"quot;").split("'").join("&#39;");}
@@ -13,17 +16,37 @@ async function api(path,opts){
   if(!r.ok) throw new Error(j.detail||j.message||("Error "+r.status));
   return j;
 }
+
 function view(name){
-  document.querySelectorAll(".view").forEach(function(v){v.hidden=true;});
-  var el=$("view-"+name); if(el) el.hidden=false;
-  document.querySelectorAll(".nav-item,.bottom-nav button").forEach(function(b){
-    b.classList.toggle("active", b.dataset.view===name);
+  document.querySelectorAll(".view").forEach(function(v){
+    v.hidden = true;
   });
-  if(name==="journey") renderJourney();
-  if(name==="communications") loadCommunications();
+
+  var el = $("view-" + name);
+  if (el) el.hidden = false;
+
+  document.querySelectorAll(".nav-item,.bottom-nav button").forEach(function(b){
+    b.classList.toggle("active", b.dataset.view === name);
+  });
+
+  if (name !== "communications") {
+    stopHouseChatPolling();
+  }
+
+  if (name === "journey") renderJourney();
+
+  if (name === "communications") {
+    showCommunicationsTab("house");
+  }
+
   if (name === "players") loadPlayerAccounts();
-  if(name==="setup"){ try{loadInvites();}catch(e){} try{loadRoster();}catch(e){} }
+
+  if (name === "setup") {
+    try { loadInvites(); } catch(e) {}
+    try { loadRoster(); } catch(e) {}
+  }
 }
+
 function players(){return (DATA&&DATA.players)||[];}
 function itemsForDay(d){var date=(DATA.dates||[])[d-1];return (DATA.items||[]).filter(function(x){return x.date===date;}).sort(function(a,b){return (a.time||"").localeCompare(b.time||"");});}
 function itemCard(i){
@@ -396,6 +419,128 @@ async function loadPlayerAccounts() {
   }
 }
 
+
+/* =====================================================
+   GM HOUSE CHAT — READ-ONLY LIVE MONITOR
+===================================================== */
+
+function stopHouseChatPolling() {
+  if (houseChatTimer) {
+    clearInterval(houseChatTimer);
+    houseChatTimer = null;
+  }
+}
+
+function startHouseChatPolling() {
+  stopHouseChatPolling();
+
+  loadHouseChat();
+
+  houseChatTimer = setInterval(function() {
+    var communications = $("view-communications");
+    var panel = $("houseChatPanel");
+
+    if (
+      !communications ||
+      communications.hidden ||
+      !panel ||
+      panel.hidden
+    ) {
+      stopHouseChatPolling();
+      return;
+    }
+
+    loadHouseChat();
+  }, 5000);
+}
+
+function showCommunicationsTab(tab) {
+  var showHouse = tab === "house";
+
+  var housePanel = $("houseChatPanel");
+  var inboxPanel = $("archivistInboxPanel");
+
+  if (housePanel) housePanel.hidden = !showHouse;
+  if (inboxPanel) inboxPanel.hidden = showHouse;
+
+  document.querySelectorAll("[data-comms-tab]").forEach(function(button) {
+    button.classList.toggle(
+      "active",
+      button.dataset.commsTab === tab
+    );
+  });
+
+  if (showHouse) {
+    startHouseChatPolling();
+  } else {
+    stopHouseChatPolling();
+    loadCommunications();
+  }
+}
+
+async function loadHouseChat() {
+  var host = $("gmHouseChatMessages");
+  if (!host || houseChatLoading) return;
+
+  houseChatLoading = true;
+
+  var wasNearBottom =
+    host.scrollHeight - host.scrollTop - host.clientHeight < 80;
+
+  try {
+    var result = await api("/api/gm/house-chat");
+    var messages = result.messages || [];
+
+    if ($("houseChatStatus")) {
+      $("houseChatStatus").textContent =
+        messages.length + " messages · Automatically updated";
+    }
+
+    if (!messages.length) {
+      host.innerHTML =
+        '<p class="muted">No House Chat messages yet.</p>';
+    } else {
+      host.innerHTML = messages.map(function(message) {
+        var date = message.created_at
+          ? new Date(Number(message.created_at) * 1000).toLocaleString()
+          : "Time unavailable";
+
+        return (
+          '<article class="gm-house-chat-message">' +
+            '<div class="gm-house-chat-message-top">' +
+              '<strong>' + esc(message.player_name || "Unknown player") + '</strong>' +
+              '<time>' + esc(date) + '</time>' +
+            '</div>' +
+            '<p>' + esc(message.message || "") + '</p>' +
+          '</article>'
+        );
+      }).join("");
+    }
+
+    if (houseChatFirstLoad || wasNearBottom) {
+      host.scrollTop = host.scrollHeight;
+    }
+
+    houseChatFirstLoad = false;
+    host.dataset.loaded = "true";
+
+  } catch (error) {
+    if ($("houseChatStatus")) {
+      $("houseChatStatus").textContent = "Unable to connect to House Chat.";
+    }
+
+    if (!host.dataset.loaded) {
+      host.innerHTML =
+        '<p class="error">' +
+          esc(error.message || "Could not load House Chat.") +
+        '</p>';
+    }
+  } finally {
+    houseChatLoading = false;
+  }
+}
+
+
 /* =====================================================
    GM COMMUNICATIONS — ARCHIVIST QUESTION INBOX
 ===================================================== */
@@ -536,6 +681,20 @@ function init(){
     loadCommunications
   );
 }
+
+  
+  document.querySelectorAll("[data-comms-tab]").forEach(function(button) {
+    button.addEventListener("click", function() {
+      showCommunicationsTab(button.dataset.commsTab);
+    });
+  });
+
+  if ($("refreshHouseChat")) {
+    $("refreshHouseChat").addEventListener("click", function() {
+      loadHouseChat();
+    });
+  }
+
 
   if ($("communicationsList")) {
   $("communicationsList").addEventListener("submit", function(e) {
