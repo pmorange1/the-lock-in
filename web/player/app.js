@@ -148,7 +148,72 @@ async function accountResume() {
     if (button) button.disabled = false;
   }
 }
+async function loadAccountRoster() {
+  var roomCode = (($("accountRoomCode") || {}).value || "")
+    .trim().toUpperCase();
 
+  var select = $("accountPlayerName");
+  var status = $("accountRosterStatus");
+
+  if (!select) return;
+
+  select.innerHTML = '<option value="">Loading characters…</option>';
+  select.disabled = true;
+
+  if (status) {
+    status.textContent = "";
+  }
+
+  if (!roomCode) {
+    select.innerHTML = '<option value="">Enter your room code first</option>';
+    if (status) {
+      status.textContent = "Enter your room code to load the available characters.";
+    }
+    return;
+  }
+
+  try {
+    var result = await accountRequest(
+      "/api/account/roster?room_code=" + encodeURIComponent(roomCode),
+      null
+    );
+
+    var players = result.players || [];
+
+    if (!players.length) {
+      select.innerHTML = '<option value="">No characters available</option>';
+      if (status) {
+        status.textContent =
+          "No unclaimed characters are available. If you have already joined, use Resume my game.";
+      }
+      return;
+    }
+
+    select.innerHTML =
+      '<option value="">Choose your character…</option>' +
+      players.map(function(name) {
+        return '<option value="' + esc(name) + '">' +
+          esc(name) +
+          '</option>';
+      }).join("");
+
+    select.disabled = false;
+
+    if (status) {
+      status.textContent =
+        players.length + " available character" +
+        (players.length === 1 ? "" : "s") + ".";
+    }
+
+  } catch (error) {
+    select.innerHTML = '<option value="">Roster unavailable</option>';
+
+    if (status) {
+      status.textContent =
+        error.message || "Could not load the game roster.";
+    }
+  }
+}
 async function accountJoinGame() {
   var roomCode = (($("accountRoomCode") || {}).value || "")
     .trim().toUpperCase();
@@ -1137,6 +1202,17 @@ if ((el = t.closest("[data-inbox-item]"))) {
   on("btnAccountRegister", function () { accountLogin(true); });
   on("btnAccountResume", accountResume);
   on("btnAccountJoin", accountJoinGame);
+    var accountRoomCode = $("accountRoomCode");
+
+  if (accountRoomCode) {
+    accountRoomCode.addEventListener("change", loadAccountRoster);
+
+    accountRoomCode.addEventListener("blur", function() {
+      if (accountRoomCode.value.trim()) {
+        loadAccountRoster();
+      }
+    });
+  }
   on("btnAccountSignOut", accountSignOut);
 
   ["caseCode", "joinName", "joinPin"].forEach(function (id) {
