@@ -4,6 +4,7 @@ import json
 import random
 import re
 import threading
+import os
 from datetime import date
 from pathlib import Path
 
@@ -200,10 +201,59 @@ def ability_lines(role):
 
 
 def _load():
+    if not LOG_PATH.exists():
+        return {
+            "uses": [],
+            "used_leads": {},
+            "planted": []
+        }
+
     try:
-        return json.loads(LOG_PATH.read_text(encoding="utf-8")) if LOG_PATH.exists() else {"uses": [], "used_leads": {}, "planted": []}
-    except Exception:
-        return {"uses": [], "used_leads": {}, "planted": []}
+        data = json.loads(LOG_PATH.read_text(encoding="utf-8"))
+
+        if not isinstance(data, dict):
+            raise ValueError("Ability history is not a valid object.")
+
+        data.setdefault("uses", [])
+        data.setdefault("used_leads", {})
+        data.setdefault("planted", [])
+
+        if not isinstance(data["uses"], list):
+            raise ValueError("Ability history has an invalid uses list.")
+
+        return data
+
+    except Exception as e:
+        raise RuntimeError(
+            "Ability history could not be read. "
+            "No new ability can safely be recorded until the game master checks the ability log."
+        ) from e
+
+
+def _save(st):
+    LOG_PATH.parent.mkdir(parents=True, exist_ok=True)
+
+    temp_path = LOG_PATH.with_name(LOG_PATH.name + ".tmp")
+
+    try:
+        temp_path.write_text(
+            json.dumps(st, indent=2),
+            encoding="utf-8"
+        )
+
+        os.replace(temp_path, LOG_PATH)
+
+    except Exception as e:
+        try:
+            if temp_path.exists():
+                temp_path.unlink()
+        except OSError:
+            pass
+
+        raise RuntimeError(
+            "Your ability could not be saved. "
+            "It has not been confirmed as used. Please contact the Archivist."
+        ) from e
 
 
 def planted_items():
@@ -292,10 +342,7 @@ def _use_ability(s, player_name, key, arg=None, day=None, preview=False, rng=Non
         })
         if res.get("planted"):
             st.setdefault("planted", []).append(res["planted"])
-    if not preview:
-        try:
-            LOG_PATH.parent.mkdir(parents=True, exist_ok=True)
-            LOG_PATH.write_text(json.dumps(st, indent=2), encoding="utf-8")
-        except Exception as e:
-            res["gm_note"] = (res.get("gm_note") or "") + f" [log write failed: {e}]"
+        if not preview:
+        _save(st)
+
     return res
