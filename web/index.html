@@ -208,86 +208,97 @@
   </section>
 
   
+
 <section id="view-communications" class="view" hidden>
   <p class="eyebrow red">Official correspondence</p>
   <h1 class="serif">Communications</h1>
+
   <p class="lead">
     Private questions from players, answered by the Archivist.
     This is separate from House Chat.
+  </p>
 
-  
-<div class="communications-tabs">
-  <button type="button"
-          class="communications-tab active"
-          data-comms-tab="house">
-    House Chat
-  </button>
-
-  <button type="button"
-          class="communications-tab"
-          data-comms-tab="archivist">
-    Archivist Inbox
-  </button>
-</div>
-
-<section id="houseChatPanel" class="communications-panel" hidden>
-  <div class="section-heading">
-    <div>
-      <p class="eyebrow red">THE HOUSE · LIVE CONVERSATION</p>
-      <h2>House Chat</h2>
-      <p class="muted small">Read-only view of the players' conversation.</p>
-    </div>
+  <div class="communications-tabs">
+    <button type="button"
+            class="communications-tab active"
+            data-comms-tab="house">
+      House Chat
+    </button>
 
     <button type="button"
-            class="btn secondary"
-            id="refreshHouseChat">
-      Refresh ↻
+            class="communications-tab"
+            data-comms-tab="archivist">
+      Archivist Inbox
     </button>
   </div>
 
-  <div class="house-chat-status" id="houseChatStatus">
-    Connecting to the house…
-  </div>
+  <section id="houseChatPanel"
+           class="communications-panel"
+           hidden>
+    <div class="section-heading">
+      <div>
+        <p class="eyebrow red">THE HOUSE · LIVE CONVERSATION</p>
+        <h2>House Chat</h2>
+        <p class="muted small">
+          Read-only view of the players' conversation.
+        </p>
+      </div>
 
-  <div id="gmHouseChatMessages" class="gm-house-chat-messages">
-    <p class="muted">Loading House Chat…</p>
-  </div>
+      <button type="button"
+              class="btn secondary"
+              id="refreshHouseChat">
+        Refresh ↻
+      </button>
+    </div>
+
+    <div class="house-chat-status" id="houseChatStatus">
+      Connecting to the house…
+    </div>
+
+    <div id="gmHouseChatMessages"
+         class="gm-house-chat-messages">
+      <p class="muted">Loading House Chat…</p>
+    </div>
+  </section>
+
+  <section id="archivistInboxPanel"
+           class="communications-panel">
+
+    <div class="command-stats">
+      <div class="command-stat">
+        <span>AWAITING REPLY</span>
+        <b id="commsPending">—</b>
+        <small>Questions</small>
+      </div>
+
+      <div class="command-stat">
+        <span>ANSWERED</span>
+        <b id="commsAnswered">—</b>
+        <small>Questions</small>
+      </div>
+
+      <div class="command-stat">
+        <span>PLAYERS</span>
+        <b id="commsPlayers">—</b>
+        <small>In the house</small>
+      </div>
+    </div>
+
+    <div class="section-heading">
+      <h2>Player correspondence</h2>
+      <button type="button"
+              class="btn secondary"
+              id="refreshCommunications">
+        Refresh
+      </button>
+    </div>
+
+    <div id="communicationsList">
+      <p class="muted">Loading correspondence…</p>
+    </div>
+  </section>
 </section>
 
-<section id="archivistInboxPanel" class="communications-panel">
-  <div class="command-stats">
-    <div class="command-stat">
-      <span>AWAITING REPLY</span>
-      <b id="commsPending">—</b>
-      <small>Questions</small>
-    </div>
-    <div class="command-stat">
-      <span>ANSWERED</span>
-      <b id="commsAnswered">—</b>
-      <small>Questions</small>
-    </div>
-    <div class="command-stat">
-      <span>PLAYERS</span>
-      <b id="commsPlayers">—</b>
-      <small>In the house</small>
-    </div>
-  </div>
-
-  <div class="section-heading">
-    <h2>Player correspondence</h2>
-    <button type="button" class="btn secondary"
-            id="refreshCommunications">
-      Refresh
-    </button>
-  </div>
-
-  <div id="communicationsList">
-    <p class="muted">Loading correspondence…</p>
-  </div>
-</section>
-
-  </p>
-</section>
 
   
 <section id="view-players" class="view" hidden>
