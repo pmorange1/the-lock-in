@@ -95,6 +95,9 @@ async function accountLogin(register) {
     if ($("accountPassword")) $("accountPassword").value = "";
 
     accountMessage("accountStatus", "");
+    var pending = null;
+    try { pending = sessionStorage.getItem(PENDING_KEY); } catch (e) {}
+    if (pending) { await startSession(pending); return; }
     accountPanel(true);
 
     var memberships = result.memberships || [];
@@ -252,6 +255,7 @@ async function accountJoinGame() {
 
 function accountSignOut() {
   saveAccountToken(null);
+  try { sessionStorage.removeItem(PENDING_KEY); } catch (e) {}
   accountPanel(false);
   accountMessage("accountJoinErr", "");
   accountMessage("accountJoinStatus", "");
@@ -290,6 +294,7 @@ async function api(path, opts) {
   opts = opts || {};
   var headers = Object.assign({ "Content-Type": "application/json" }, opts.headers || {});
   if (TOKEN) headers.Authorization = "Bearer " + TOKEN;
+  if (ACCOUNT_TOKEN) headers["X-Account-Token"] = ACCOUNT_TOKEN;
   var res = await fetch(path, Object.assign({}, opts, { headers: headers }));
   var text = await res.text();
   var data = null;
@@ -337,26 +342,39 @@ function cleanUrl() {
     history.replaceState({}, document.title, u.pathname + u.search + u.hash);
   } catch (e) {}
 }
+var PENDING_KEY = "lockin_pending_game";
+
+/* A game opens only once its character is linked to a signed-in account. */
 async function startSession(token) {
   if (!token) throw new Error("No login token was returned.");
+  try { ACCOUNT_TOKEN = localStorage.getItem(ACCOUNT_TOKEN_KEY) || ACCOUNT_TOKEN; } catch (e) {}
+  if (!ACCOUNT_TOKEN) return holdInvite(token, "Create an account or sign in to open your character.");
+  try {
+    await accountRequest("/api/account/link-current", { game_token: token });
+  } catch (e) {
+    if (/account (login|session|token)|sign ?in|expired/i.test(e.message)) {
+      saveAccountToken(null);
+      return holdInvite(token, "Sign in again to open your character.");
+    }
+    try { sessionStorage.removeItem(PENDING_KEY); localStorage.removeItem(TOKEN_KEY); } catch (x) {}
+    showJoin(); accountPanel(true); cleanUrl();
+    accountMessage("accountJoinErr", e.message);
+    return;
+  }
   TOKEN = token;
-  try { localStorage.setItem(TOKEN_KEY, TOKEN); } catch (e) {}
+  try { localStorage.setItem(TOKEN_KEY, TOKEN); sessionStorage.removeItem(PENDING_KEY); } catch (e) {}
   await loadMe();
   cleanUrl();
   joinError("");
   showApp();
   tab("home");
-  linkAccountQuietly();
 }
 
-/* If this device is also signed in to a player account, remember the
-   character on that account so it survives new devices and lost sessions. */
-function linkAccountQuietly() {
-  var acct = null;
-  try { acct = localStorage.getItem(ACCOUNT_TOKEN_KEY); } catch (e) {}
-  if (!acct || !TOKEN) return;
-  ACCOUNT_TOKEN = acct;
-  accountRequest("/api/account/link-current", { game_token: TOKEN }).catch(function () {});
+function holdInvite(token, message) {
+  TOKEN = null;
+  try { sessionStorage.setItem(PENDING_KEY, token); localStorage.removeItem(TOKEN_KEY); } catch (e) {}
+  showJoin(); accountPanel(false); cleanUrl(); joinStatus("");
+  accountMessage("accountStatus", message);
 }
 
 /* A link failed: show why, open the PIN form with what the link carried. */
@@ -808,8 +826,9 @@ async function loadHome() {
       5: "Decide who you believe is the Killer and submit your final vote."
     };
 
-    setText("dailyActionTitle", titles[DAY] || titles[1]);
-    setText("dailyActionText", actions[DAY] || actions[1]);
+    var own = d.role_guidance;
+    setText("dailyActionTitle", own ? own.title : (titles[DAY] || titles[1]));
+    setText("dailyActionText", own ? own.text : (actions[DAY] || actions[1]));
 
   
 
@@ -1012,15 +1031,19 @@ async function runAbility(preview) {
   if (!selectedAbility) { toast("Select a power first"); return; }
   var out = $("abilityResult");
   if (!preview && !confirm("Use this power now? Most powers can only be used once.")) return;
+  var btn = $("btnAbilityRun");
+  if (btn.disabled) return;
+  btn.disabled = true;
   if (out) { out.hidden = false; out.innerHTML = '<p class="muted">Working\u2026</p>'; }
   try {
     var arg = (($("abilityArg") || {}).value || "").trim();
     var res = await api("/api/me/abilities/use", { method: "POST", body: JSON.stringify({ key: selectedAbility, arg: arg || null, preview: !!preview }) });
     if (out) out.innerHTML = (preview ? '<p class="eyebrow">PREVIEW \u2014 NOTHING HAS BEEN USED</p>' : "") + fmt(res.reply || "Done.") +
-      (res.public ? '<p class="eyebrow red" style="margin-top:.8rem">' + (preview ? "WOULD POST TO THE GROUP" : "POSTED TO THE GROUP") + "</p>" + fmt(res.public) : "");
+      (res.public ? '<p class="eyebrow red" style="margin-top:.8rem">' + (preview ? "WOULD POST TO THE CASE FEED" : "POSTED TO THE CASE FEED") + "</p>" + fmt(res.public) : "");
     toast(preview ? "Preview ready" : "Power used");
     if (!preview) { var keep = out ? out.innerHTML : ""; await loadAbilities(); if (out && keep) { var list = $("abilityList"); if (list) list.insertAdjacentElement("afterend", out); out.hidden = false; out.innerHTML = keep; } }
   } catch (e) { if (out) out.innerHTML = errHtml(e); toast(e.message); }
+  finally { btn.disabled = false; }
 }
 
 /* ---------- Ask ---------- */
@@ -1320,9 +1343,7 @@ async function boot() {
 
   if (TOKEN) {
     try {
-      await loadMe();
-      showApp();
-      tab("home");
+      await startSession(TOKEN);
       return;
     } catch (e) {
       logout();
