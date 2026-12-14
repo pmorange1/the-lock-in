@@ -72,9 +72,14 @@
 
     <details class="account-link-details">
       <summary>Joining this game for the first time?</summary>
-      <label>Your character name
-        <input id="accountPlayerName" autocomplete="name">
+            <label>Your character
+        <select id="accountPlayerName" disabled>
+          <option value="">Enter your room code first</option>
+        </select>
       </label>
+      <p id="accountRosterStatus" class="muted small">
+        Enter your room code to load the available characters.
+      </p>
       <label>Player PIN
         <input id="accountPlayerPin" type="password"
                inputmode="numeric" autocomplete="one-time-code">
