@@ -20,6 +20,7 @@ function view(name){
     b.classList.toggle("active", b.dataset.view===name);
   });
   if(name==="journey") renderJourney();
+  if(name==="communications") loadCommunications();
   if (name === "players") loadPlayerAccounts();
   if(name==="setup"){ try{loadInvites();}catch(e){} try{loadRoster();}catch(e){} }
 }
@@ -395,11 +396,156 @@ async function loadPlayerAccounts() {
   }
 }
 
+/* =====================================================
+   GM COMMUNICATIONS — ARCHIVIST QUESTION INBOX
+===================================================== */
+
+async function loadCommunications() {
+  var host = $("communicationsList");
+  if (!host) return;
+
+  host.innerHTML = '<p class="muted">Loading correspondence…</p>';
+
+  try {
+    var result = await api("/api/gm/office-hours");
+    var questions = result.questions || [];
+    var players = result.players || [];
+
+    var pending = questions.filter(function(q) {
+      return q.status !== "answered";
+    });
+
+    var answered = questions.filter(function(q) {
+      return q.status === "answered";
+    });
+
+    if ($("commsPending")) {
+      $("commsPending").textContent = pending.length;
+    }
+
+    if ($("commsAnswered")) {
+      $("commsAnswered").textContent = answered.length;
+    }
+
+    if ($("commsPlayers")) {
+      $("commsPlayers").textContent = players.length;
+    }
+
+    if (!questions.length) {
+      host.innerHTML =
+        '<div class="panel">' +
+          '<h3>No correspondence yet</h3>' +
+          '<p class="muted">Player questions submitted to the Archivist will appear here.</p>' +
+        '</div>';
+      return;
+    }
+
+    host.innerHTML = questions.map(function(q) {
+      var isAnswered = q.status === "answered";
+
+      var date = q.at
+        ? new Date(q.at).toLocaleString()
+        : "Date unavailable";
+
+      var html =
+        '<article class="message-card">' +
+          '<div class="msg-top">' +
+            '<span class="msg-who">' + esc(q.player || "Unknown player") + '</span>' +
+            '<span class="msg-time">' + esc(date) + '</span>' +
+          '</div>' +
+
+          '<h3 class="msg-title">Question to the Archivist</h3>' +
+
+          '<p class="msg-body">' +
+            esc(q.question || "") +
+          '</p>';
+
+      if (isAnswered) {
+        html +=
+          '<div class="panel" style="margin-top:1rem;padding:1rem">' +
+            '<p class="eyebrow">ARCHIVIST REPLY</p>' +
+            '<p>' + esc(q.answer || "") + '</p>' +
+            '<small class="muted">Answered ' +
+              esc(q.answered_at || "") +
+            '</small>' +
+          '</div>';
+      } else {
+        html +=
+          '<form class="comms-answer-form" data-qid="' + esc(q.id) + '">' +
+            '<label>Reply as the Archivist</label>' +
+            '<textarea name="answer" rows="4" maxlength="2000" ' +
+              'placeholder="Write your official response…" required></textarea>' +
+            '<button class="btn" type="submit">Send Archivist reply</button>' +
+          '</form>';
+      }
+
+      html += '</article>';
+
+      return html;
+    }).join("");
+
+  } catch (error) {
+    host.innerHTML =
+      '<p class="error">' +
+        esc(error.message || "Could not load correspondence.") +
+      '</p>';
+  }
+}
+
+async function sendArchivistAnswer(form) {
+  var qid = form.getAttribute("data-qid");
+  var field = form.querySelector('[name="answer"]');
+  var button = form.querySelector('button[type="submit"]');
+  var answer = field ? field.value.trim() : "";
+
+  if (!qid || !answer) {
+    toast("Please write a reply first.");
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = "Sending…";
+
+  try {
+    await api(
+      "/api/gm/office-hours/" + encodeURIComponent(qid) + "/answer",
+      {
+        method: "POST",
+        body: JSON.stringify({ answer: answer })
+      }
+    );
+
+    toast("Archivist reply saved.");
+    await loadCommunications();
+
+  } catch (error) {
+    button.disabled = false;
+    button.textContent = "Send Archivist reply";
+    toast(error.message || "Could not send reply.");
+  }
+}
+
 function init(){
   document.querySelectorAll(".nav-item").forEach(function(b){b.addEventListener("click",function(){view(b.dataset.view);});});
   document.querySelectorAll(".bottom-nav button").forEach(function(b){b.addEventListener("click",function(){view(b.dataset.view);});});
   document.querySelectorAll("[data-jump]").forEach(function(b){b.addEventListener("click",function(){view(b.getAttribute("data-jump"));});});
   if($("refreshDashboard"))$("refreshDashboard").addEventListener("click", loadDashboardActivity);
+  if ($("refreshCommunications")) {
+  $("refreshCommunications").addEventListener(
+    "click",
+    loadCommunications
+  );
+}
+
+  if ($("communicationsList")) {
+  $("communicationsList").addEventListener("submit", function(e) {
+    var form = e.target.closest(".comms-answer-form");
+    if (!form) return;
+
+    e.preventDefault();
+    sendArchivistAnswer(form);
+  });
+}
   if($("openMasterBtn"))$("openMasterBtn").addEventListener("click",function(){var el=$("masterInline");if(el&&DATA){el.hidden=false;el.textContent=DATA.master_file||"No master file.";}openMaster();});
   document.body.addEventListener("click",handleItems);
   if($("dayPills"))$("dayPills").addEventListener("click",function(e){var b=e.target.closest("[data-day]");if(!b||b.disabled)return;currentDay=Number(b.dataset.day);renderToday();});
