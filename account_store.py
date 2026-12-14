@@ -326,6 +326,16 @@ def list_memberships(account_id):
     finally:
         db.close()
 
+def account_owns_player(account_id, player):
+    """True only if this account is linked to this exact character."""
+    return any(
+        (m.get("room_code") or "").upper() == (player.get("case_code") or "").upper()
+        and (m.get("player_name") or "").casefold() == (player.get("name") or "").casefold()
+        and m.get("role_key") == player.get("role_key")
+        for m in list_memberships(account_id)
+    )
+
+
 def list_claimed_player_names(room_code):
     """Return names already linked to accounts in a game room."""
     init_db()

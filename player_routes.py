@@ -7,6 +7,9 @@ from fastapi import Header, HTTPException, Query, Request
 from pydantic import BaseModel
 
 
+from fastapi.responses import JSONResponse
+
+
 class JoinRequest(BaseModel):
     case_code: str
     name: str
@@ -152,6 +155,26 @@ def case_location_meta(s: dict) -> dict:
 
 
 def register_player_routes(app, load_json, require_scenario):
+
+    @app.middleware("http")
+    async def require_linked_account(request: Request, call_next):
+        # Game data needs a game token AND the account that owns that character.
+        path = request.url.path
+        if path == "/api/me" or path.startswith(("/api/me/", "/api/public/")):
+            from account_store import account_owns_player, parse_account_token
+            from player_access import parse_token
+            try:
+                game = request.headers.get("authorization", "").replace("Bearer ", "").strip()
+                acct = request.headers.get("x-account-token", "").strip()
+                account = parse_account_token(acct)
+                if not account_owns_player(account["id"], parse_token(game)):
+                    raise ValueError("Character not linked")
+            except ValueError:
+                return JSONResponse(
+                    {"detail": "Sign in to the account linked to this character."},
+                    status_code=401,
+                )
+        return await call_next(request)
 
     def require_account(authorization: Optional[str] = None):
         if not authorization:
@@ -431,6 +454,8 @@ def register_player_routes(app, load_json, require_scenario):
         existing = next((m for m in list_memberships(account["id"])
                          if (m.get("room_code") or "").upper() == code), None)
         if existing:
+            if (existing.get("player_name") or "").casefold() != player["name"].casefold():
+                raise HTTPException(409, "This account already has a different character in this game.")
             return {"ok": True, "membership": existing, "already": True}
         try:
             membership = create_membership(
@@ -581,6 +606,10 @@ def register_player_routes(app, load_json, require_scenario):
             left = remaining(p["name"])
         except Exception:
             left = OHQ
+        from abilities import feed
+        for u in reversed(feed(p["name"], p["case_code"])[0]):
+            plain = u["text"].replace("*", "").replace("_", "")
+            public.insert(0, {"id": u["id"], "time": "", "title": u["title"], "preview": plain[:180], "text": u["text"], "released": True})
         private = []
         if not p.get("is_archivist"):
             from private_feed import player_private_items
@@ -590,7 +619,17 @@ def register_player_routes(app, load_json, require_scenario):
 
         briefing = build_public_briefing(s, day, public)
         briefing = apply_public_override(s, briefing)
+        guidance = None
+        if p.get("role_key") == "killer":
+            guidance = {
+                1: ("Keep your cover", "Arrive as anyone would. Be curious, be helpful, and keep your account of the evening short enough to repeat."),
+                2: ("Control the story", "Accounts are being compared. Stay consistent, and let others fill the silences before you do."),
+                3: ("Read the room", "Suspicions are taking shape. Notice who is watching you, and who they are watching instead."),
+                4: ("Protect your position", "The evidence is being challenged. Question what points your way calmly, without defending too hard."),
+                5: ("Survive the final vote", "One decision remains. Hold your story, stay composed, and give the room a reason to look elsewhere."),
+            }.get(day)
         return {
+            "role_guidance": {"title": guidance[0], "text": guidance[1]} if guidance else None,
             "case_name": (s.get("case") or {}).get("name"),
             "case_id": loc["case_id"],
             "venue": loc["venue"],
@@ -860,11 +899,20 @@ def register_player_routes(app, load_json, require_scenario):
                         ),
                         "source": "find",
                         "id": item.get("id"),
-                        "image": item.get("image"),
+                        "image": item.get("image") or resolve_evidence_image("", "note"),
                     })
 
             except Exception:
                 pass
+
+        from abilities import feed
+        _, mine, planted = feed(p["name"], p["case_code"])
+        for u in planted:
+            out.append({**u, "key": u["id"], "no": None, "display_kind": "object", "source": "house",
+                        "image": resolve_evidence_image("", "object")})
+        for u in mine:
+            out.append({**u, "no": None, "display_kind": "note", "source": "private", "reliability": "private",
+                        "image": secret_image(), "classified": True})
 
         out.sort(
             key=lambda x: (
@@ -896,7 +944,9 @@ def register_player_routes(app, load_json, require_scenario):
         try:
             from abilities import status_for
             from skin import sk
-            role, rows = status_for(s, p["name"])
+            from game_day import day_info
+            n = day_info(load_json("master_schedule.json") or [])["current_day"]
+            role, rows = status_for(s, p["name"], f"{p['case_code']}:day{n}")
             return {
                 "player": p["name"],
                 "role": role,
@@ -927,31 +977,27 @@ def register_player_routes(app, load_json, require_scenario):
         except Exception as e:
             raise HTTPException(status_code=400, detail=f"Auth/scenario: {e}")
         try:
-            from abilities import use_ability
+            from abilities import use_ability, status_for
+            from game_day import day_info
+            from skin import sk
+            n = day_info(load_json("master_schedule.json") or [])["current_day"]
+            day = f"{p['case_code']}:day{n}"
+            key = (body.key or "").strip()
+            if body.preview:
+                # Never run the power for a preview: that would reveal the answer for free.
+                _, rows = status_for(s, p["name"], day)
+                ab = next((a for a, _used in rows if a["key"] == key), None)
+                if not ab:
+                    raise ValueError("That power is not yours.")
+                return {"ok": True, "preview": True, "reply": sk(ab["blurb"], s)}
             result = use_ability(
                 s,
                 p["name"],
-                (body.key or "").strip(),
+                key,
                 (body.arg or None),
-                preview=bool(body.preview),
+                day=day,
             )
-            tips = result.get("tips") or []
-            safe_tips = []
-            for t in tips:
-                if isinstance(t, (list, tuple)) and len(t) >= 3:
-                    safe_tips.append({"name": str(t[0]), "phone": str(t[1]), "message": str(t[2])})
-                elif isinstance(t, dict):
-                    safe_tips.append({k: str(v) if v is not None else v for k, v in t.items()})
-                else:
-                    safe_tips.append({"message": str(t)})
-            return {
-                "ok": True,
-                "preview": bool(body.preview),
-                "reply": result.get("reply"),
-                "public": result.get("public"),
-                "gm_note": result.get("gm_note"),
-                "tips": safe_tips,
-            }
+            return {"ok": True, "preview": False, "reply": result.get("reply"), "public": result.get("public")}
         except ValueError as e:
             raise HTTPException(status_code=400, detail=str(e))
         except HTTPException:

@@ -3,6 +3,7 @@ the Rumourmonger's hearsay and the Frame Artist's plant, which are deliberately 
 import json
 import random
 import re
+import threading
 from datetime import date
 from pathlib import Path
 
@@ -47,7 +48,7 @@ def misdirect(s, role, arg, rng, st):
     chosen = rng.sample(pool, min(2, len(pool)))
     msg = (f"*UNVERIFIED TIP (anonymous)*\n\nA source says *{s['ids'][target]}* was seen near Door 2 around `23:10`.\n\n"
            "_Source unknown. Treat as testimony, not evidence._")
-    return dict(reply=f"*MISDIRECT*\nYour anonymous tip about *{s['ids'][target]}* goes to two players. The Archivist will never confirm or deny it.",
+    return dict(reply=f"*MISDIRECT*\nYour anonymous tip about *{s['ids'][target]}* has been delivered privately to two players.",
                 tips=[(s["players"][r]["name"], s["players"][r]["phone"], msg) for r in chosen],
                 gm_note="Unverified tip from the Killer. Send the DMs below as written; never confirm or deny.")
 
@@ -133,7 +134,7 @@ def rumour(s, role, arg, rng, st):
     text = (arg or "").strip()
     if not text or len(text) > 280:
         raise ValueError("Give the rumour text (up to 280 characters).")
-    return dict(reply="*RUMOUR*\nYour hearsay will be posted anonymously on the day you chose.",
+    return dict(reply="*RUMOUR*\nYour hearsay is now on the case feed, anonymously.",
                 public=f"*HEARSAY (unverified)*\n\n\"{verbatim(text)}\"\n\n_Passed along by someone who heard it. Treat as testimony, not evidence._",
                 gm_note="Post the PUBLIC message on the day the player asked for. Content is the player's, true or not.")
 
@@ -194,7 +195,7 @@ def ability_lines(role):
     for a in ABILITIES.get(role, []):
         when = "once per day" if a["limit"] == "day" else "once per game"
         tail = {"id": " <ID>", "time": " <HH:MM>", "text": " <your rumour>", "idpair": " <ID> <item>"}.get(a["arg"], "")
-        out.append(f"• *{a['name']}* ({when}): {a['blurb']} Use: DM the Archivist `ABILITY {a['key']}{tail}`")
+        out.append(f"• *{a['name']}* ({when}): {a['blurb']} Use it in the player app under More, then Role powers.")
     return out
 
 
@@ -225,7 +226,36 @@ def status_for(s, player_name, day=None):
     return role, rows
 
 
-def use_ability(s, player_name, key, arg=None, day=None, preview=False, rng=None):
+_USE_LOCK = threading.Lock()
+
+
+def use_ability(*args, **kwargs):
+    with _USE_LOCK:  # a double tap must not spend or publish twice
+        return _use_ability(*args, **kwargs)
+
+
+def feed(player_name, case_code):
+    """This game's ability results, split by who may see them. Read-only, so refreshing never duplicates."""
+    public, private, planted = [], [], []
+    me = (player_name or "").casefold()
+    for i, u in enumerate(_load().get("uses", [])):
+        code, _, day = str(u.get("date", "")).partition(":day")
+        if code != case_code or not day.isdigit():
+            continue
+        item = {"id": f"ability_{case_code}_{i}", "day": int(day)}
+        if u.get("planted"):
+            planted.append({**item, "title": "Evidence addendum", "text": u["planted"]["text"]})
+        elif u.get("public"):
+            public.append({**item, "title": "Case update", "text": u["public"]})
+        if u.get("player", "").casefold() == me and u.get("reply"):
+            private.append({**item, "title": u.get("name") or "Your power", "text": u["reply"]})
+        for n, t in enumerate(u.get("tips") or []):
+            if (t.get("name") or "").casefold() == me:
+                private.append({**item, "id": f"{item['id']}_{n}", "title": "Anonymous tip", "text": t.get("message", "")})
+    return public, private, planted
+
+
+def _use_ability(s, player_name, key, arg=None, day=None, preview=False, rng=None):
     rng = rng or random.SystemRandom()
     day = day or str(date.today())
     role, rows = status_for(s, player_name, day)

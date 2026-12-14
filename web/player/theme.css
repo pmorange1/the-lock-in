@@ -5043,3 +5043,37 @@ button.ev-card:active,
   color:#f1c58c;
 }
 #evModalImage:not([hidden]):not(:empty) ~ .sheet-prop{display:none}
+
+/* Player ID: large brass lettering, no badge */
+.topbar .player-identity .player-id-badge {
+  border: 0; background: none; box-shadow: none; padding: 0;
+  color: #c8a45d; font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(1.25rem, 5.5vw, 1.6rem); font-weight: 600;
+  letter-spacing: .02em; line-height: 1.1; white-space: nowrap;
+}
+
+/* Evidence: 16:9, whole image, sealed cover visible */
+.ev-card .exhibit-thumb { aspect-ratio: 16/9; height: auto; min-height: 0; background: #1d140f; }
+.ev-card .exhibit-thumb img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.ev-card.is-private .exhibit-thumb:has(img)::before,
+.ev-card.is-private .exhibit-thumb:has(img)::after { content: none; }
+#evModalImage img { width: 100%; height: auto; object-fit: contain; }
+
+/* Field toolkit */
+.toolkit-intro { background: #2a1a12; color: #e9dcc0; padding: 1.2rem; border-radius: 6px;
+  border: 1px solid #a8863f; box-shadow: inset 0 0 0 4px #2a1a12, inset 0 0 0 5px #6d2630; margin-bottom: 1rem; }
+.toolkit-intro h1 { color: #d3b36a; margin: 0 0 .3rem; }
+.toolkit-intro p { color: #e9dcc0; margin: 0; }
+#tab-more .more-card { background: #efe3c8; color: #2a1a12; border: 1px solid #a8863f;
+  border-left: 5px solid #6d2630; margin-bottom: .75rem; padding: 1rem; }
+#tab-more .more-card b { display: block; font-family: Georgia, serif; font-size: 1.1rem; color: #2a1a12; }
+#tab-more .more-card small { color: #5a4636; }
+#tab-more .more-ico { background: #2a1a12; color: #d3b36a; }
+
+/* Public vs private, unread, transitions */
+.ev-card[data-source="private"] { border: 2px solid #6d2630; }
+.ev-card[data-source="house"] { border-top: 3px solid #a8863f; }
+#evidenceInboxBadge { background: #8c2f3b; color: #fff; box-shadow: 0 0 0 2px #d3b36a; font-weight: 700; }
+.tab-panel:not([hidden]) { animation: panel-in .2s ease-out; }
+@keyframes panel-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .tab-panel:not([hidden]) { animation: none; } }
