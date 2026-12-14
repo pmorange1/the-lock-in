@@ -435,6 +435,7 @@ function startHouseChatPolling() {
   stopHouseChatPolling();
 
   loadHouseChat();
+  loadHouseAnnouncements();
 
   houseChatTimer = setInterval(function() {
     var communications = $("view-communications");
@@ -451,6 +452,7 @@ function startHouseChatPolling() {
     }
 
     loadHouseChat();
+    loadHouseAnnouncements();
   }, 5000);
 }
 
@@ -695,6 +697,12 @@ function init(){
     });
   }
 
+  if ($("houseAnnouncementForm")) {
+  $("houseAnnouncementForm").addEventListener("submit", function(e) {
+    e.preventDefault();
+    publishHouseAnnouncement(e.currentTarget);
+  });
+}
 
   if ($("communicationsList")) {
   $("communicationsList").addEventListener("submit", function(e) {
