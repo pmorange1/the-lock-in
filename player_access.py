@@ -222,7 +222,12 @@ def invite_links(base_url: str = "") -> dict | None:
             "role_key": p["role_key"],
             "exp": exp,
         }
-        path = f"/player?i={sid}"
+        path = "/player?" + urlencode({
+            "i": sid,
+            "code": data["case_code"],
+            "name": p["name"],
+            "pin": p["pin"],
+        })
         tok = issue_magic(p["name"], p["role_key"], data["case_code"])
         long_q = urlencode({
             "token": tok,

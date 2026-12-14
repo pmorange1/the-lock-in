@@ -683,8 +683,11 @@ def gm_ability_log():
 @app.post("/api/gm/player-invites/refresh")
 def refresh_invites(request: Request):
     s = require_scenario()
-    from player_access import build_player_access, invite_links
-    build_player_access(s)
+    from player_access import build_player_access, invite_links, load_access
+    # Keep the room code and PINs: rebuilding them would break every link
+    # already sent and unlink registered player accounts from this game.
+    if not load_access():
+        build_player_access(s)
     proto = (request.headers.get("x-forwarded-proto") or "https").split(",")[0].strip()
     host = (request.headers.get("x-forwarded-host") or request.headers.get("host") or "").split(",")[0].strip()
     if host and "railway.app" in host:

@@ -32,6 +32,10 @@ class AccountResumeRequest(BaseModel):
     room_code: str
 
 
+class AccountLinkRequest(BaseModel):
+    game_token: str
+
+
 
 class PlayerSuspectsRequest(BaseModel):
     suspect_a: str
@@ -407,6 +411,36 @@ def register_player_routes(app, load_json, require_scenario):
 
         except ValueError as e:
             raise HTTPException(400, str(e))
+
+    @app.post("/api/account/link-current")
+    def account_link_current(
+        body: AccountLinkRequest,
+        authorization: Optional[str] = Header(default=None),
+    ):
+        """Link the character a player opened by invite link to the
+        account signed in on the same device. No PIN needed: the game
+        token already proves which character they are."""
+        account = require_account(authorization)
+        from player_access import parse_token
+        from account_store import create_membership, list_memberships
+        try:
+            player = parse_token(body.game_token)
+        except ValueError as e:
+            raise HTTPException(401, str(e))
+        code = player["case_code"].upper()
+        existing = next((m for m in list_memberships(account["id"])
+                         if (m.get("room_code") or "").upper() == code), None)
+        if existing:
+            return {"ok": True, "membership": existing, "already": True}
+        try:
+            membership = create_membership(
+                account_id=account["id"], room_code=code,
+                player_name=player["name"], role_key=player["role_key"],
+                is_archivist=player["is_archivist"],
+            )
+        except ValueError as e:
+            raise HTTPException(409, str(e))
+        return {"ok": True, "membership": membership}
 
     def require_player(authorization: Optional[str] = None) -> dict:
         if not authorization:

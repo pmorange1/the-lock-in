@@ -3,6 +3,8 @@ import json
 from datetime import datetime
 from pathlib import Path
 
+from paths import data_file
+
 DEFAULT_RUN_ARTIFACTS = [
     "scenario.json", "game_packets.json", "day5_solution_key.json", "archivist_master_file.txt",
     "private_intel_drops.json", "master_schedule.json", "day5_reveal_message.txt",
@@ -13,12 +15,17 @@ DEFAULT_RUN_ARTIFACTS = [
 ]
 
 
+def _p(raw):
+    t = Path(raw)
+    return t if t.is_absolute() else data_file(str(raw))
+
+
 def reset_game_run(state_path="sent_drops.json", artifact_paths=None):
-    Path(state_path).write_text(json.dumps({"updated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+    _p(state_path).write_text(json.dumps({"updated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
                                             "sent_ids": []}, indent=2), encoding="utf-8")
     removed = []
     for raw in (list(artifact_paths) if artifact_paths is not None else DEFAULT_RUN_ARTIFACTS):
-        t = Path(raw)
+        t = _p(raw)
         if t.is_file():
             t.unlink()
             removed.append(str(t))

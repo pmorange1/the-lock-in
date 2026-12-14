@@ -346,6 +346,29 @@ async function startSession(token) {
   joinError("");
   showApp();
   tab("home");
+  linkAccountQuietly();
+}
+
+/* If this device is also signed in to a player account, remember the
+   character on that account so it survives new devices and lost sessions. */
+function linkAccountQuietly() {
+  var acct = null;
+  try { acct = localStorage.getItem(ACCOUNT_TOKEN_KEY); } catch (e) {}
+  if (!acct || !TOKEN) return;
+  ACCOUNT_TOKEN = acct;
+  accountRequest("/api/account/link-current", { game_token: TOKEN }).catch(function () {});
+}
+
+/* A link failed: show why, open the PIN form with what the link carried. */
+function showLinkProblem(msg, q) {
+  var d = document.querySelector("details.legacy-login");
+  if (d) d.open = true;
+  if (q.get("code") && $("caseCode")) $("caseCode").value = q.get("code");
+  if (q.get("name") && $("joinName")) $("joinName").value = q.get("name");
+  if (q.get("pin") && $("joinPin")) $("joinPin").value = q.get("pin");
+  joinError(msg);
+  var e = $("joinErr");
+  if (e && e.scrollIntoView) e.scrollIntoView({ block: "center" });
 }
 
 function logout(msg) {
@@ -1269,22 +1292,27 @@ async function boot() {
   if (q.get("pin") && $("joinPin")) $("joinPin").value = q.get("pin");
   var invite = (q.get("i") || q.get("invite") || "").trim();
   var magic = (q.get("token") || q.get("t") || "").trim();
-  try {
-    if (invite) {
-      showJoin(); joinStatus("Opening your personal invite\u2026");
-      var r = await api("/api/auth/invite?i=" + encodeURIComponent(invite), { method: "POST", body: "{}" });
-      await startSession(r.token);
-      return;
+  var linkCode = (code || "").trim(), linkName = (q.get("name") || "").trim(), linkPin = (q.get("pin") || "").trim();
+  if (invite || magic || (linkCode && linkName && linkPin)) {
+    showJoin(); joinStatus("Opening your case file\u2026");
+    var lastErr = null;
+    var attempts = [];
+    if (invite) attempts.push(function () { return api("/api/auth/invite?i=" + encodeURIComponent(invite), { method: "POST", body: "{}" }); });
+    if (magic) attempts.push(function () { return api("/api/auth/magic?token=" + encodeURIComponent(magic), { method: "POST", body: "{}" }); });
+    if (linkCode && linkName && linkPin) attempts.push(function () {
+      return api("/api/auth/join", { method: "POST", body: JSON.stringify({ case_code: linkCode, name: linkName, pin: linkPin }) });
+    });
+    for (var ai = 0; ai < attempts.length; ai++) {
+      try {
+        var res = await attempts[ai]();
+        await startSession(res.token || res.access_token);
+        return;
+      } catch (e) { lastErr = e; }
     }
-    if (magic) {
-      showJoin(); joinStatus("Signing you in\u2026");
-      var m = await api("/api/auth/magic?token=" + encodeURIComponent(magic), { method: "POST", body: "{}" });
-      await startSession(m.token);
-      return;
-    }
-  } catch (e) {
+    joinStatus("");
+    showLinkProblem(((lastErr && lastErr.message) ? String(lastErr.message).replace(/[.\s]+$/, "") + ". " : "") +
+      "This link is from an earlier game or has expired. Ask the Archivist for a fresh link, or check the details below.", q);
     cleanUrl();
-    joinError((e && e.message) || "That link is invalid or expired. Ask the Archivist for a fresh one, or sign in below.");
     return;
   }
   
