@@ -277,6 +277,9 @@ class AbilityUseRequest(BaseModel):
 class OfficeAnswerRequest(BaseModel):
     answer: str
 
+class HouseAnnouncementRequest(BaseModel):
+    message: str
+
 class CaseBriefingOverride(BaseModel):
     summary: str = ""
     talking_points: list[str] = []
@@ -700,6 +703,37 @@ def gm_house_chat():
         "messages": messages,
         "count": len(messages)
     }
+
+
+@app.post("/api/gm/announcements")
+def gm_publish_announcement(body: HouseAnnouncementRequest):
+    require_scenario()
+  
+    from player_access import load_access
+    from house_announcements import publish_announcement
+
+    access = load_access()
+
+    if not access or not access.get("case_code"):
+        raise HTTPException(
+            status_code=404,
+            detail="No active player game is available."
+        )
+
+    try:
+        announcement = publish_announcement(
+            access["case_code"],
+            body.message,
+            "THE HOUSE"
+        )
+
+        return {
+            "ok": True,
+            "announcement": announcement
+        }
+
+    except ValueError as e:
+        raise HTTPException(400, str(e))
 
 
 @app.get("/api/gm/ability-log")
