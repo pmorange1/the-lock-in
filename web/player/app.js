@@ -1311,7 +1311,53 @@ function nbSubmit() {
 var HOUSE_CHAT_TIMER = null;
 var HOUSE_CHAT_LOADING = false;
 var HOUSE_CHAT_FIRST_LOAD = true;
+var HOUSE_ANNOUNCEMENTS_LOADING = false;
 
+async function loadHouseAnnouncements() {
+  if (HOUSE_ANNOUNCEMENTS_LOADING || $("tab-chat").hidden) return;
+
+  var host = $("playerHouseAnnouncements");
+  if (!host) return;
+
+  HOUSE_ANNOUNCEMENTS_LOADING = true;
+
+  try {
+    var result = await api("/api/me/announcements");
+    var announcements = result.announcements || [];
+
+    if (!announcements.length) {
+      host.innerHTML =
+        '<p class="muted">There are no official notices at present.</p>';
+    } else {
+      host.innerHTML = announcements.map(function (a) {
+        var date = new Date(Number(a.created_at) * 1000);
+
+        var timestamp = isNaN(date.getTime())
+          ? ""
+          : date.toLocaleDateString([], {
+              day: "numeric",
+              month: "short"
+            }) + " · " + date.toLocaleTimeString([], {
+              hour: "2-digit",
+              minute: "2-digit"
+            });
+
+        return '<article class="official-house-notice">' +
+          '<div class="official-house-notice-meta">' +
+          '<strong>' + esc(a.author || "THE HOUSE") + '</strong>' +
+          '<time>' + esc(timestamp) + '</time>' +
+          '</div>' +
+          '<p>' + esc(a.message).replace(/\n/g, "<br>") + '</p>' +
+          '</article>';
+      }).join("");
+    }
+
+  } catch (e) {
+    host.innerHTML = errHtml(e);
+  } finally {
+    HOUSE_ANNOUNCEMENTS_LOADING = false;
+  }
+}
 async function loadHouseChat() {
   if (HOUSE_CHAT_LOADING || $("tab-chat").hidden) return;
 
@@ -1377,13 +1423,16 @@ async function loadHouseChat() {
 function openHouseChat() {
   HOUSE_CHAT_FIRST_LOAD = true;
   loadHouseChat();
+  loadHouseAnnouncements();
 
   if (HOUSE_CHAT_TIMER) clearInterval(HOUSE_CHAT_TIMER);
 
   HOUSE_CHAT_TIMER = setInterval(function () {
-    if (!$("tab-chat").hidden) loadHouseChat();
-  }, 5000);
-}
+  if (!$("tab-chat").hidden) {
+    loadHouseChat();
+    loadHouseAnnouncements();
+  }
+}, 5000);
 
 async function sendHouseChat() {
   var input = $("houseChatInput");
