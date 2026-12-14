@@ -148,8 +148,8 @@ def case_location_meta(s: dict) -> dict:
 
 
 def register_player_routes(app, load_json, require_scenario):
-    
-        def require_account(authorization: Optional[str] = None):
+
+    def require_account(authorization: Optional[str] = None):
         if not authorization:
             raise HTTPException(401, "Account login required.")
 

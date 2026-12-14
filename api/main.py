@@ -336,8 +336,12 @@ def start_game(body: StartGameRequest):
         s = require_scenario()
         invites = None
         try:
-            from player_access import invite_links, build_player_access
-            build_player_access(s)
+            from player_access import invite_links, build_player_access, load_access
+            # start_fresh_game already issues the room code and PINs; only
+            # build access here if that step did not, so the code shown in
+            # the setup log matches the one players use.
+            if not load_access():
+                build_player_access(s)
             invites = invite_links("")
         except Exception:
             pass

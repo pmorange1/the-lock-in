@@ -724,3 +724,26 @@ input, select, textarea {
 .player-account-game small {
   margin-left: auto;
 }
+
+/* Secondary buttons on dark surfaces (header, briefing editor) */
+.topbar .btn.secondary,
+.case-summary-editor .btn.secondary{
+  color:#f3e6d3;
+  background:rgba(255,248,240,.06);
+  border-color:rgba(243,230,211,.38);
+}
+.topbar .btn.secondary:hover,
+.case-summary-editor .btn.secondary:hover{background:rgba(255,248,240,.12)}
+.topbar #gmLogout{min-height:36px;padding:.35rem .7rem;font-size:.78rem;white-space:nowrap}
+/* Link buttons match real buttons */
+.btn{font-family:inherit;font-size:.875rem;line-height:1.2}
+a.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;font-weight:700}
+.topbrand b,.gm-badge{white-space:nowrap}
+.gm-header-actions{display:flex;align-items:center;gap:.45rem;flex-shrink:0}
+@media(max-width:430px){
+  .topbar{gap:.5rem}
+  .topbrand{min-width:0}
+  .topbrand b{font-size:1.12rem;letter-spacing:.06em}
+  .topbrand small{font-size:.58rem}
+  .gm-badge{font-size:.6rem;padding:.2rem .4rem}
+}

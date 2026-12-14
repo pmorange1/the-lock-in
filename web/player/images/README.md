@@ -5,10 +5,10 @@ Images are served from the player image folders. File extensions are case-sensit
 
 ## Brand (`brand/`)
 
-- `logo-wordmark.PNG` — full Lock-In logo.
-- `logo-seal.PNG` — small Lock-In mark.
+- `logo-wordmark.png` — full Lock-In logo (900 px wide, optimised).
+- `logo-seal.png` — small Lock-In mark (256 px, optimised).
 
-The player loader supports lowercase and uppercase PNG extensions.
+Use lowercase extensions. The server is case-sensitive, and lowercase `.png` is tried first.
 
 ## Today case-file header (`../locations/`)
 
@@ -25,4 +25,5 @@ The location resolver maps venue names to the correct image files.
 The evidence image resolver looks for matching clue image names using
 `.jpg`, `.jpeg`, `.png` and `.webp` extensions.
 
-Existing clue images should retain their current filenames.
+Existing clue images should retain their current filenames. Use lowercase extensions (`.PNG` is not matched).
+The sealed private-file cover is `top-secret.jpg`.

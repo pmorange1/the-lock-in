@@ -5033,3 +5033,13 @@ button.ev-card:active,
 #accountJoinPanel[hidden] {
   display: none !important;
 }
+
+/* ===== fixes: active tab indicator and evidence sheet ===== */
+.player-tabs .tab.active::before{
+  width:2.75rem;
+  margin:0 auto .15rem;
+  border-radius:999px;
+  background:rgba(168,59,50,.42);
+  color:#f1c58c;
+}
+#evModalImage:not([hidden]):not(:empty) ~ .sheet-prop{display:none}
