@@ -260,28 +260,43 @@
         <div id="abilityResult" class="result" hidden></div>
       </div>
     </div>
-    <div id="tab-ask" class="tab-panel" hidden>
-      <div class="panel-head">
-        <div class="row-between"><p class="eyebrow red">OFFICE HOURS</p><span id="ohRemaining" class="pill pill-neutral"></span></div>
-        <h1 class="serif">Ask the Archivist</h1>
-      </div>
-      
-    <div id="tab-chat" class="tab-panel" hidden>
-      <div class="panel-head">
-        <p class="eyebrow red">THE HOUSE · LIVE DISCUSSION</p>
-        <h1 class="serif">House Chat</h1>
-        <p class="muted">Everyone in this game can see what you write. Choose your words carefully.</p>
-      </div>
+    
+<div id="tab-ask" class="tab-panel" hidden>
+  <div class="panel-head">
+    <div class="row-between">
+      <p class="eyebrow red">OFFICE HOURS</p>
+      <span id="ohRemaining" class="pill pill-neutral"></span>
+    </div>
+    <h1 class="serif">Ask the Archivist</h1>
+  </div>
 
-    <div class="house-chat-card">
-      <div class="house-chat-heading">
-        <span class="house-chat-live"></span>
-        <span>HOUSE DISCUSSION</span>
-        <span class="house-chat-refresh">Updates automatically</span>
+  <div class="card">
+    <label style="margin-top:0">
+      Your question
+      <textarea id="ohQuestion" rows="3" maxlength="500"></textarea>
+    </label>
+    <button type="button" class="btn" id="btnOfficeHours">Send question</button>
+    <p id="ohStatus" class="muted small"></p>
+  </div>
+
+  <div id="ohHistory" class="stack"></div>
+</div>
+
+<div id="tab-chat" class="tab-panel" hidden>
+  <div class="panel-head">
+    <p class="eyebrow red">THE HOUSE · LIVE DISCUSSION</p>
+    <h1 class="serif">House Chat</h1>
+    <p class="muted">Everyone in this game can see what you write. Choose your words carefully.</p>
+  </div>
+
+  <div class="house-chat-card">
+    <div class="house-chat-heading">
+      <span class="house-chat-live"></span>
+      <span>HOUSE DISCUSSION</span>
+      <span class="house-chat-refresh">Updates automatically</span>
     </div>
 
-    <div id="houseChatMessages" class="house-chat-messages"
-         aria-live="polite">
+    <div id="houseChatMessages" class="house-chat-messages" aria-live="polite">
       <p class="muted">Opening the house discussion…</p>
     </div>
 
@@ -299,13 +314,6 @@
   </div>
 </div>
 
-      <div class="card">
-        <label style="margin-top:0">Your question<textarea id="ohQuestion" rows="3" maxlength="500"></textarea></label>
-        <button type="button" class="btn" id="btnOfficeHours">Send question</button>
-        <p id="ohStatus" class="muted small"></p>
-      </div>
-      <div id="ohHistory" class="stack"></div>
-    </div>
     <div id="tab-moments" class="tab-panel" hidden>
       <div class="panel-head"><p class="eyebrow red">GROUP MOMENTS</p><h1 class="serif">Votes</h1><p class="muted">Day 3: name two suspects. Day 4: challenge one exhibit. Day 5: vote for the Killer.</p></div>
       <div class="card moment-card" id="momentSuspects">
