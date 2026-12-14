@@ -1018,32 +1018,143 @@ async function loadAbilities() {
 }
 function selectAbility(btn) {
   selectedAbility = btn.getAttribute("data-ability");
-  document.querySelectorAll("[data-ability-card]").forEach(function (c) { c.classList.toggle("active", c.getAttribute("data-ability-card") === selectedAbility); });
-  var r = $("abilityRunner");
+
+  document.querySelectorAll("[data-ability-card]").forEach(function (card) {
+    card.classList.toggle(
+      "active",
+      card.getAttribute("data-ability-card") === selectedAbility
+    );
+  });
+
+  var runner = $("abilityRunner");
   var arg = $("abilityArg");
-  if (arg) { arg.value = ""; arg.placeholder = btn.getAttribute("data-arg") || "Target or text, if this power needs one"; }
-  if ($("abilityResult")) { $("abilityResult").hidden = true; $("abilityResult").innerHTML = ""; }
+  var runBtn = $("btnAbilityRun");
+  var previewBtn = $("btnAbilityPreview");
+
+  if (arg) {
+    arg.value = "";
+    arg.disabled = false;
+    arg.placeholder = btn.getAttribute("data-arg") ||
+      "Target or text, if this power needs one";
+  }
+
+  if (runBtn) runBtn.disabled = false;
+  if (previewBtn) previewBtn.disabled = false;
+
+  var result = $("abilityResult");
+
+  if (result) {
+    result.hidden = true;
+    result.innerHTML = "";
+  }
+
   var card = btn.closest(".card");
-  if (r && card) { card.insertAdjacentElement("afterend", r); r.hidden = false; }
+
+  if (runner && card) {
+    card.insertAdjacentElement("afterend", runner);
+    runner.hidden = false;
+  }
+
   if (arg) arg.focus();
 }
 async function runAbility(preview) {
-  if (!selectedAbility) { toast("Select a power first"); return; }
+  if (!selectedAbility) {
+    toast("Select a power first");
+    return;
+  }
+
   var out = $("abilityResult");
-  if (!preview && !confirm("Use this power now? Most powers can only be used once.")) return;
   var btn = $("btnAbilityRun");
-  if (btn.disabled) return;
+  var previewBtn = $("btnAbilityPreview");
+  var argInput = $("abilityArg");
+
+  if (!preview && !confirm("Use this power now? Most powers can only be used once.")) {
+    return;
+  }
+
+  if (!btn || btn.disabled) return;
+
+  var abilityKey = selectedAbility;
+  var successful = false;
+
   btn.disabled = true;
-  if (out) { out.hidden = false; out.innerHTML = '<p class="muted">Working\u2026</p>'; }
+
+  if (previewBtn) previewBtn.disabled = true;
+
+  if (out) {
+    out.hidden = false;
+    out.innerHTML = '<p class="muted">Working…</p>';
+  }
+
   try {
-    var arg = (($("abilityArg") || {}).value || "").trim();
-    var res = await api("/api/me/abilities/use", { method: "POST", body: JSON.stringify({ key: selectedAbility, arg: arg || null, preview: !!preview }) });
-    if (out) out.innerHTML = (preview ? '<p class="eyebrow">PREVIEW \u2014 NOTHING HAS BEEN USED</p>' : "") + fmt(res.reply || "Done.") +
-      (res.public ? '<p class="eyebrow red" style="margin-top:.8rem">' + (preview ? "WOULD POST TO THE CASE FEED" : "POSTED TO THE CASE FEED") + "</p>" + fmt(res.public) : "");
-    toast(preview ? "Preview ready" : "Power used");
-    if (!preview) { var keep = out ? out.innerHTML : ""; await loadAbilities(); if (out && keep) { var list = $("abilityList"); if (list) list.insertAdjacentElement("afterend", out); out.hidden = false; out.innerHTML = keep; } }
-  } catch (e) { if (out) out.innerHTML = errHtml(e); toast(e.message); }
-  finally { btn.disabled = false; }
+    var arg = ((argInput || {}).value || "").trim();
+
+    var res = await api("/api/me/abilities/use", {
+      method: "POST",
+      body: JSON.stringify({
+        key: abilityKey,
+        arg: arg || null,
+        preview: !!preview
+      })
+    });
+
+    if (!res || res.ok !== true) {
+      throw new Error("The server did not confirm this ability.");
+    }
+
+    successful = true;
+
+    if (out) {
+      out.innerHTML =
+        (preview
+          ? '<p class="eyebrow">PREVIEW — NOTHING HAS BEEN USED</p>'
+          : '<p class="eyebrow red">POWER SUCCESSFULLY RECORDED</p>') +
+        fmt(res.reply || "Done.") +
+        (res.public
+          ? '<p class="eyebrow red" style="margin-top:.8rem">' +
+            (preview ? "WOULD POST TO THE CASE FEED" : "POSTED TO THE CASE FEED") +
+            "</p>" + fmt(res.public)
+          : "");
+    }
+
+    if (!preview) {
+      document.querySelectorAll("[data-ability-card]").forEach(function (card) {
+        if (card.getAttribute("data-ability-card") !== abilityKey) return;
+
+        card.classList.add("is-used");
+
+        var pill = card.querySelector(".pill");
+        if (pill) pill.textContent = "USED";
+
+        var select = card.querySelector("[data-ability]");
+        if (select) select.remove();
+      });
+
+      if (argInput) argInput.disabled = true;
+
+      toast("Power used and recorded");
+    } else {
+      toast("Preview ready");
+    }
+
+  } catch (e) {
+    successful = false;
+
+    if (out) {
+      out.innerHTML = errHtml(e);
+    }
+
+    toast(e.message || "The ability could not be completed.");
+
+  } finally {
+    if (successful && !preview) {
+      btn.disabled = true;
+      if (previewBtn) previewBtn.disabled = true;
+    } else {
+      btn.disabled = false;
+      if (previewBtn) previewBtn.disabled = false;
+    }
+  }
 }
 
 /* ---------- Ask ---------- */
