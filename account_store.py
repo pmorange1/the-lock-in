@@ -327,11 +327,23 @@ def list_memberships(account_id):
         db.close()
 
 def account_owns_player(account_id, player):
-    """True only if this account is linked to this exact character."""
+    """Confirm this account owns the exact active character assignment."""
+
     return any(
-        (m.get("room_code") or "").upper() == (player.get("case_code") or "").upper()
-        and (m.get("player_name") or "").casefold() == (player.get("name") or "").casefold()
-        and m.get("role_key") == player.get("role_key")
+        (m.get("room_code") or "").strip().upper()
+        == (player.get("case_code") or "").strip().upper()
+
+        and (m.get("player_name") or "").strip().casefold()
+        == (player.get("name") or "").strip().casefold()
+
+        and m.get("role_key")
+        == player.get("role_key")
+
+        and bool(m.get("is_archivist"))
+        == bool(player.get("is_archivist"))
+
+        and m.get("status") == "active"
+
         for m in list_memberships(account_id)
     )
 
