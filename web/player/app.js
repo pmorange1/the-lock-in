@@ -10,7 +10,7 @@ var INBOX_READ = {};
 var INBOX_KNOWN = {};
 var INBOX_BASELINED = false;
 var INBOX_TIMER = null;
-var SUB_TABS = ["abilities", "ask", "moments", "notebook"];
+var SUB_TABS = ["abilities", "ask", "chat", "moments", "notebook"];
 var TABS = ["home", "dossier", "evidence", "more"].concat(SUB_TABS);
 var TOKEN_KEY = "lockin_token";
 
@@ -728,6 +728,10 @@ function tab(name, skipLoad) {
     b.classList.toggle("active", on);
     if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
   });
+    if (name !== "chat" && HOUSE_CHAT_TIMER) {
+    clearInterval(HOUSE_CHAT_TIMER);
+    HOUSE_CHAT_TIMER = null;
+  }
   closeSheets();
   window.scrollTo(0, 0);
   if (name === "home") loadHome();
@@ -735,6 +739,7 @@ function tab(name, skipLoad) {
   else if (name === "evidence" && !skipLoad) loadEvidence();
   else if (name === "abilities") loadAbilities();
   else if (name === "ask") loadAsk();
+  else if (name === "chat") openHouseChat();
   else if (name === "moments") loadMoments();
   else if (name === "notebook") renderNotebook();
 }
@@ -1300,6 +1305,124 @@ function nbSubmit() {
   nbSave(list); nbClearForm(); renderNotebook(); toast("Note saved");
 }
 
+
+/* ---------- House Chat ---------- */
+
+var HOUSE_CHAT_TIMER = null;
+var HOUSE_CHAT_LOADING = false;
+var HOUSE_CHAT_FIRST_LOAD = true;
+
+async function loadHouseChat() {
+  if (HOUSE_CHAT_LOADING || $("tab-chat").hidden) return;
+
+  HOUSE_CHAT_LOADING = true;
+
+  var host = $("houseChatMessages");
+  if (!host) {
+    HOUSE_CHAT_LOADING = false;
+    return;
+  }
+
+  var wasNearBottom =
+    host.scrollHeight - host.scrollTop - host.clientHeight < 100;
+
+  try {
+    var result = await api("/api/me/house-chat");
+    var messages = result.messages || [];
+
+    if (!messages.length) {
+      host.innerHTML =
+        '<div class="house-chat-empty">' +
+        '<span>✦</span>' +
+        '<h3>The house is quiet.</h3>' +
+        '<p>Start the discussion. What do you think happened?</p>' +
+        '</div>';
+    } else {
+      host.innerHTML = messages.map(function (m) {
+        var mine = ME && m.player_name === ME.name;
+        var date = new Date(Number(m.created_at) * 1000);
+        var time = isNaN(date.getTime())
+          ? ""
+          : date.toLocaleTimeString([], {
+              hour: "2-digit",
+              minute: "2-digit"
+            });
+
+        return '<article class="house-chat-message' +
+          (mine ? ' mine' : '') + '">' +
+          '<div class="house-chat-message-meta">' +
+          '<strong>' + esc(m.player_name) + '</strong>' +
+          '<time>' + esc(time) + '</time>' +
+          '</div>' +
+          '<p>' + esc(m.message).replace(/\n/g, "<br>") + '</p>' +
+          '</article>';
+      }).join("");
+    }
+
+    if (HOUSE_CHAT_FIRST_LOAD || wasNearBottom) {
+      host.scrollTop = host.scrollHeight;
+    }
+
+    HOUSE_CHAT_FIRST_LOAD = false;
+
+  } catch (e) {
+    if (host.children.length === 0) {
+      host.innerHTML = errHtml(e);
+    }
+  } finally {
+    HOUSE_CHAT_LOADING = false;
+  }
+}
+
+function openHouseChat() {
+  HOUSE_CHAT_FIRST_LOAD = true;
+  loadHouseChat();
+
+  if (HOUSE_CHAT_TIMER) clearInterval(HOUSE_CHAT_TIMER);
+
+  HOUSE_CHAT_TIMER = setInterval(function () {
+    if (!$("tab-chat").hidden) loadHouseChat();
+  }, 5000);
+}
+
+async function sendHouseChat() {
+  var input = $("houseChatInput");
+  var button = $("btnHouseChatSend");
+  var message = (input && input.value || "").trim();
+
+  if (!message) {
+    toast("Write a message first.");
+    return;
+  }
+
+  if (message.length > 500) {
+    toast("Messages must be 500 characters or fewer.");
+    return;
+  }
+
+  if (button) button.disabled = true;
+
+  try {
+    await api("/api/me/house-chat", {
+      method: "POST",
+      body: JSON.stringify({ message: message })
+    });
+
+    input.value = "";
+    setText("houseChatCount", "0 / 500");
+
+    await loadHouseChat();
+    toast("Message sent");
+
+  } catch (e) {
+    toast(e.message || "Could not send your message.");
+  } finally {
+    if (button) button.disabled = false;
+    if (input) input.focus();
+  }
+}
+
+
 /* ---------- wiring ---------- */
 function on(id, fn) { var el = $(id); if (el) el.addEventListener("click", fn); }
 async function join() {
@@ -1379,6 +1502,14 @@ if ((el = t.closest("[data-inbox-item]"))) {
   on("btnAbilityRun", function () { runAbility(false); });
   on("btnAbilityPreview", function () { runAbility(true); });
   on("btnOfficeHours", sendQuestion);
+  on("btnHouseChatSend", sendHouseChat);
+
+  var chatInput = $("houseChatInput");
+  if (chatInput) {
+    chatInput.addEventListener("input", function () {
+      setText("houseChatCount", chatInput.value.length + " / 500");
+    });
+  }
   on("btnSubmitSuspects", submitSuspects);
   on("btnChallenge", submitChallenge);
   on("btnFinalVote", submitFinal);
