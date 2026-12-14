@@ -1428,11 +1428,12 @@ function openHouseChat() {
   if (HOUSE_CHAT_TIMER) clearInterval(HOUSE_CHAT_TIMER);
 
   HOUSE_CHAT_TIMER = setInterval(function () {
-  if (!$("tab-chat").hidden) {
-    loadHouseChat();
-    loadHouseAnnouncements();
-  }
-}, 5000);
+    if (!$("tab-chat").hidden) {
+      loadHouseChat();
+      loadHouseAnnouncements();
+    }
+  }, 5000);
+}
 
 async function sendHouseChat() {
   var input = $("houseChatInput");
