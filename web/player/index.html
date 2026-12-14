@@ -234,6 +234,15 @@
       <div class="toolkit-intro"><h1 class="serif">Field toolkit</h1><p>What you carry with you through the house.</p></div>
       <button type="button" class="more-card" data-go="abilities"><span class="more-ico" aria-hidden="true">✦</span><span><b>Role powers</b><small>Use what only your character can do</small></span></button>
       <button type="button" class="more-card" data-go="ask"><span class="more-ico" aria-hidden="true">?</span><span><b>Ask the Archivist</b><small>Put a question during office hours</small></span></button>
+      
+      <button type="button" class="more-card" data-go="chat">
+          <span class="more-ico" aria-hidden="true">✉</span>
+          <span>
+              <b>House Chat</b>
+              <small>Discuss the investigation with everyone in the house</small>
+          </span>
+      </button>
+
       <button type="button" class="more-card" data-go="moments"><span class="more-ico" aria-hidden="true">⚖︎</span><span><b>Votes and decisions</b><small>Suspects, challenge and final vote</small></span></button>
       <button type="button" class="more-card" data-go="notebook"><span class="more-ico" aria-hidden="true">✎</span><span><b>Private notebook</b><small>Saved only on this device</small></span></button>
       <button type="button" class="btn secondary" id="btnLogout">Log out</button>
@@ -256,6 +265,40 @@
         <div class="row-between"><p class="eyebrow red">OFFICE HOURS</p><span id="ohRemaining" class="pill pill-neutral"></span></div>
         <h1 class="serif">Ask the Archivist</h1>
       </div>
+      
+    <div id="tab-chat" class="tab-panel" hidden>
+      <div class="panel-head">
+        <p class="eyebrow red">THE HOUSE · LIVE DISCUSSION</p>
+        <h1 class="serif">House Chat</h1>
+        <p class="muted">Everyone in this game can see what you write. Choose your words carefully.</p>
+      </div>
+
+    <div class="house-chat-card">
+      <div class="house-chat-heading">
+        <span class="house-chat-live"></span>
+        <span>HOUSE DISCUSSION</span>
+        <span class="house-chat-refresh">Updates automatically</span>
+    </div>
+
+    <div id="houseChatMessages" class="house-chat-messages"
+         aria-live="polite">
+      <p class="muted">Opening the house discussion…</p>
+    </div>
+
+    <div class="house-chat-compose">
+      <textarea id="houseChatInput" rows="2" maxlength="500"
+        placeholder="Share a thought, question or theory…"></textarea>
+      <div class="house-chat-compose-footer">
+        <span id="houseChatCount">0 / 500</span>
+        <button type="button" class="btn" id="btnHouseChatSend">
+          Send message
+        </button>
+      </div>
+      <p class="muted small">Messages are visible to every player in this game.</p>
+    </div>
+  </div>
+</div>
+
       <div class="card">
         <label style="margin-top:0">Your question<textarea id="ohQuestion" rows="3" maxlength="500"></textarea></label>
         <button type="button" class="btn" id="btnOfficeHours">Send question</button>
