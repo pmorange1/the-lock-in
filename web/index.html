@@ -234,6 +234,39 @@
 
   <section id="houseChatPanel"
            class="communications-panel">
+  <div class="official-announcement-composer">
+  <p class="eyebrow red">THE HOUSE · OFFICIAL NOTICE</p>
+  <h2>Issue an announcement</h2>
+  <p class="muted small">
+    This message will be delivered to every player in the active game.
+  </p>
+
+  <form id="houseAnnouncementForm">
+    <textarea
+      id="houseAnnouncementMessage"
+      rows="4"
+      maxlength="1000"
+      placeholder="Write your official announcement…"
+      required
+    ></textarea>
+
+    <div class="house-announcement-footer">
+      <span class="muted small">Maximum 1,000 characters</span>
+      <button type="submit" class="btn">
+        Publish announcement
+      </button>
+    </div>
+  </form>
+
+  <p id="houseAnnouncementStatus" class="muted small"></p>
+</div>
+
+<div class="official-announcements-history">
+  <h3>Recent official announcements</h3>
+  <div id="gmHouseAnnouncements">
+    <p class="muted">No announcements loaded yet.</p>
+  </div>
+</div>
     <div class="section-heading">
       <div>
         <p class="eyebrow red">THE HOUSE · LIVE CONVERSATION</p>
@@ -391,7 +424,7 @@
 <div id="masterModal" class="modal" hidden><div class="modal-card"><h3>Master file</h3><pre id="masterBody"></pre><button data-close class="btn secondary">Close</button></div></div>
 <div id="msgModal" class="modal" hidden><div class="modal-card"><h3 id="msgModalTitle">Message</h3><pre id="msgModalBody"></pre><button id="copyMsg" class="btn secondary">Copy</button><button data-close class="btn">Close</button></div></div>
 
-<script src="/app.js?v=18" defer></script>
+<script src="/app.js?v=19" defer></script>
 <script src="/gm_vote_locks.js" defer></script>
 </body>
 </html>
