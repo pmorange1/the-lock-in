@@ -674,6 +674,34 @@ def gm_office_answer(qid: int, body: OfficeAnswerRequest):
         raise HTTPException(400, str(e))
 
 
+@app.get("/api/gm/house-chat")
+def gm_house_chat():
+    # Confirm that a game is active.
+    require_scenario()
+
+    # Use the room code belonging to the current player game.
+    from player_access import load_access
+    from house_chat import list_messages
+
+    access = load_access()
+
+    if not access or not access.get("case_code"):
+        raise HTTPException(
+            status_code=404,
+            detail="No active player game is available."
+        )
+
+    messages = list_messages(
+        access["case_code"],
+        limit=100
+    )
+
+    return {
+        "messages": messages,
+        "count": len(messages)
+    }
+
+
 @app.get("/api/gm/ability-log")
 def gm_ability_log():
     from abilities import _load
