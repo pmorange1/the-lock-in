@@ -747,3 +747,475 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
   .topbrand small{font-size:.58rem}
   .gm-badge{font-size:.6rem;padding:.2rem .4rem}
 }
+
+/* =====================================================
+   THE LOCK-IN — GM CONTROL ROOM
+   Stage 1: Visual redesign
+   Existing functionality remains unchanged.
+===================================================== */
+
+:root {
+  --bg: #151210;
+  --panel: #211c18;
+  --panel-2: #2b231d;
+  --text: #f2e5d2;
+  --muted: #b5a18b;
+  --line: rgba(207,164,104,.2);
+  --line-strong: rgba(207,164,104,.4);
+  --gold: #d6a45e;
+  --red: #a7463d;
+  --font: Inter, system-ui, sans-serif;
+  --serif: "Cormorant Garamond", Georgia, serif;
+}
+
+html {
+  background: var(--bg);
+}
+
+body {
+  background:
+    radial-gradient(ellipse at 75% 0%, #302319 0%, transparent 45%),
+    linear-gradient(145deg, #171310, #100e0c);
+  color: var(--text);
+}
+
+body,
+button,
+input,
+select,
+textarea {
+  font-family: var(--font);
+}
+
+.serif,
+h1,
+h2,
+h3 {
+  font-family: var(--serif);
+}
+
+h1 {
+  color: #f3d3a0;
+  font-size: clamp(2rem, 5vw, 3rem);
+}
+
+h2,
+h3 {
+  color: #e9c18a;
+}
+
+.muted,
+.small,
+.lead {
+  color: var(--muted);
+}
+
+.eyebrow,
+.eyebrow.red {
+  color: var(--gold);
+  letter-spacing: .13em;
+}
+
+/* Sidebar */
+
+.drawer {
+  background:
+    linear-gradient(180deg, rgba(37,27,20,.98), rgba(18,15,13,.99));
+  border-right: 1px solid var(--line-strong);
+  box-shadow: 8px 0 30px rgba(0,0,0,.3);
+  padding: 1.4rem 1rem;
+}
+
+.brand {
+  padding: .8rem .4rem 1.5rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.brand > span {
+  font-size: 1.8rem;
+}
+
+.brand b {
+  color: var(--gold);
+  font-family: var(--serif);
+  font-size: 1.7rem;
+  letter-spacing: .04em;
+}
+
+.brand small {
+  display: block;
+  color: var(--muted);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.nav-label {
+  color: #9c8061;
+  font-size: .65rem;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  margin-top: 1.5rem;
+}
+
+.nav-group {
+  display: grid;
+  gap: .35rem;
+}
+
+.nav-item {
+  color: #c7b49e;
+  padding: .85rem .8rem;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  font-size: .88rem;
+  transition: .2s ease;
+}
+
+.nav-item.active,
+.nav-item:hover {
+  color: #f4d5a4;
+  background: linear-gradient(100deg, #49321f, #2d2119);
+  border-color: rgba(214,164,94,.45);
+}
+
+/* Header */
+
+.topbar {
+  background: rgba(18,15,13,.92);
+  border-bottom: 1px solid var(--line);
+  min-height: 68px;
+  padding: .8rem 1.5rem;
+}
+
+.topbrand b {
+  color: var(--gold);
+  font-family: var(--serif);
+  font-size: 1.35rem;
+}
+
+.topbrand small {
+  display: block;
+  color: var(--muted);
+  font-size: .65rem;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.gm-badge,
+.stamp {
+  color: var(--gold);
+  border-color: var(--gold);
+  background: rgba(214,164,94,.07);
+}
+
+/* Main content */
+
+.content {
+  max-width: 1100px;
+  padding: 1.3rem;
+}
+
+.mobile-command,
+.panel,
+.message-card,
+.sent-panel,
+.modal-card,
+.run-strip,
+.note,
+.quick-action,
+.journey-day {
+  color: var(--text);
+  background: linear-gradient(145deg, #29221c, #1c1814);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(0,0,0,.2);
+}
+
+.mobile-command {
+  padding: 1.2rem;
+}
+
+.command-case {
+  background: #181411;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+
+.command-stats {
+  gap: .65rem;
+}
+
+.command-stat {
+  background: #30251d;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.command-stat span {
+  color: var(--gold);
+}
+
+.command-stat b {
+  color: #f4d5a4;
+}
+
+.run-strip {
+  padding: 1.2rem;
+  background: linear-gradient(120deg, #39291c, #211a15);
+  border-color: rgba(214,164,94,.4);
+}
+
+.run-heading {
+  color: #f1d0a0;
+}
+
+/* Buttons */
+
+.btn {
+  min-height: 44px;
+  padding: .65rem 1rem;
+  color: #1d1711;
+  background: linear-gradient(135deg, #e7bd7e, #c18b49);
+  border: 1px solid #edc78d;
+  border-radius: 8px;
+  box-shadow: 0 3px 12px rgba(0,0,0,.2);
+  font-weight: 700;
+}
+
+.btn:hover {
+  filter: brightness(1.1);
+}
+
+.btn.secondary {
+  color: #e7c99f;
+  background: #282019;
+  border: 1px solid var(--line-strong);
+  box-shadow: none;
+}
+
+.btn:disabled {
+  opacity: .45;
+}
+
+/* Schedule */
+
+.day-pills {
+  gap: .5rem;
+}
+
+.day-pill {
+  color: var(--muted);
+  background: #211b16;
+  border: 1px solid var(--line);
+  padding: .55rem .9rem;
+}
+
+.day-pill.active {
+  color: #21170e;
+  background: var(--gold);
+  border-color: var(--gold);
+}
+
+.section-heading h2 {
+  color: #edc58e;
+}
+
+.message-card {
+  padding: 1rem;
+  border-left: 3px solid var(--gold);
+}
+
+.message-card.is-posted {
+  border-left-color: #6e9c69;
+  opacity: .72;
+}
+
+.msg-title {
+  color: #f0d1a1;
+  font-size: 1.3rem;
+}
+
+.msg-body {
+  color: #c4b29d;
+}
+
+.msg-time,
+.msg-who {
+  color: var(--gold);
+}
+
+/* Forms */
+
+input,
+select,
+textarea {
+  width: 100%;
+  color: #f2e5d2;
+  background: #171310;
+  border: 1px solid #594632;
+  border-radius: 8px;
+  padding: .7rem;
+  font-size: 16px;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: 2px solid rgba(214,164,94,.35);
+  border-color: var(--gold);
+}
+
+label {
+  color: #e3bd89;
+}
+
+::placeholder {
+  color: #887765;
+}
+
+/* Case briefing */
+
+.case-summary-editor {
+  background: linear-gradient(145deg, #30241b, #1b1713);
+  border: 1px solid var(--line-strong);
+  border-left: 4px solid var(--gold);
+  border-radius: 10px;
+}
+
+.case-summary-editor h2 {
+  color: #f0ca94;
+}
+
+/* Player accounts */
+
+.player-account-card {
+  background: #211b16;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 1rem;
+  margin: .7rem 0;
+}
+
+.player-account-card strong {
+  color: #f0d0a0;
+}
+
+.player-account-status {
+  color: #8fbd82;
+}
+
+/* Dialogs and notifications */
+
+.modal {
+  background: rgba(0,0,0,.8);
+  backdrop-filter: blur(8px);
+}
+
+.modal-card {
+  background: #211b16;
+  border-color: var(--line-strong);
+}
+
+.notice {
+  color: #f2e5d2;
+  background: #39291d;
+  border: 1px solid var(--gold);
+  box-shadow: 0 8px 30px rgba(0,0,0,.4);
+}
+
+/* Mobile navigation */
+
+.bottom-nav {
+  background: rgba(20,16,13,.98);
+  border-top: 1px solid var(--line-strong);
+  box-shadow: 0 -8px 25px rgba(0,0,0,.4);
+  padding-bottom: calc(.35rem + env(safe-area-inset-bottom, 0px));
+}
+
+.bottom-nav button {
+  color: #b7a38b;
+}
+
+.bottom-nav button.active {
+  color: var(--gold);
+}
+
+/* Login screen */
+
+.gm-locked {
+  background:
+    radial-gradient(ellipse at 50% 20%, #3a291c, #100e0c 70%);
+}
+
+.gm-login-card {
+  color: var(--text);
+  background: linear-gradient(145deg, #30241b, #181411);
+  border: 1px solid var(--line-strong);
+  box-shadow: 0 20px 70px rgba(0,0,0,.55);
+  border-radius: 14px;
+}
+
+.gm-login-card h1 {
+  color: #f0ca94;
+}
+
+.gm-login-card p {
+  color: var(--muted);
+}
+
+/* Desktop layout */
+
+@media (min-width: 900px) {
+  .drawer {
+    width: 16rem;
+  }
+
+  .main-wrap {
+    margin-left: 16rem;
+  }
+
+  .content {
+    padding: 1.8rem 2rem 3rem;
+  }
+
+  .run-layout {
+    grid-template-columns: minmax(0, 1.5fr) minmax(17rem, .8fr);
+    gap: 1.2rem;
+  }
+}
+
+/* Small mobile screens */
+
+@media (max-width: 600px) {
+  .content {
+    padding: .85rem .8rem 6.5rem;
+  }
+
+  .topbar {
+    padding: .7rem .9rem;
+  }
+
+  .mobile-command {
+    padding: .9rem;
+  }
+
+  .command-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .command-stat {
+    padding: .55rem .25rem;
+  }
+
+  .command-stat b {
+    font-size: 1.45rem;
+  }
+
+  .run-strip {
+    padding: .9rem;
+  }
+
+  .bottom-nav button {
+    font-size: .62rem;
+  }
+}
