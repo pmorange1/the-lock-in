@@ -10,6 +10,7 @@ var INBOX_READ = {};
 var INBOX_KNOWN = {};
 var INBOX_BASELINED = false;
 var INBOX_TIMER = null;
+var HOUSE_ANNOUNCEMENTS_TIMER = null;
 var SUB_TABS = ["abilities", "ask", "chat", "moments", "notebook"];
 var TABS = ["home", "dossier", "evidence", "more"].concat(SUB_TABS);
 var TOKEN_KEY = "lockin_token";
@@ -323,7 +324,15 @@ function showApp() {
 
   if ($("view-join")) $("view-join").hidden = true;
   if ($("appShell")) $("appShell").hidden = false;
+    loadHouseAnnouncements();
 
+  if (HOUSE_ANNOUNCEMENTS_TIMER) {
+    clearInterval(HOUSE_ANNOUNCEMENTS_TIMER);
+  }
+
+  HOUSE_ANNOUNCEMENTS_TIMER = setInterval(function () {
+    if (TOKEN) loadHouseAnnouncements();
+  }, 15000);
   startInboxWatcher();
 }
 function joinError(msg) {
@@ -391,6 +400,10 @@ function showLinkProblem(msg, q) {
 
 function logout(msg) {
   stopInboxWatcher();
+    if (HOUSE_ANNOUNCEMENTS_TIMER) {
+    clearInterval(HOUSE_ANNOUNCEMENTS_TIMER);
+    HOUSE_ANNOUNCEMENTS_TIMER = null;
+  }
   TOKEN = null;
   ME = null;
 
@@ -780,6 +793,8 @@ function renderHomeBriefing(d) {
 
   
 async function loadHome() {
+  loadHouseAnnouncements();
+
   try {
     var d = await api("/api/public/today");
 
@@ -1314,7 +1329,7 @@ var HOUSE_CHAT_FIRST_LOAD = true;
 var HOUSE_ANNOUNCEMENTS_LOADING = false;
 
 async function loadHouseAnnouncements() {
-  if (HOUSE_ANNOUNCEMENTS_LOADING || $("tab-chat").hidden) return;
+  if (HOUSE_ANNOUNCEMENTS_LOADING) return;
 
   var host = $("playerHouseAnnouncements");
   if (!host) return;
