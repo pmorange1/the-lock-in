@@ -81,6 +81,11 @@ class FinalVoteRequest(BaseModel):
     lookout_path: Optional[str] = None
 
 
+class HouseChatRequest(BaseModel):
+    message: str
+
+
+
 def _evidence_kind(title: str, text: str) -> str:
     blob = f"{title} {text}".lower()
     if any(k in blob for k in ("camera", "cctv", "photo", "image", "footage", "offline", "video")):
@@ -391,6 +396,51 @@ def register_player_routes(app, load_json, require_scenario):
             "case_name": active.get("case_name"),
             "case_code": active_code,
         }
+
+    
+    @app.get("/api/me/house-chat")
+    def get_house_chat(
+        authorization: Optional[str] = Header(default=None)
+    ):
+        p = require_player(authorization)
+
+        from house_chat import list_messages
+
+        return {
+            "messages": list_messages(p["case_code"])
+        }
+
+
+    @app.post("/api/me/house-chat")
+    def send_house_chat(
+        body: HouseChatRequest,
+        authorization: Optional[str] = Header(default=None)
+    ):
+        p = require_player(authorization)
+
+        from house_chat import (
+            post_message,
+            ChatRateLimitError,
+        )
+
+        try:
+            message = post_message(
+                p["case_code"],
+                p["name"],
+                body.message,
+            )
+
+            return {
+                "ok": True,
+                "message": message,
+            }
+
+        except ChatRateLimitError as e:
+            raise HTTPException(429, str(e))
+
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+
 
     @app.post("/api/account/join")
     def account_join(
