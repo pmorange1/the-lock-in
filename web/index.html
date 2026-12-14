@@ -190,8 +190,9 @@
           <summary>Quick links</summary>
           <div class="quick-actions compact">
             <button class="quick-action" data-jump="setup"><span>⚙</span><b>Setup &amp; links</b></button>
-            <button class="quick-action" data-jump="players"><span>♟</span><b>Players</b></button>
-            <button class="quick-action" data-jump="journey"><span>◷</span><b>Full schedule</b></button>
+            <button class="nav-item" data-view="journey">Schedule</button>
+            <button class="nav-item" data-view="communications">Communications</button>
+            <button class="nav-item" data-view="players">Players</button>
             <button class="quick-action" data-jump="files"><span>▤</span><b>Case files</b></button>
           </div>
         </details>
@@ -205,6 +206,46 @@
     <p class="lead">Post group items to everyone's Today feed. Post private items to that player's For you feed.</p>
     <div id="journeyList"></div>
   </section>
+
+  
+<section id="view-communications" class="view" hidden>
+  <p class="eyebrow red">Official correspondence</p>
+  <h1 class="serif">Communications</h1>
+  <p class="lead">
+    Private questions from players, answered by the Archivist.
+    This is separate from House Chat.
+  </p>
+
+  <div class="command-stats">
+    <div class="command-stat">
+      <span>AWAITING REPLY</span>
+      <b id="commsPending">—</b>
+      <small>Questions</small>
+    </div>
+    <div class="command-stat">
+      <span>ANSWERED</span>
+      <b id="commsAnswered">—</b>
+      <small>Questions</small>
+    </div>
+    <div class="command-stat">
+      <span>PLAYERS</span>
+      <b id="commsPlayers">—</b>
+      <small>In the house</small>
+    </div>
+  </div>
+
+  <div class="section-heading">
+    <h2>Player correspondence</h2>
+    <button type="button" class="btn secondary"
+            id="refreshCommunications">
+      Refresh
+    </button>
+  </div>
+
+  <div id="communicationsList">
+    <p class="muted">Loading correspondence…</p>
+  </div>
+</section>
 
   
 <section id="view-players" class="view" hidden>
@@ -288,6 +329,7 @@
 <nav class="bottom-nav" aria-label="Main">
   <button type="button" data-view="today" class="active"><span class="ico">●</span>Today</button>
   <button type="button" data-view="journey"><span class="ico">≡</span>Schedule</button>
+  <button type="button" data-view="communications"><span class="ico">✉</span>Messages</button>
   <button type="button" data-view="players"><span class="ico">♟</span>Players</button>
   <button type="button" data-view="setup"><span class="ico">⚙</span>Setup</button>
   <button type="button" data-view="files"><span class="ico">▤</span>Files</button>
