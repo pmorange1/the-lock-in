@@ -149,7 +149,7 @@ def case_location_meta(s: dict) -> dict:
 
 def register_player_routes(app, load_json, require_scenario):
     
-    def require_account(authorization: Optional[str] = None):
+        def require_account(authorization: Optional[str] = None):
         if not authorization:
             raise HTTPException(401, "Account login required.")
 
@@ -161,12 +161,11 @@ def register_player_routes(app, load_json, require_scenario):
         except ValueError as e:
             raise HTTPException(401, str(e))
 
-        @app.get("/api/account/roster")
+    @app.get("/api/account/roster")
     def account_roster(
         room_code: str = Query(...),
         authorization: Optional[str] = Header(default=None),
     ):
-        # Require a signed-in permanent account.
         require_account(authorization)
 
         from player_access import load_access
@@ -185,7 +184,10 @@ def register_player_routes(app, load_json, require_scenario):
         active_code = (active.get("case_code") or "").strip().upper()
 
         if requested_code != active_code:
-            raise HTTPException(404, "That room code is not the active game.")
+            raise HTTPException(
+                404,
+                "That room code is not the active game."
+            )
 
         claimed = list_claimed_player_names(active_code)
 
