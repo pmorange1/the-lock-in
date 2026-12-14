@@ -435,6 +435,7 @@ def register_player_routes(app, load_json, require_scenario):
         except ValueError as e:
             raise HTTPException(400, str(e))
 
+    
     @app.post("/api/account/link-current")
     def account_link_current(
         body: AccountLinkRequest,
@@ -448,7 +449,7 @@ def register_player_routes(app, load_json, require_scenario):
         from account_store import create_membership, list_memberships
 
         try:
-             player = parse_token(body.game_token)
+            player = parse_token(body.game_token)
         except ValueError as e:
             raise HTTPException(401, str(e))
 
@@ -483,7 +484,7 @@ def register_player_routes(app, load_json, require_scenario):
             roster_player.get("role_key") != player.get("role_key")
             or bool(roster_player.get("is_archivist"))
             != bool(player.get("is_archivist"))
-       ):
+        ):
             raise HTTPException(403, "The character assignment does not match the active roster.")
 
         existing = next(
@@ -498,9 +499,7 @@ def register_player_routes(app, load_json, require_scenario):
             same_character = (
                 (existing.get("player_name") or "").strip().casefold()
                 == (player.get("name") or "").strip().casefold()
-
                 and existing.get("role_key") == player.get("role_key")
-
                 and bool(existing.get("is_archivist"))
                 == bool(player.get("is_archivist"))
             )
@@ -520,7 +519,7 @@ def register_player_routes(app, load_json, require_scenario):
             return {
                 "ok": True,
                 "membership": existing,
-                "already": True.
+                "already": True,
             }
 
         try:
@@ -537,8 +536,9 @@ def register_player_routes(app, load_json, require_scenario):
 
         return {
             "ok": True,
-            "membership": membership
+            "membership": membership,
         }
+
 
     def require_player(authorization: Optional[str] = None) -> dict:
         if not authorization:
