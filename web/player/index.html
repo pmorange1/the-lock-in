@@ -90,8 +90,27 @@
   <section id="accountJoinPanel" hidden>
     <hr>
     <p class="eyebrow red">YOUR GAME</p>
-    <h2 class="serif">Enter the house</h2>
-    <div class="upcoming-games-section">
+    
+<h2 class="serif">Enter the house</h2>
+
+<section id="activeGamePanel" hidden>
+  <hr>
+  <p class="eyebrow red">YOUR CURRENT GAME</p>
+  <h3 id="activeGameTitle" class="serif">Your game</h3>
+  <p id="activeGameDate" class="muted small"></p>
+  <div class="card">
+    <p class="eyebrow red">YOUR CHARACTER</p>
+    <h2 id="activePlayerName" class="serif"></h2>
+    <p id="activePlayerRole" class="muted"></p>
+  </div>
+  <div class="card">
+    <p class="eyebrow red">YOUR PRIVATE DOSSIER</p>
+    <div id="activePlayerDossier"></div>
+  </div>
+</section>
+
+<div class="upcoming-games-section">
+
       <p class="eyebrow red">WHAT'S COMING UP</p>
       <h3>Upcoming games</h3>
       <div id="upcomingGamesList">
