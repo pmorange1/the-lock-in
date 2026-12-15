@@ -26,6 +26,10 @@ class UpcomingGameRequest(BaseModel):
     case_id: str
     start_date: str
 
+class UpcomingGameEnrolmentRequest(BaseModel):
+    upcoming_game_id: str
+    player_name: str
+
 
 class AccountLoginRequest(BaseModel):
     email: str
@@ -362,6 +366,29 @@ def register_player_routes(app, load_json, require_scenario):
             "token": token,
             "account": account,
             "memberships": list_memberships(account_id),
+        }
+
+    @app.post("/api/upcoming-games/enrol")
+    def enrol_in_upcoming_game(
+        body: UpcomingGameEnrolmentRequest,
+        authorization: Optional[str] = Header(default=None),
+    ):
+        account = require_account(authorization)
+
+        from account_store import enrol_account_in_upcoming_game
+
+        try:
+            enrolment = enrol_account_in_upcoming_game(
+                body.upcoming_game_id,
+                account["id"],
+                body.player_name,
+            )
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+
+        return {
+            "ok": True,
+            "enrolment": enrolment,
         }
 
     @app.get("/api/upcoming-games")
