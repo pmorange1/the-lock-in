@@ -998,7 +998,7 @@ def close_upcoming_game_enrolment(upcoming_game_id):
 
 
 def reserve_upcoming_game_start(upcoming_game_id):
-    """Validate and reserve a closed game for its one-time start."""
+    """Reserve a closed game while its files are being generated."""
     init_db()
 
     upcoming_game_id = (upcoming_game_id or "").strip()
@@ -1009,7 +1009,6 @@ def reserve_upcoming_game_start(upcoming_game_id):
     db = _connect()
 
     try:
-        # Prevent two start requests from passing the checks together.
         db.execute("BEGIN IMMEDIATE")
 
         game = db.execute(
@@ -1034,14 +1033,15 @@ def reserve_upcoming_game_start(upcoming_game_id):
             """
             SELECT id
             FROM upcoming_games
-            WHERE status = 'started'
+            WHERE status IN ('starting', 'started')
             LIMIT 1
             """
         ).fetchone()
 
         if active_game:
             raise ValueError(
-                "Another game is already active. Finish it before starting another."
+                "Another game is already starting or active. "
+                "Finish it before starting another."
             )
 
         enrolments = db.execute(
@@ -1073,12 +1073,11 @@ def reserve_upcoming_game_start(upcoming_game_id):
         db.execute(
             """
             UPDATE upcoming_games
-            SET status = 'started',
-                started_at = ?,
+            SET status = 'starting',
                 updated_at = ?
             WHERE id = ?
             """,
-            (now, now, upcoming_game_id),
+            (now, upcoming_game_id),
         )
 
         db.commit()
@@ -1086,7 +1085,10 @@ def reserve_upcoming_game_start(upcoming_game_id):
         return {
             "ok": True,
             "game_id": upcoming_game_id,
-            "started_at": now,
+            "title": game["title"],
+            "case_id": game["case_id"],
+            "start_date": game["start_date"],
+            "status": "starting",
             "player_count": player_count,
             "total_with_archivist": player_count + 1,
             "enrolments": [dict(row) for row in enrolments],
