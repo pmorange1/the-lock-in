@@ -972,6 +972,67 @@ async function loadUpcomingEnrolments() {
     list.textContent = "Could not load upcoming games: " + e.message;
   }
 }
+
+async function openArchivistGameView(gameId, container, button) {
+  button.disabled = true;
+  button.textContent = "Loading game…";
+  container.textContent = "Loading game records…";
+
+  try {
+    var result = await api(
+      "/api/gm/upcoming-games/" +
+      encodeURIComponent(gameId) +
+      "/archivist-view"
+    );
+
+    container.textContent = "";
+
+    var rosterHeading = document.createElement("h4");
+    rosterHeading.textContent = "Assigned roster";
+    container.appendChild(rosterHeading);
+
+    var rosterList = document.createElement("ul");
+
+    (result.roster || []).forEach(function(player) {
+      var item = document.createElement("li");
+      item.textContent =
+        player.player_name +
+        " — " +
+        (player.is_archivist ? "Archivist" : player.role_key);
+
+      rosterList.appendChild(item);
+    });
+
+    container.appendChild(rosterList);
+
+    var scheduleHeading = document.createElement("h4");
+    scheduleHeading.textContent = "Game schedule";
+    container.appendChild(scheduleHeading);
+
+    var schedule = document.createElement("pre");
+    schedule.textContent = JSON.stringify(
+      result.schedule || [],
+      null,
+      2
+    );
+    container.appendChild(schedule);
+
+    var masterHeading = document.createElement("h4");
+    masterHeading.textContent = "Archivist master file";
+    container.appendChild(masterHeading);
+
+    var master = document.createElement("pre");
+    master.textContent = result.master_file || "No master file.";
+    container.appendChild(master);
+
+    button.textContent = "Refresh game view";
+  } catch (e) {
+    container.textContent = "Could not load game: " + e.message;
+    button.textContent = "Try again";
+  } finally {
+    button.disabled = false;
+  }
+}
 function init(){
   document.querySelectorAll(".nav-item").forEach(function(b){b.addEventListener("click",function(){view(b.dataset.view);});});
   document.querySelectorAll(".bottom-nav button").forEach(function(b){b.addEventListener("click",function(){view(b.dataset.view);});});
