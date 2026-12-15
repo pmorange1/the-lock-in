@@ -18,16 +18,15 @@ uvicorn api.main:app --reload --port 8000
 
 Thin adapter over the pure-Python engine. Also serves `web/` at `/`.
 
-## Streamlit GM dashboard (`gm_dashboard/`)
+## Shared theme
 
-```bash
-pip install -r gm_dashboard/requirements.txt
-streamlit run gm_dashboard/app.py
-```
+Both the Archivist desk (`web/index.html`) and the player app (`web/player/index.html`)
+load `web/shared/lockin.css` last. It holds the shared palette, type, controls,
+header and bottom tab bar, so change the look there first.
 
 ## One-click deploy
 
-- **Render:** Connect this repo → uses `render.yaml`
+- **Render:** Connect this repo → uses `render.yaml` (attach a persistent disk and set `DATA_DIR`, or games and accounts reset on every deploy)
 - **Railway:** Connect this repo → uses `Dockerfile` / `railway.toml`
 
 Health check: `GET /health`

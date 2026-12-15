@@ -57,7 +57,10 @@ function itemCard(i){
   var html="<article class=\"message-card"+(done?" is-posted":"")+"\">";
   html+="<div class=\"msg-top\"><span class=\"msg-who\">"+who+"</span><span class=\"msg-time\">"+esc(i.time||"")+"</span></div>";
   html+="<h3 class=\"msg-title\">"+esc(i.title||"Message")+"</h3>";
-  html+="<p class=\"msg-body\">"+esc((i.body||"").replace(/\*/g,"").replace(/_/g,"").slice(0,220))+"</p>";
+  var plain=(i.body||"").replace(/\*/g,"").replace(/_/g,"").trim();
+  var ttl=(i.title||"").replace(/\*/g,"").replace(/_/g,"").trim();
+  if(ttl&&plain.toLowerCase().indexOf(ttl.toLowerCase())===0)plain=plain.slice(ttl.length).replace(/^[\s:—–-]+/,"");
+  html+="<p class=\"msg-body\">"+esc(plain.length>220?plain.slice(0,217).replace(/\s+\S*$/,"")+"…":plain)+"</p>";
   html+="<p class=\"msg-dest muted small\">"+dest+"</p>";
   html+="<div class=\"button-row\"><button class=\"btn\" data-post=\""+esc(i.id)+"\" "+(done?"disabled":"")+">"+(done?"✓ Posted":"Post to app")+"</button>";
   html+="<button class=\"btn secondary\" data-copy=\""+esc(i.id)+"\">Copy</button></div></article>";
@@ -89,7 +92,8 @@ async function loadDashboardActivity(){
   if(!host) return;
   host.innerHTML='<p class="muted small">No player activity yet.</p>';
 }
-function renderJourney(){if(!$("journeyList"))return;var html="";(DATA&&DATA.dates||[]).forEach(function(date,i){var items=itemsForDay(i+1);html+='<div class="journey-day"><div class="journey-day-head"><span>DAY '+(i+1)+'</span><b>'+esc(date)+'</b><small>'+items.length+' items</small></div>'+(items.map(itemCard).join("")||'<p class="muted small">No messages.</p>')+'</div>';});$("journeyList").innerHTML=html||'<p class="empty">Start a case to build the schedule.</p>';}
+function prettyDate(d){var x=new Date(String(d)+'T12:00:00');return isNaN(x)?String(d||''):x.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});}
+function renderJourney(){if(!$("journeyList"))return;var html="";(DATA&&DATA.dates||[]).forEach(function(date,i){var items=itemsForDay(i+1);html+='<div class="journey-day"><div class="journey-day-head"><span>DAY '+(i+1)+'</span><b>'+esc(prettyDate(date))+'</b><small>'+items.length+' items</small></div>'+(items.map(itemCard).join("")||'<p class="muted small">No messages.</p>')+'</div>';});$("journeyList").innerHTML=html||'<p class="empty">Start a case to build the schedule.</p>';}
 function setPlayerSelects(){}
 function openMessage(id){
   var i=findItem(id); if(!i) return;

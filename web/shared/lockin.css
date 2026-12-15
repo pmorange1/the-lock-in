@@ -1,0 +1,207 @@
+/* ==========================================================================
+   The Lock-In — shared theme for the Archivist (GM) desk and the player app.
+   Loaded LAST by both apps. One palette, one type system, one set of
+   controls, so both apps read as the same case file.
+   "Case file noir": night-dark chrome, paper documents, gold brass, oxblood.
+   ========================================================================== */
+:root{
+  --li-night:#14110f;      /* page */
+  --li-desk:#1d1815;       /* chrome / dark surfaces */
+  --li-desk-2:#27201b;     /* raised dark surface */
+  --li-desk-line:rgba(232,210,170,.13);
+  --li-desk-text:#f1e6d4;
+  --li-desk-muted:#b8a793;
+
+  --li-paper:#f4ead9;      /* documents */
+  --li-paper-2:#eadcc3;
+  --li-paper-line:rgba(70,45,25,.16);
+  --li-ink:#231a16;
+  --li-ink-muted:#6c5b4e;
+
+  --li-gold:#c9a66b;
+  --li-gold-deep:#8d6c33;
+  --li-oxblood:#a8322b;
+  --li-oxblood-bright:#d3524a;
+  --li-sage:#7f9a74;
+
+  --li-display:"Cormorant Garamond",Georgia,serif;
+  --li-read:"Source Serif 4",Georgia,serif;
+  --li-ui:Inter,system-ui,-apple-system,sans-serif;
+  --li-mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+
+  --li-r-card:14px;
+  --li-r-ctl:11px;
+  --li-shadow:0 1px 0 rgba(255,255,255,.04) inset,0 10px 26px rgba(0,0,0,.28);
+  --li-shadow-paper:0 1px 0 rgba(255,255,255,.6) inset,0 8px 22px rgba(0,0,0,.22);
+  --li-tabbar-h:64px;
+}
+
+/* ---------- page ---------- */
+body.app-gm{font-family:var(--li-ui)}
+body.app-gm,body.app-player{
+  background:
+    radial-gradient(120% 60% at 50% -10%,rgba(168,50,43,.16),transparent 60%),
+    linear-gradient(180deg,#1b1613 0%,var(--li-night) 45%,#181311 100%) fixed;
+  color:var(--li-desk-text);
+  -webkit-font-smoothing:antialiased;
+  -webkit-tap-highlight-color:transparent;
+}
+body.app-gm ::selection,body.app-player ::selection{background:rgba(201,166,107,.35)}
+body.app-gm :focus-visible,body.app-player :focus-visible{outline:2px solid var(--li-gold);outline-offset:2px}
+
+/* ---------- type ---------- */
+body.app-gm h1,body.app-gm h2,body.app-gm .serif,
+body.app-player h1.serif,body.app-player h2.serif{font-family:var(--li-display);font-weight:600;letter-spacing:.005em}
+body.app-gm .eyebrow,body.app-player .eyebrow{
+  font-family:var(--li-mono);font-size:.66rem;font-weight:500;letter-spacing:.16em;text-transform:uppercase}
+body.app-gm .eyebrow{color:var(--li-gold)}
+body.app-gm .eyebrow.red,body.app-player .eyebrow.red{color:var(--li-oxblood-bright)}
+
+/* ---------- shared header ---------- */
+.brand-seal{width:30px;height:30px;border-radius:50%;flex:none;object-fit:cover;
+  box-shadow:0 0 0 1px rgba(201,166,107,.45),0 2px 8px rgba(0,0,0,.4)}
+
+body.app-gm .topbar{
+  position:sticky;top:0;z-index:30;min-height:58px;padding:.55rem 1rem;gap:.6rem;
+  background:rgba(20,17,15,.94);border-bottom:1px solid var(--li-desk-line)}
+body.app-gm .topbrand{display:flex;align-items:center;gap:.6rem;min-width:0}
+body.app-gm .topbrand span{display:flex;flex-direction:column;min-width:0}
+body.app-gm .topbrand b{font-family:var(--li-display);font-weight:700;font-size:1.12rem;letter-spacing:.12em;color:var(--li-gold);line-height:1.05}
+body.app-gm .topbrand small{font-family:var(--li-mono);font-size:.56rem;letter-spacing:.18em;text-transform:uppercase;color:var(--li-desk-muted)}
+body.app-gm .gm-badge{font-family:var(--li-mono);font-size:.56rem;letter-spacing:.14em;border-color:rgba(211,82,74,.6);color:var(--li-oxblood-bright);background:rgba(168,50,43,.1)}
+body.app-gm #gmLogout{min-height:36px;padding:.4rem .75rem;font-size:.82rem}
+body.app-gm .lock-short{display:none}
+@media(max-width:430px){
+  body.app-gm .lock-full{display:none}
+  body.app-gm .lock-short{display:inline}
+}
+
+/* player header: keep the two-row identity (name + ID over role), tighter */
+body.app-player .topbar{position:sticky;top:0;z-index:30;box-shadow:0 6px 18px rgba(0,0,0,.3)}
+body.app-player .topbar .brand-header{padding:.45rem 1rem .25rem!important;min-height:0!important}
+body.app-player .topbar .header-wordmark{height:50px!important;width:auto!important;max-width:170px!important}
+body.app-player .topbar .player-identity{padding:9px 16px 10px!important;gap:6px 12px!important;border-bottom:1px solid rgba(201,166,107,.35)!important}
+body.app-player .topbar #meRole{font-family:var(--li-mono)!important;font-size:.66rem!important;letter-spacing:.14em!important}
+body.app-player .topbar #meRole:empty{display:none}
+
+/* ---------- surfaces ---------- */
+/* dark "desk" panels (controls, chrome) */
+body.app-gm .panel,body.app-gm .mobile-command,body.app-gm .sent-panel,body.app-gm .run-strip{
+  background:linear-gradient(180deg,var(--li-desk-2),var(--li-desk));
+  border:1px solid var(--li-desk-line);border-radius:var(--li-r-card);box-shadow:var(--li-shadow);color:var(--li-desk-text)}
+/* paper documents: what players read */
+body.app-gm .message-card{
+  background:var(--li-paper);color:var(--li-ink);border:1px solid var(--li-paper-line);
+  border-left:3px solid var(--li-gold-deep);border-radius:var(--li-r-card);box-shadow:var(--li-shadow-paper)}
+body.app-gm .message-card .msg-title{font-family:var(--li-display);font-size:1.15rem;color:var(--li-ink)}
+body.app-gm .message-card .msg-body,body.app-gm .message-card .msg-top,body.app-gm .message-card .muted{color:var(--li-ink-muted)}
+body.app-gm .message-card .msg-body{font-family:var(--li-read);font-size:.95rem;line-height:1.5}
+body.app-gm .message-card.is-posted{border-left-color:var(--li-sage)}
+body.app-gm .message-card .btn.secondary{color:var(--li-ink);border-color:rgba(35,26,22,.28);background:transparent}
+
+body.app-player .card,body.app-player .more-card,body.app-player .official-house-notices{border-radius:var(--li-r-card)}
+/* official notices: a paper document like every other briefing card */
+body.app-player #tab-home .official-house-notices{
+  background:var(--li-paper);color:var(--li-ink);border:1px solid var(--li-paper-line);
+  border-left:3px solid var(--li-oxblood);box-shadow:var(--li-shadow-paper);padding:1rem 1.1rem}
+body.app-player #tab-home .official-house-notices h2{font-family:var(--li-display);color:var(--li-ink);font-size:1.45rem;margin:.2rem 0 .4rem}
+body.app-player #tab-home .official-house-notices .muted,body.app-player #tab-home .official-house-notices p{color:var(--li-ink-muted);font-family:var(--li-read)}
+
+/* ---------- controls ---------- */
+body.app-gm .btn,body.app-gm a.btn,body.app-player .btn{
+  min-height:44px;border-radius:var(--li-r-ctl);font-family:var(--li-ui);font-weight:600;font-size:.92rem;letter-spacing:.01em;
+  display:inline-flex;align-items:center;justify-content:center;gap:.4rem;text-decoration:none;
+  transition:transform .12s ease,filter .12s ease,background-color .12s ease}
+body.app-gm .btn:active,body.app-player .btn:active{transform:translateY(1px)}
+/* primary on the desk = brass */
+body.app-gm .btn:not(.secondary){background:linear-gradient(180deg,#d9b97f,var(--li-gold) 55%,#b38d50);color:#21170f;border:1px solid #9c7a40;box-shadow:0 1px 0 rgba(255,255,255,.35) inset,0 4px 12px rgba(0,0,0,.3)}
+body.app-gm .btn.secondary{background:rgba(255,255,255,.03);color:var(--li-desk-text);border:1px solid rgba(232,210,170,.28)}
+body.app-gm .btn.secondary:hover{border-color:var(--li-gold)}
+body.app-gm .btn.danger,body.app-gm .btn[data-danger]{background:var(--li-oxblood);color:#fff4ee;border-color:#7d221d}
+
+body.app-gm input:not([type=checkbox]):not([type=radio]),body.app-gm select,body.app-gm textarea{
+  background:#120f0d;color:var(--li-desk-text);border:1px solid rgba(232,210,170,.22);border-radius:var(--li-r-ctl);
+  min-height:44px;padding:.6rem .8rem;font:500 1rem var(--li-ui);color-scheme:dark}
+body.app-gm textarea{min-height:6rem;line-height:1.45}
+body.app-gm input::placeholder,body.app-gm textarea::placeholder{color:#8c7d6e}
+body.app-gm input:focus,body.app-gm select:focus,body.app-gm textarea:focus{border-color:var(--li-gold);outline:none;box-shadow:0 0 0 3px rgba(201,166,107,.18)}
+body.app-gm label{color:var(--li-desk-muted);font-size:.85rem}
+
+body.app-gm .day-pill{background:transparent;border:1px solid var(--li-desk-line);color:var(--li-desk-muted);font-family:var(--li-mono);font-size:.74rem;letter-spacing:.08em;min-height:34px}
+body.app-gm .day-pill.active{background:rgba(201,166,107,.14);border-color:var(--li-gold);color:#f3dcae}
+
+/* GM schedule day headings */
+body.app-gm .journey-day{margin:0 0 1.4rem}
+body.app-gm .journey-day-head{position:sticky;top:58px;z-index:5;display:flex;align-items:baseline;gap:.6rem;
+  padding:.6rem .2rem;margin:0 0 .3rem;background:rgba(20,17,15,.94);border-bottom:1px solid var(--li-desk-line)}
+body.app-gm .journey-day-head span{font-family:var(--li-mono);font-size:.7rem;letter-spacing:.16em;color:var(--li-gold)}
+body.app-gm .journey-day-head b{font-family:var(--li-display);font-size:1.15rem;font-weight:600}
+body.app-gm .journey-day-head small{margin-left:auto;color:var(--li-desk-muted);font-size:.75rem}
+body.app-gm .message-card .msg-title{text-transform:none}
+
+/* GM communications: segmented control */
+body.app-gm .communications-tabs{display:flex;gap:4px;padding:4px;margin:.4rem 0 1.1rem;background:#120f0d;border:1px solid var(--li-desk-line);border-radius:999px}
+body.app-gm .communications-tab{flex:1;min-height:38px;border:0;border-radius:999px;background:transparent;color:var(--li-desk-muted);font:600 .86rem var(--li-ui);cursor:pointer}
+body.app-gm .communications-tab.active{background:linear-gradient(180deg,#d9b97f,var(--li-gold));color:#21170f;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+body.app-gm .official-announcement-composer{background:linear-gradient(180deg,var(--li-desk-2),var(--li-desk));border:1px solid var(--li-desk-line);border-left:3px solid var(--li-oxblood);border-radius:var(--li-r-card);padding:1rem;margin-bottom:1rem}
+body.app-gm .official-announcement-composer h2{margin:.2rem 0 .3rem}
+body.app-gm .official-announcement-composer textarea{width:100%}
+body.app-gm .lead{color:var(--li-desk-muted)}
+
+/* evidence filters: one segmented control, not four heavy blocks */
+body.app-player .filter-pill{
+  min-height:36px;border-radius:999px;font-family:var(--li-mono);font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;
+  background:transparent;color:var(--li-desk-muted);border:1px solid var(--li-desk-line);box-shadow:none;padding:.35rem .8rem}
+body.app-player .filter-pill.active,body.app-player .filter-pill[aria-pressed=true]{
+  background:rgba(201,166,107,.16);color:#f3dcae;border-color:var(--li-gold)}
+
+/* field toolkit icons were empty squares: show the glyph in brass */
+body.app-player #tab-more .more-ico,body.app-player.has-seal-art #tab-more .more-ico{
+  font-size:1.15rem;line-height:1;color:var(--li-gold);display:grid;place-items:center;
+  background:radial-gradient(circle at 50% 35%,#3a2b21,#211812);border:1px solid rgba(201,166,107,.45);border-radius:12px}
+body.app-player #tab-more .more-card{border-radius:var(--li-r-card);box-shadow:var(--li-shadow-paper);border-left:3px solid var(--li-gold-deep)}
+
+/* ---------- shared bottom tab bar ---------- */
+body.app-gm .bottom-nav,body.app-player .tabbar{
+  position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;gap:2px;
+  min-height:var(--li-tabbar-h);padding:.35rem .4rem calc(.35rem + env(safe-area-inset-bottom));
+  background:rgba(18,15,13,.96);border-top:1px solid rgba(201,166,107,.22);box-shadow:0 -10px 24px rgba(0,0,0,.35)}
+body.app-gm .bottom-nav button,body.app-player .tabbar .tab{
+  flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  min-height:48px;background:transparent;border:0;color:#9d8e7e;font-family:var(--li-ui);font-size:.66rem;font-weight:600;letter-spacing:.02em}
+body.app-gm .bottom-nav .nav-svg{width:30px;height:24px;padding:2px 4px;border-radius:999px;box-sizing:content-box;transition:background .15s}
+body.app-gm .bottom-nav button.active,body.app-player .tabbar .tab.active{color:#f3dcae}
+body.app-gm .bottom-nav button.active .nav-svg{background:rgba(201,166,107,.18);color:var(--li-gold)}
+@media(min-width:900px){body.app-gm .bottom-nav{display:none}}
+
+/* desktop drawer */
+body.app-gm .drawer{background:var(--li-desk);border-right:1px solid var(--li-desk-line)}
+body.app-gm .drawer .brand b{font-family:var(--li-display);letter-spacing:.12em;color:var(--li-gold)}
+body.app-gm .drawer .nav-item{color:var(--li-desk-muted);min-height:40px}
+body.app-gm .drawer .nav-item.active,body.app-gm .drawer .nav-item:hover{background:rgba(201,166,107,.12);color:#f3dcae}
+
+/* ---------- GM sign-in ---------- */
+body.app-gm .gm-login-card{background:linear-gradient(180deg,var(--li-desk-2),var(--li-desk));border:1px solid rgba(201,166,107,.3);border-radius:18px;box-shadow:0 30px 60px rgba(0,0,0,.5)}
+body.app-gm img.gm-login-mark{display:block;width:min(220px,70%);height:auto;margin:0 auto 1rem;font-size:0}
+body.app-gm .gm-login-card h1{font-size:2.3rem}
+body.app-gm .gm-login-card .btn{width:100%}
+
+/* ---------- toasts & notices ---------- */
+body.app-gm .notice,body.app-player .toast{
+  background:var(--li-paper);color:var(--li-ink);border:1px solid var(--li-gold-deep);border-radius:999px;
+  box-shadow:0 10px 30px rgba(0,0,0,.45);font:600 .88rem var(--li-ui);
+  bottom:calc(var(--li-tabbar-h) + 14px + env(safe-area-inset-bottom))}
+
+/* room for the tab bar on both apps */
+body.app-gm .content{padding-bottom:calc(var(--li-tabbar-h) + 2rem + env(safe-area-inset-bottom))}
+
+@media(prefers-reduced-motion:reduce){
+  body.app-gm *,body.app-player *{transition:none!important;animation:none!important}
+}
+body.app-gm .message-card .msg-who,body.app-gm .message-card .msg-time{color:var(--li-gold-deep);font-family:var(--li-mono);font-size:.68rem;letter-spacing:.08em}
+body.app-gm .drawer .brand{gap:.6rem;align-items:center;padding-bottom:1rem;margin-bottom:1rem;border-bottom:1px solid var(--li-desk-line)}
+body.app-gm .drawer .brand b{display:block;font-size:1.02rem;white-space:nowrap}
+body.app-gm .drawer .brand small{display:block;font-family:var(--li-mono);font-size:.56rem;letter-spacing:.16em;text-transform:uppercase;color:var(--li-desk-muted)}
+body.app-gm .drawer .nav-label{font-family:var(--li-mono);font-size:.6rem;letter-spacing:.16em;color:var(--li-desk-muted)}
+body.app-gm .drawer-foot{margin-top:auto;font-family:var(--li-mono);font-size:.66rem;letter-spacing:.06em;color:var(--li-desk-muted);border-top:1px solid var(--li-desk-line);padding-top:.8rem}
+@media(min-width:900px){body.app-gm .topbar .topbrand{visibility:hidden}}

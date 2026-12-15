@@ -39,7 +39,6 @@ Soft-pressure drops fill themselves in at send time from what you recorded. DMs 
 |------|------|
 | `api/` | FastAPI — engine API + serves Companion UI at `/` |
 | `web/` | Archivist Companion (Lovable-style GM dashboard) |
-| `gm_dashboard/` | Streamlit alternative |
 | `DEPLOY.md` | One-click Render / Railway / Docker |
 | `README_UI.md` | UI details |
 

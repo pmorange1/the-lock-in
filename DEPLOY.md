@@ -5,7 +5,6 @@ The repo includes:
 - **Engine** — pure Python game master toolkit (already in repo root)
 - **API** — `api/main.py` (FastAPI; serves `/api/*` and the Companion UI at `/`)
 - **UI** — `web/` (Archivist Companion). If missing after clone, use the companion zip from the project artifacts or copy from a full checkout.
-- **Streamlit** — `gm_dashboard/` alternative GM surface
 
 ## One-click: Render
 

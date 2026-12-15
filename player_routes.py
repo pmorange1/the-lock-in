@@ -681,41 +681,6 @@ def register_player_routes(app, load_json, require_scenario):
             raise HTTPException(401, str(e))
 
     
-    @app.get("/api/me/house-chat")
-    def get_house_chat(
-        authorization: Optional[str] = Header(default=None)
-    ):
-        p = require_player(authorization)
-
-        from house_chat import list_messages
-
-        return {"messages": list_messages(p["case_code"])}
-
-
-    @app.post("/api/me/house-chat")
-    def send_house_chat(
-        body: HouseChatRequest,
-        authorization: Optional[str] = Header(default=None)
-    ):
-        p = require_player(authorization)
-
-        from house_chat import post_message, ChatRateLimitError
-
-        try:
-            message = post_message(
-                p["case_code"],
-                p["name"],
-                body.message
-            )
-            return {"ok": True, "message": message}
-
-        except ChatRateLimitError as e:
-            raise HTTPException(429, str(e))
-
-        except ValueError as e:
-            raise HTTPException(400, str(e))
-
-
     @app.post("/api/auth/join")
     def auth_join(body: JoinRequest):
         try:
