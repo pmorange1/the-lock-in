@@ -208,6 +208,60 @@ def register_player_routes(app, load_json, require_scenario):
         except ValueError as e:
             raise HTTPException(401, str(e))
 
+    
+    def require_started_game_player(
+        game_id: str,
+        authorization: Optional[str] = None,
+    ):
+        """Authenticate an account and verify its access to one started game."""
+
+        account = require_account(authorization)
+
+        from account_store import (
+            list_upcoming_games,
+            list_account_upcoming_game_enrolments,
+        )
+        from game_store import load_account_player_record
+
+        game = next(
+            (
+                item for item in list_upcoming_games()
+                if item["id"] == game_id
+            ),
+            None,
+        )
+
+        if not game or game["status"] != "started":
+            raise HTTPException(404, "Started game not found.")
+
+        enrolments = list_account_upcoming_game_enrolments(
+            account["id"]
+        )
+
+        if not any(
+            item["upcoming_game_id"] == game_id
+            for item in enrolments
+        ):
+            raise HTTPException(
+                403,
+                "You are not enrolled in this game.",
+            )
+
+        try:
+            player = load_account_player_record(
+                game_id,
+                account["id"],
+            )
+        except ValueError as error:
+            raise HTTPException(409, str(error))
+
+        return {
+            "account": account,
+            "game": game,
+            "player": player,
+        }
+
+
     @app.get("/api/account/roster")
     def account_roster(
         room_code: str = Query(...),
