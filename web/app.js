@@ -1017,6 +1017,12 @@ function init(){
   if ($("createUpcomingGame")) {
   $("createUpcomingGame").addEventListener("click", createUpcomingGame);
   }
+  if ($("refreshUpcomingEnrolments")) {
+    $("refreshUpcomingEnrolments").addEventListener(
+      "click",
+      loadUpcomingEnrolments
+    );
+  }
   if($("btnPostAllDue"))$("btnPostAllDue").addEventListener("click",postAllDue);
   if($("blastInviteList"))$("blastInviteList").addEventListener("click",function(e){var c=e.target.closest("[data-blast-copy]");if(c){navigator.clipboard.writeText(c.getAttribute("data-blast-copy")||"").then(function(){toast("Link copied");}).catch(function(){toast("Copy failed");});}});
   if($("refreshInvites"))$("refreshInvites").addEventListener("click",function(){api("/api/gm/player-invites/refresh",{method:"POST",body:"{}"}).then(loadInvites).catch(function(e){toast(e.message);});});
