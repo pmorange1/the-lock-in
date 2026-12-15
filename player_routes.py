@@ -1476,6 +1476,89 @@ def register_player_routes(app, load_json, require_scenario):
         return {"ok": True}
 
     
+    @app.get("/api/account/games/{game_id}/public-evidence")
+    def account_game_public_evidence(
+        game_id: str,
+        authorization: Optional[str] = Header(default=None),
+    ):
+        require_started_game_player(game_id, authorization)
+
+        from game_store import read_game_json
+        from game_day import day_info
+        from skin import sk
+        from evidence_images import resolve_evidence_image
+
+        scenario = read_game_json(
+            game_id,
+            "scenario.json",
+            {},
+        )
+        schedule = read_game_json(
+            game_id,
+            "master_schedule.json",
+            [],
+        )
+
+        if not isinstance(scenario, dict) or not isinstance(schedule, list):
+            raise HTTPException(
+                409,
+                "This game's evidence files are not ready.",
+            )
+
+        day = day_info(schedule)["current_day"]
+
+        safe_rel = {
+            "reliable": "solid",
+            "ambiguous": "unclear",
+        }
+
+        evidence = []
+
+        for item in scenario.get("evidence", []):
+            evidence_day = int(item.get("day") or 99)
+
+            if evidence_day > day:
+                continue
+
+            reliability = (
+                item.get("reliability") or ""
+            ).lower().strip()
+
+            title = sk(item.get("title") or "", scenario)
+            text = sk(item.get("text") or "", scenario)
+
+            evidence_key = str(item.get("no") or "")
+            clue = str(item.get("key") or "")
+            kind = _evidence_kind(title, text)
+
+            evidence.append({
+                "key": evidence_key,
+                "no": item.get("no"),
+                "day": evidence_day,
+                "title": title,
+                "reliability": safe_rel.get(reliability),
+                "text": text,
+                "clue": clue,
+                "display_kind": kind,
+                "image": resolve_evidence_image(
+                    clue,
+                    kind,
+                    item.get("image"),
+                ),
+                "source": "house",
+            })
+
+        return {
+            "ok": True,
+            "game_id": game_id,
+            "day": day,
+            "evidence": evidence,
+        }
+
+
+
+
+    
     @app.get("/api/public/evidence")
     def public_evidence(authorization: Optional[str] = Header(default=None)):
         p = require_player(authorization)
