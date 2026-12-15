@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import os
+import sqlite3
 import sys
 from pathlib import Path
 from typing import Optional
@@ -284,19 +285,59 @@ class CaseBriefingOverride(BaseModel):
     summary: str = ""
     talking_points: list[str] = []
 
+
 @app.get("/health")
 def health():
     data_scenario = DATA / "scenario.json"
     root_scenario = ROOT / "scenario.json"
     data_access = DATA / "player_access.json"
     root_access = ROOT / "player_access.json"
-    
+    db_path = DATA / "player_accounts.sqlite3"
+
+    # Check whether /data is on a separate filesystem from /app.
+    try:
+        data_is_separate_mount = (
+            DATA.stat().st_dev != ROOT.stat().st_dev
+        )
+    except OSError:
+        data_is_separate_mount = False
+
+    # Check database presence, size and read-only account counts.
+    db_exists = db_path.is_file()
+    db_size = db_path.stat().st_size if db_exists else 0
+    db_readable = False
+    accounts_count = None
+    memberships_count = None
+
+    if db_exists:
+        try:
+            db = sqlite3.connect(
+                f"file:{db_path.as_posix()}?mode=ro",
+                uri=True,
+                timeout=5,
+            )
+            try:
+                db.execute("PRAGMA query_only = ON")
+                accounts_count = db.execute(
+                    "SELECT COUNT(*) FROM player_accounts"
+                ).fetchone()[0]
+                memberships_count = db.execute(
+                    "SELECT COUNT(*) FROM room_memberships"
+                ).fetchone()[0]
+                db_readable = True
+            finally:
+                db.close()
+        except Exception:
+            db_readable = False
 
     return {
         "ok": True,
         "engine_root": str(ROOT),
         "data_dir": str(DATA),
-        "using_volume": str(DATA.resolve()) != str(ROOT.resolve()),
+
+        "using_volume": data_is_separate_mount,
+        "data_is_separate_mount": data_is_separate_mount,
+        "data_directory_writable": os.access(DATA, os.W_OK),
 
         "has_scenario": data_scenario.exists() or root_scenario.exists(),
         "scenario_in_data": data_scenario.exists(),
@@ -308,14 +349,13 @@ def health():
 
         "has_web": WEB.exists(),
         "has_player_ui": (WEB / "player" / "index.html").exists(),
-        "has_player_accounts_db": (DATA / "player_accounts.sqlite3").is_file(),
-        "player_accounts_db_size": (
-            (DATA / "player_accounts.sqlite3").stat().st_size
-            if (DATA / "player_accounts.sqlite3").is_file()
-            else 0
-            ),
-    }
 
+        "has_player_accounts_db": db_exists,
+        "player_accounts_db_size": db_size,
+        "player_accounts_db_readable": db_readable,
+        "player_accounts_count": accounts_count,
+        "player_memberships_count": memberships_count,
+    }
 
 
 @app.get("/api/cases")
