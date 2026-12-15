@@ -1108,6 +1108,7 @@ def reserve_upcoming_game_start(upcoming_game_id):
             "title": game["title"],
             "case_id": game["case_id"],
             "start_date": game["start_date"],
+            "archivist_name": game["archivist_name"],
             "status": "starting",
             "player_count": player_count,
             "total_with_archivist": player_count + 1,
