@@ -17,6 +17,7 @@ var TOKEN_KEY = "lockin_token";
 
 var ACCOUNT_TOKEN_KEY = "lockin_account_token";
 var ACCOUNT_TOKEN = null;
+var PASSWORD_CHANGE_TOKEN = null;
 
 function accountMessage(id, message) {
   var el = $(id);
@@ -28,6 +29,7 @@ function accountMessage(id, message) {
 function accountPanel(show) {
   if ($("accountAccess")) $("accountAccess").hidden = !!show;
   if ($("accountJoinPanel")) $("accountJoinPanel").hidden = !show;
+    if ($("passwordChangePanel")) $("passwordChangePanel").hidden = true;
 }
 
 function saveAccountToken(token) {
