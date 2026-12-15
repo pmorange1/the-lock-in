@@ -1035,6 +1035,7 @@ def reserve_upcoming_game_start(upcoming_game_id):
             SELECT id, title, case_id, start_date,
                    archivist_name, status, started_at
             FROM upcoming_games
+            WHERE id = ?
             """,
             (upcoming_game_id,),
         ).fetchone()
