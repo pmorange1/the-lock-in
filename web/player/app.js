@@ -92,6 +92,11 @@ async function accountRequest(path, payload) {
 
       var title = document.createElement("h4");
       title.textContent = game.title;
+      title.style.color = "var(--ink)";
+      title.style.fontFamily = "var(--serif)";
+      title.style.fontSize = "1.35rem";
+      title.style.fontWeight = "600";
+      title.style.margin = "0 0 .5rem";
 
       var date = document.createElement("p");
       date.className = "muted small";
