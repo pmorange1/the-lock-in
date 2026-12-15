@@ -823,7 +823,42 @@ async function handlePlayerAccountActions(e) {
   }
 }
 
+async function createUpcomingGame() {
+  var btn = $("createUpcomingGame");
+  var status = $("upcomingGameStatus");
 
+  var title = $("upcomingGameTitle").value.trim();
+  var caseId = $("upcomingGameCase").value;
+  var startDate = $("upcomingGameDate").value;
+
+  if (!title || !caseId || !startDate) {
+    status.textContent = "Please complete all three fields.";
+    return;
+  }
+
+  btn.disabled = true;
+  status.textContent = "Publishing…";
+
+  try {
+    await api("/api/gm/upcoming-games", {
+      method: "POST",
+      body: JSON.stringify({
+        title: title,
+        case_id: caseId,
+        start_date: startDate
+      })
+    });
+
+    status.textContent = "Upcoming game published successfully.";
+    $("upcomingGameTitle").value = "";
+    $("upcomingGameDate").value = "";
+
+  } catch (e) {
+    status.textContent = "Could not publish: " + e.message;
+  } finally {
+    btn.disabled = false;
+  }
+}
 function init(){
   document.querySelectorAll(".nav-item").forEach(function(b){b.addEventListener("click",function(){view(b.dataset.view);});});
   document.querySelectorAll(".bottom-nav button").forEach(function(b){b.addEventListener("click",function(){view(b.dataset.view);});});
@@ -869,6 +904,9 @@ function init(){
   document.body.addEventListener("click",handleItems);
   if($("dayPills"))$("dayPills").addEventListener("click",function(e){var b=e.target.closest("[data-day]");if(!b||b.disabled)return;currentDay=Number(b.dataset.day);renderToday();});
   if($("btnNewGame"))$("btnNewGame").addEventListener("click",startGame);
+  if ($("createUpcomingGame")) {
+  $("createUpcomingGame").addEventListener("click", createUpcomingGame);
+  }
   if($("btnPostAllDue"))$("btnPostAllDue").addEventListener("click",postAllDue);
   if($("blastInviteList"))$("blastInviteList").addEventListener("click",function(e){var c=e.target.closest("[data-blast-copy]");if(c){navigator.clipboard.writeText(c.getAttribute("data-blast-copy")||"").then(function(){toast("Link copied");}).catch(function(){toast("Copy failed");});}});
   if($("refreshInvites"))$("refreshInvites").addEventListener("click",function(){api("/api/gm/player-invites/refresh",{method:"POST",body:"{}"}).then(loadInvites).catch(function(e){toast(e.message);});});
@@ -910,7 +948,22 @@ if ($("briefingPreviewDay")) {
   loadData().then(function(){renderDashboardStats();loadDashboardActivity();}).catch(function(e){toast(e.message);});
   var dashboardObserver=new MutationObserver(renderDashboardStats);
   ["dueList","sentList"].forEach(function(id){if($(id))dashboardObserver.observe($(id),{childList:true,subtree:true});});
-  api("/api/cases").then(function(list){cases=list||[];if($("caseSelect"))$("caseSelect").innerHTML=cases.map(function(c){return '<option value="'+esc(c.id)+'">'+esc(c.name||c.id)+'</option>';}).join("");}).catch(function(){});
+  api("/api/cases").then(function(list){
+  cases = list || [];
+
+  var options = cases.map(function(c) {
+    return '<option value="' + esc(c.id) + '">' +
+      esc(c.name || c.id) + '</option>';
+  }).join("");
+
+  if ($("caseSelect")) {
+    $("caseSelect").innerHTML = options;
+  }
+
+  if ($("upcomingGameCase")) {
+    $("upcomingGameCase").innerHTML = options;
+  }
+}).catch(function(){});
 }
 // =====================================================
 // GM LOGIN GATE
