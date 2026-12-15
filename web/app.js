@@ -830,9 +830,10 @@ async function createUpcomingGame() {
   var title = $("upcomingGameTitle").value.trim();
   var caseId = $("upcomingGameCase").value;
   var startDate = $("upcomingGameDate").value;
+  var archivistName = $("upcomingGameArchivist").value.trim();
 
-  if (!title || !caseId || !startDate) {
-    status.textContent = "Please complete all three fields.";
+  if (!title || !caseId || !startDate || !archivistName) {
+    status.textContent = "Please complete all four fields.";
     return;
   }
 
@@ -845,13 +846,15 @@ async function createUpcomingGame() {
       body: JSON.stringify({
         title: title,
         case_id: caseId,
-        start_date: startDate
+        start_date: startDate,
+        archivist_name: archivistName
       })
     });
 
     status.textContent = "Upcoming game published successfully.";
     $("upcomingGameTitle").value = "";
     $("upcomingGameDate").value = "";
+    $("upcomingGameArchivist").value = "";
 
   } catch (e) {
     status.textContent = "Could not publish: " + e.message;
