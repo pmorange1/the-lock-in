@@ -1101,3 +1101,100 @@ def reserve_upcoming_game_start(upcoming_game_id):
     finally:
         db.close()
 
+
+def complete_upcoming_game_start(upcoming_game_id):
+    """Mark a successfully generated game as started."""
+    init_db()
+
+    upcoming_game_id = (upcoming_game_id or "").strip()
+
+    if not upcoming_game_id:
+        raise ValueError("Game ID is required.")
+
+    db = _connect()
+
+    try:
+        now = _now()
+
+        result = db.execute(
+            """
+            UPDATE upcoming_games
+            SET status = 'started',
+                started_at = ?,
+                updated_at = ?
+            WHERE id = ?
+              AND status = 'starting'
+              AND started_at IS NULL
+            """,
+            (now, now, upcoming_game_id),
+        )
+
+        if result.rowcount != 1:
+            raise ValueError(
+                "This game is not waiting to be marked as started."
+            )
+
+        db.commit()
+
+        return {
+            "ok": True,
+            "game_id": upcoming_game_id,
+            "status": "started",
+            "started_at": now,
+        }
+
+    except Exception:
+        db.rollback()
+        raise
+
+    finally:
+        db.close()
+
+
+def release_failed_upcoming_game_start(upcoming_game_id):
+    """Return a failed generation attempt to closed enrolment."""
+    init_db()
+
+    upcoming_game_id = (upcoming_game_id or "").strip()
+
+    if not upcoming_game_id:
+        raise ValueError("Game ID is required.")
+
+    db = _connect()
+
+    try:
+        now = _now()
+
+        result = db.execute(
+            """
+            UPDATE upcoming_games
+            SET status = 'closed',
+                updated_at = ?
+            WHERE id = ?
+              AND status = 'starting'
+              AND started_at IS NULL
+            """,
+            (now, upcoming_game_id),
+        )
+
+        if result.rowcount != 1:
+            raise ValueError(
+                "This game cannot be returned to closed status."
+            )
+
+        db.commit()
+
+        return {
+            "ok": True,
+            "game_id": upcoming_game_id,
+            "status": "closed",
+        }
+
+    except Exception:
+        db.rollback()
+        raise
+
+    finally:
+        db.close()
+
+
