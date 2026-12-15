@@ -473,15 +473,34 @@ def list_claimed_player_names(room_code):
         db.close()
 
 def issue_account_token(account_id, ttl_s=60 * 60 * 24 * 30):
-    """Issue a separate, long-lived permanent account session."""
+    """Issue a revocable permanent account session."""
     from player_access import _secret
+    import time
 
-    account = get_account(account_id)
-    if not account:
-        raise ValueError("Account not found or inactive.")
+    init_db()
+    db = _connect()
+    try:
+        row = db.execute(
+            """
+            SELECT session_version, must_change_password
+            FROM player_accounts
+            WHERE id = ? AND is_active = 1
+            """,
+            (account_id,),
+        ).fetchone()
 
-    expires = int(__import__("time").time()) + ttl_s
-    payload = f"acct|{account_id}|{expires}"
+        if not row:
+            raise ValueError("Account not found or inactive.")
+
+        if row["must_change_password"]:
+            raise ValueError("You must change your password first.")
+
+        version = row["session_version"]
+    finally:
+        db.close()
+
+    expires = int(time.time()) + ttl_s
+    payload = f"acct|{account_id}|{expires}|{version}"
 
     key = hmac.new(
         _secret(),
@@ -497,7 +516,7 @@ def issue_account_token(account_id, ttl_s=60 * 60 * 24 * 30):
 
 
 def parse_account_token(token):
-    """Validate a permanent account session."""
+    """Validate a permanent account session and its current version."""
     from player_access import _secret
     import time
 
@@ -505,12 +524,12 @@ def parse_account_token(token):
         raise ValueError("Account login required.")
 
     parts = token.split("|")
-    if len(parts) != 4 or parts[0] != "acct":
-        raise ValueError("Invalid account session.")
+    if len(parts) != 5 or parts[0] != "acct":
+        raise ValueError("Invalid account session. Please sign in again.")
 
-    _, account_id, expires_text, supplied_signature = parts
+    _, account_id, expires_text, version_text, supplied_signature = parts
 
-    payload = f"acct|{account_id}|{expires_text}"
+    payload = f"acct|{account_id}|{expires_text}|{version_text}"
 
     key = hmac.new(
         _secret(),
@@ -529,17 +548,36 @@ def parse_account_token(token):
 
     try:
         expires = int(expires_text)
+        version = int(version_text)
     except (TypeError, ValueError):
         raise ValueError("Invalid account session.")
 
     if expires < int(time.time()):
         raise ValueError("Account session expired. Please sign in again.")
 
-    account = get_account(account_id)
-    if not account:
-        raise ValueError("Account not found or inactive.")
+    init_db()
+    db = _connect()
+    try:
+        row = db.execute(
+            """
+            SELECT * FROM player_accounts
+            WHERE id = ? AND is_active = 1
+            """,
+            (account_id,),
+        ).fetchone()
 
-    return account
+        if not row:
+            raise ValueError("Account not found or inactive.")
+
+        if row["must_change_password"]:
+            raise ValueError("You must change your password first.")
+
+        if row["session_version"] != version:
+            raise ValueError("Your session has expired. Please sign in again.")
+
+        return _public_account(row)
+    finally:
+        db.close()
 
 def list_all_accounts():
     """Return registered accounts and their game memberships.
