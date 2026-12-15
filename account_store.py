@@ -1123,6 +1123,73 @@ def reserve_upcoming_game_start(upcoming_game_id):
         db.close()
 
 
+def get_starting_upcoming_game(upcoming_game_id):
+    """Retrieve saved details for safely resuming a game start."""
+    init_db()
+
+    upcoming_game_id = (upcoming_game_id or "").strip()
+
+    if not upcoming_game_id:
+        raise ValueError("Game ID is required.")
+
+    db = _connect()
+
+    try:
+        game = db.execute(
+            """
+            SELECT id, title, case_id, start_date,
+                   archivist_name, status, started_at
+            FROM upcoming_games
+            WHERE id = ?
+            """,
+            (upcoming_game_id,),
+        ).fetchone()
+
+        if not game:
+            raise ValueError("Upcoming game could not be found.")
+
+        if game["status"] != "starting" or game["started_at"]:
+            raise ValueError(
+                "This game is not waiting to be resumed."
+            )
+
+        enrolments = db.execute(
+            """
+            SELECT account_id, player_name
+            FROM upcoming_game_enrolments
+            WHERE upcoming_game_id = ?
+            ORDER BY created_at ASC
+            """,
+            (upcoming_game_id,),
+        ).fetchall()
+
+        player_count = len(enrolments)
+
+        if not 4 <= player_count <= 7:
+            raise ValueError(
+                "The saved roster must contain 4 to 7 players."
+            )
+
+        return {
+            "ok": True,
+            "game_id": upcoming_game_id,
+            "title": game["title"],
+            "case_id": game["case_id"],
+            "start_date": game["start_date"],
+            "archivist_name": game["archivist_name"],
+            "status": "starting",
+            "player_count": player_count,
+            "total_with_archivist": player_count + 1,
+            "enrolments": [dict(row) for row in enrolments],
+        }
+
+    finally:
+        db.close()
+
+
+
+
+
 def complete_upcoming_game_start(upcoming_game_id):
     """Mark a successfully generated game as started."""
     init_db()
