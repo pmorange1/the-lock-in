@@ -151,6 +151,7 @@ def _public_account(row):
         "email": row["email"],
         "created_at": row["created_at"],
         "is_active": bool(row["is_active"]),
+        "must_change_password": bool(row["must_change_password"]),
     }
 
 
