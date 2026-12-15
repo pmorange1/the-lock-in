@@ -46,6 +46,7 @@ _scheduler_task = None
 
 async def scheduled_release_worker():
     from scheduled_releases import process_due_releases
+    print("Scheduled release worker started.")
 
     while True:
         try:
