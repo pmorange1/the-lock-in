@@ -474,6 +474,63 @@ def register_player_routes(app, load_json, require_scenario):
             "account": account,
             "memberships": list_memberships(account["id"]),
         }
+
+    
+    @app.get("/api/account/active-game")
+    def account_active_game(
+        authorization: Optional[str] = Header(default=None),
+    ):
+        account = require_account(authorization)
+
+        from account_store import (
+            list_upcoming_games,
+            list_account_upcoming_game_enrolments,
+        )
+        from game_store import load_account_player_record
+
+        enrolments = list_account_upcoming_game_enrolments(
+            account["id"]
+        )
+
+        enrolled_game_ids = {
+            item["upcoming_game_id"]
+            for item in enrolments
+        }
+
+        active_games = [
+            game
+            for game in list_upcoming_games()
+            if game["status"] == "started"
+            and game["id"] in enrolled_game_ids
+        ]
+
+        if not active_games:
+            raise HTTPException(
+                404,
+                "You do not have an active game yet."
+            )
+
+        if len(active_games) > 1:
+            raise HTTPException(
+                409,
+                "More than one active game was found."
+            )
+
+        game = active_games[0]
+
+        try:
+            record = load_account_player_record(
+                game["id"],
+                account["id"],
+            )
+        except ValueError as e:
+            raise HTTPException(409, str(e))
+
+        return {
+            "ok": True,
+            **record,
+        }
+
     
     @app.post("/api/account/resume")
     def account_resume(
