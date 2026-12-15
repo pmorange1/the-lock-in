@@ -448,11 +448,14 @@ def register_player_routes(app, load_json, require_scenario):
 
     
     @app.post("/api/gm/upcoming-games/{upcoming_game_id}/start")
+    
     def gm_start_upcoming_game(upcoming_game_id: str):
         from account_store import (
             list_upcoming_games,
             reserve_upcoming_game_start,
             get_starting_upcoming_game,
+            acquire_game_generation_lock,
+            release_game_generation_lock,
             complete_upcoming_game_start,
             release_failed_upcoming_game_start,
         )
@@ -505,76 +508,100 @@ def register_player_routes(app, load_json, require_scenario):
         except ValueError as e:
             raise HTTPException(409, str(e))
 
-        inspection = inspect_game_generation(upcoming_game_id)
-
-        if inspection["state"] == "incomplete":
-            raise HTTPException(
-                409,
-                "Incomplete game files were found. "
-                "They have been preserved for recovery."
-            )
-
-        if inspection["state"] == "empty":
-            try:
-                from game_builder import build_game
-
-                build_game(
-                    game_id=start_data["game_id"],
-                    title=start_data["title"],
-                    case_id=start_data["case_id"],
-                    start_date=start_data["start_date"],
-                    enrolments=start_data["enrolments"],
-                    archivist_name=start_data["archivist_name"],
-                )
-
-            except Exception as e:
-                inspection = inspect_game_generation(
-                    upcoming_game_id
-                )
-
-                if inspection["state"] == "empty":
-                    release_failed_upcoming_game_start(
-                        upcoming_game_id
-                    )
-
-                elif inspection["state"] == "incomplete":
-                    raise HTTPException(
-                        500,
-                        "Game generation failed and incomplete files "
-                        "were preserved for recovery."
-                    )
-
-                # If files are prepared, continue to finalisation.
-                elif inspection["state"] != "prepared":
-                    raise HTTPException(
-                        500,
-                        "Game generation failed. "
-                        "The game remains reserved for recovery."
-                    )
-
-        inspection = inspect_game_generation(upcoming_game_id)
-
-        if inspection["state"] != "prepared":
-            raise HTTPException(
-                500,
-                "The generated game did not pass verification. "
-                "Its files have been preserved."
-            )
-
         try:
-            result = complete_upcoming_game_start(
+            lock_token = acquire_game_generation_lock(
                 upcoming_game_id
             )
         except ValueError as e:
             raise HTTPException(409, str(e))
 
-        return {
-            "ok": True,
-            "game_id": upcoming_game_id,
-            "status": "started",
-            "verification": inspection["verification"],
-            "start": result,
-        }
+        try:
+            inspection = inspect_game_generation(upcoming_game_id)
+
+            if inspection["state"] == "incomplete":
+                raise HTTPException(
+                    409,
+                    "Incomplete game files were found. "
+                    "They have been preserved for recovery."
+                )
+
+            if inspection["state"] == "empty":
+                try:
+                    from game_builder import build_game
+
+                    build_game(
+                        game_id=start_data["game_id"],
+                        title=start_data["title"],
+                        case_id=start_data["case_id"],
+                        start_date=start_data["start_date"],
+                        enrolments=start_data["enrolments"],
+                        archivist_name=start_data["archivist_name"],
+                    )
+
+                except Exception:
+                    inspection = inspect_game_generation(
+                        upcoming_game_id
+                    )
+
+                    if inspection["state"] == "empty":
+                        release_failed_upcoming_game_start(
+                            upcoming_game_id
+                        )
+
+                        raise HTTPException(
+                            500,
+                            "Game generation failed. "
+                            "The reservation has been released."
+                        )
+
+                    elif inspection["state"] == "incomplete":
+                        raise HTTPException(
+                            500,
+                            "Game generation failed and incomplete files "
+                            "were preserved for recovery."
+                        )
+
+                    elif inspection["state"] != "prepared":
+                        raise HTTPException(
+                            500,
+                            "Game generation failed. "
+                            "The game remains reserved for recovery."
+                        )
+
+            inspection = inspect_game_generation(upcoming_game_id)
+
+            if inspection["state"] != "prepared":
+                raise HTTPException(
+                    500,
+                    "The generated game did not pass verification. "
+                    "Its files have been preserved."
+                )
+
+            try:
+                result = complete_upcoming_game_start(
+                    upcoming_game_id,
+                    lock_token,
+                )
+            except ValueError as e:
+                raise HTTPException(409, str(e))
+
+            return {
+                "ok": True,
+                "game_id": upcoming_game_id,
+                "status": "started",
+                "verification": inspection["verification"],
+                "start": result,
+            }
+
+        finally:
+            try:
+                release_game_generation_lock(
+                    upcoming_game_id,
+                    lock_token,
+                )
+            except ValueError:
+                pass
+
 
 
 
