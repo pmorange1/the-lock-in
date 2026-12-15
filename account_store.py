@@ -912,3 +912,27 @@ def list_upcoming_game_enrolments(upcoming_game_id):
 
     finally:
         db.close()
+
+def list_account_upcoming_game_enrolments(account_id):
+    """List all upcoming games an account has joined."""
+    init_db()
+
+    db = _connect()
+
+    try:
+        rows = db.execute(
+            """
+            SELECT
+                upcoming_game_id,
+                player_name,
+                created_at
+            FROM upcoming_game_enrolments
+            WHERE account_id = ?
+            """,
+            (account_id,),
+        ).fetchall()
+
+        return [dict(row) for row in rows]
+
+    finally:
+        db.close()
