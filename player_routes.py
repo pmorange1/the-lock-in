@@ -252,6 +252,31 @@ def register_player_routes(app, load_json, require_scenario):
             "active": sum(1 for a in accounts if a["is_active"])
         }
 
+        @app.post("/api/gm/player-accounts/{account_id}/reset-password")
+    def gm_reset_player_password(account_id: str):
+        from account_store import reset_account_password
+
+        try:
+            temporary_password = reset_account_password(account_id)
+        except ValueError as e:
+            raise HTTPException(404, str(e))
+
+        return {
+            "ok": True,
+            "temporary_password": temporary_password
+        }
+
+    @app.delete("/api/gm/player-accounts/{account_id}")
+    def gm_delete_player_account(account_id: str):
+        from account_store import delete_account
+
+        try:
+            delete_account(account_id)
+        except ValueError as e:
+            raise HTTPException(404, str(e))
+
+        return {"ok": True}
+
 
     @app.post("/api/account/register")
     def account_register(body: AccountRegisterRequest):
