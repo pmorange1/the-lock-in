@@ -17,6 +17,8 @@ var TOKEN_KEY = "lockin_token";
 
 var ACCOUNT_TOKEN_KEY = "lockin_account_token";
 var ACCOUNT_TOKEN = null;
+var ACCOUNT_GAME_ID = null;
+var ACCOUNT_RELEASES_TIMER = null;
 var PASSWORD_CHANGE_TOKEN = null;
 
 function accountMessage(id, message) {
@@ -203,6 +205,17 @@ async function loadActiveGame() {
 
     panel.hidden = false;
         await loadAccountGameReleases(result.game_id);
+    ACCOUNT_GAME_ID = result.game_id;
+
+    if (ACCOUNT_RELEASES_TIMER) {
+      clearInterval(ACCOUNT_RELEASES_TIMER);
+    }
+
+    ACCOUNT_RELEASES_TIMER = setInterval(function () {
+      if (ACCOUNT_TOKEN && ACCOUNT_GAME_ID) {
+        loadAccountGameReleases(ACCOUNT_GAME_ID);
+      }
+    }, 30000);
   } catch (e) {
     if (e.message && e.message.indexOf("active game yet") !== -1) {
       return;
@@ -544,6 +557,11 @@ async function accountJoinGame() {
 }
 
 function accountSignOut() {
+  if (ACCOUNT_RELEASES_TIMER) {
+    clearInterval(ACCOUNT_RELEASES_TIMER);
+    ACCOUNT_RELEASES_TIMER = null;
+  }
+  ACCOUNT_GAME_ID = null;
   saveAccountToken(null);
   PASSWORD_CHANGE_TOKEN = null;
   try { sessionStorage.removeItem(PENDING_KEY); } catch (e) {}
