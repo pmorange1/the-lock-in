@@ -1135,6 +1135,81 @@ def reserve_upcoming_game_start(upcoming_game_id):
         db.close()
 
 
+def acquire_game_generation_lock(upcoming_game_id):
+    """Atomically claim or recover a game's generation process."""
+    init_db()
+
+    upcoming_game_id = (upcoming_game_id or "").strip()
+
+    if not upcoming_game_id:
+        raise ValueError("Game ID is required.")
+
+    token = secrets.token_urlsafe(32)
+    db = _connect()
+
+    try:
+        db.execute("BEGIN IMMEDIATE")
+
+        game = db.execute(
+            """
+            SELECT status, started_at,
+                   generation_lock_token, generation_lock_until
+            FROM upcoming_games
+            WHERE id = ?
+            """,
+            (upcoming_game_id,),
+        ).fetchone()
+
+        if not game:
+            raise ValueError("Upcoming game could not be found.")
+
+        if game["status"] != "starting" or game["started_at"]:
+            raise ValueError("This game is not waiting to be generated.")
+
+        now = datetime.now(timezone.utc)
+        lock_until = game["generation_lock_until"]
+
+        if game["generation_lock_token"] and lock_until:
+            try:
+                expiry = datetime.fromisoformat(lock_until)
+                if expiry > now:
+                    raise ValueError(
+                        "Another session is already preparing this game."
+                    )
+            except ValueError as error:
+                if str(error).startswith("Another session"):
+                    raise
+
+        new_expiry = (
+            now.replace(microsecond=0)
+            + __import__("datetime").timedelta(minutes=30)
+        ).isoformat()
+
+        db.execute(
+            """
+            UPDATE upcoming_games
+            SET generation_lock_token = ?,
+                generation_lock_until = ?,
+                updated_at = ?
+            WHERE id = ?
+            """,
+            (token, new_expiry, _now(), upcoming_game_id),
+        )
+
+        db.commit()
+        return token
+
+    except Exception:
+        db.rollback()
+        raise
+
+    finally:
+        db.close()
+
+
+
+
+
 def get_starting_upcoming_game(upcoming_game_id):
     """Retrieve saved details for safely resuming a game start."""
     init_db()
