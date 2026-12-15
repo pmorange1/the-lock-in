@@ -1555,6 +1555,37 @@ def register_player_routes(app, load_json, require_scenario):
             "evidence": evidence,
         }
 
+    @app.get("/api/account/games/{game_id}/releases")
+    def account_game_releases(
+        game_id: str,
+        authorization: Optional[str] = Header(default=None),
+    ):
+        access = require_started_game_player(
+            game_id,
+            authorization,
+        )
+
+        from account_store import (
+            list_game_public_releases,
+            list_game_private_releases,
+        )
+
+        try:
+            public = list_game_public_releases(game_id)
+            private = list_game_private_releases(
+                game_id,
+                access["account"]["id"],
+            )
+        except ValueError as error:
+            raise HTTPException(409, str(error))
+
+        return {
+            "ok": True,
+            "game_id": game_id,
+            "public": public,
+            "private": private,
+        }
+
 
 
 
