@@ -728,3 +728,61 @@ def list_all_accounts():
 
     finally:
         db.close()
+
+def create_upcoming_game(title, case_id, start_date):
+    """Create a game that players can enrol in."""
+    init_db()
+
+    title = (title or "").strip()
+    case_id = (case_id or "").strip()
+    start_date = (start_date or "").strip()
+
+    if not title or not case_id or not start_date:
+        raise ValueError("Game title, case and start date are required.")
+
+    game_id = str(uuid.uuid4())
+    now = _now()
+
+    db = _connect()
+    try:
+        db.execute(
+            """
+            INSERT INTO upcoming_games
+            (id, title, case_id, start_date, status, created_at, updated_at)
+            VALUES (?, ?, ?, ?, 'open', ?, ?)
+            """,
+            (game_id, title, case_id, start_date, now, now),
+        )
+        db.commit()
+
+        return {
+            "id": game_id,
+            "title": title,
+            "case_id": case_id,
+            "start_date": start_date,
+            "status": "open",
+            "created_at": now,
+            "updated_at": now,
+        }
+    finally:
+        db.close()
+
+
+def list_upcoming_games():
+    """Return scheduled games in date order."""
+    init_db()
+
+    db = _connect()
+    try:
+        rows = db.execute(
+            """
+            SELECT id, title, case_id, start_date,
+                   status, created_at, updated_at
+            FROM upcoming_games
+            ORDER BY start_date ASC, created_at ASC
+            """
+        ).fetchall()
+
+        return [dict(row) for row in rows]
+    finally:
+        db.close()
