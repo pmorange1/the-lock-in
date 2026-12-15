@@ -351,8 +351,8 @@ def load_account_player_record(game_id: str, account_id: str):
     if not isinstance(manifest, dict):
         raise ValueError("Game files are not ready.")
 
-    if manifest.get("status") != "started":
-        raise ValueError("This game is not active.")
+    if manifest.get("status") != "prepared":
+        raise ValueError("Game files are not ready.")
 
     assignments = read_game_json(
         game_id,
