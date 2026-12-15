@@ -247,19 +247,30 @@ def register_player_routes(app, load_json, require_scenario):
                 "You are not enrolled in this game.",
             )
 
+        
         try:
-            player = load_account_player_record(
+            record = load_account_player_record(
                 game_id,
                 account["id"],
             )
         except ValueError as error:
             raise HTTPException(409, str(error))
 
+        game_details = dict(record["game"])
+        game_details.update({
+            "id": game_id,
+            "title": game["title"],
+            "start_date": game["start_date"],
+            "status": game["status"],
+        })
+
         return {
             "account": account,
-            "game": game,
-            "player": player,
+            "game_id": game_id,
+            "game": game_details,
+            "player": record["player"],
         }
+
 
 
     @app.get("/api/account/roster")
