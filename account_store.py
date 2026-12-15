@@ -149,6 +149,18 @@ def init_db():
                 ADD COLUMN archivist_name TEXT NOT NULL DEFAULT ''
             """)
 
+        if "generation_lock_token" not in game_columns:
+            db.execute("""
+                ALTER TABLE upcoming_games
+                ADD COLUMN generation_lock_token TEXT
+            """)
+
+        if "generation_lock_until" not in game_columns:
+            db.execute("""
+                ALTER TABLE upcoming_games
+                ADD COLUMN generation_lock_until TEXT
+            """)
+
 
         db.commit()
     finally:
