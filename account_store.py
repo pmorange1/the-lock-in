@@ -6,6 +6,7 @@ Uses SQLite on the persistent Railway data volume.
 """
 from __future__ import annotations
 
+import json
 import hashlib
 import hmac
 import re
