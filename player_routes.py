@@ -252,7 +252,7 @@ def register_player_routes(app, load_json, require_scenario):
             "active": sum(1 for a in accounts if a["is_active"])
         }
 
-        @app.post("/api/gm/player-accounts/{account_id}/reset-password")
+    @app.post("/api/gm/player-accounts/{account_id}/reset-password")
     def gm_reset_player_password(account_id: str):
         from account_store import reset_account_password
 
