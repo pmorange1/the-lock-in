@@ -150,6 +150,111 @@ def verify_prepared_game(game_id: str):
     if len(assignments) != expected_count:
         raise ValueError("The player assignment count does not match.")
 
+    # Verify that the generated scenario and manifest agree.
+    scenario_ids = scenario.get("ids")
+    scenario_players = scenario.get("players")
+    archivist = scenario.get("archivist")
+
+    if not isinstance(scenario_ids, dict) or not isinstance(scenario_players, dict):
+        raise ValueError("The scenario roster is invalid.")
+
+    if not isinstance(archivist, dict):
+        raise ValueError("The Archivist assignment is missing.")
+
+    if scenario.get("total") != expected_count:
+        raise ValueError("The scenario player count does not match.")
+
+    if len(packets) != expected_count:
+        raise ValueError("The character packet count does not match.")
+
+    packet_roles = set()
+    packet_names = set()
+    archivist_packets = 0
+
+    for packet in packets:
+        if not isinstance(packet, dict):
+            raise ValueError("A character packet is invalid.")
+
+        role = packet.get("role_key")
+        name = packet.get("player_name")
+
+        if not role or not name or role in packet_roles:
+            raise ValueError("Character roles or names are invalid.")
+
+        if role not in scenario_ids or role not in scenario_players:
+            raise ValueError("A character does not match the scenario.")
+
+        if name != scenario_players[role].get("name"):
+            raise ValueError("A character name does not match the scenario.")
+
+        if packet.get("smart_lock_id") != scenario_ids[role]:
+            raise ValueError("A character's Smart-Lock ID does not match.")
+
+        packet_roles.add(role)
+        packet_names.add(name)
+
+        if packet.get("is_archivist"):
+            archivist_packets += 1
+            if role != archivist.get("role") or packet.get("dossier") is not None:
+                raise ValueError("The Archivist packet is invalid.")
+        elif not packet.get("dossier"):
+            raise ValueError("An investigator dossier is missing.")
+
+    if len(packet_names) != expected_count or archivist_packets != 1:
+        raise ValueError("The character roster is incomplete.")
+
+    assignment_roles = set()
+    investigator_accounts = set()
+    archivist_assignments = 0
+
+    for assignment in assignments:
+        if not isinstance(assignment, dict):
+            raise ValueError("A player assignment is invalid.")
+
+        role = assignment.get("role_key")
+        name = assignment.get("player_name")
+
+        if not role or role in assignment_roles:
+            raise ValueError("Player assignments contain duplicate roles.")
+
+        if role not in packet_roles:
+            raise ValueError("A player assignment has no character packet.")
+
+        matching = [
+            packet for packet in packets
+            if packet.get("role_key") == role
+            and packet.get("player_name") == name
+        ]
+
+        if len(matching) != 1:
+            raise ValueError("A player assignment does not match its packet.")
+
+        assignment_roles.add(role)
+
+        if assignment.get("is_archivist"):
+            archivist_assignments += 1
+            if role != archivist.get("role"):
+                raise ValueError("The Archivist assignment is invalid.")
+        else:
+            account_id = str(assignment.get("account_id") or "").strip()
+
+            if not account_id or account_id in investigator_accounts:
+                raise ValueError("Investigator account assignments are invalid.")
+
+            investigator_accounts.add(account_id)
+
+    if assignment_roles != packet_roles or archivist_assignments != 1:
+        raise ValueError("The assignment roster is incomplete.")
+
+    if len(investigator_accounts) != expected_count - 1:
+        raise ValueError("The investigator account count is incorrect.")
+
+    if solution.get("killer_id") != scenario_ids.get("killer"):
+        raise ValueError("The solution key does not match the scenario.")
+
+    if solution.get("killer_name") != scenario_players.get("killer", {}).get("name"):
+        raise ValueError("The Killer's name does not match the solution key.")
+
     return {
         "ok": True,
         "game_id": str(game_id),
