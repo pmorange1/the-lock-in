@@ -272,74 +272,72 @@ def register_player_routes(app, load_json, require_scenario):
             }
 
         except ValueError as e:
+            raise HTTPException(400, str()
+
+    
+    @app.post("/api/account/login")
+    def account_login(body: AccountLoginRequest):
+        from account_store import (
+            authenticate_account,
+            issue_account_token,
+            issue_password_change_token,
+            list_memberships,
+        )
+
+        account = authenticate_account(body.email, body.password)
+
+        if not account:
+            raise HTTPException(
+                401, "Email address or password is incorrect."
+            )
+
+        if account.get("must_change_password"):
+            token = issue_password_change_token(account["id"])
+            return {
+                "ok": True,
+                "must_change_password": True,
+                "password_change_token": token,
+                "account": account,
+            }
+
+        token = issue_account_token(account["id"])
+
+        return {
+            "ok": True,
+            "must_change_password": False,
+            "token": token,
+            "account": account,
+            "memberships": list_memberships(account["id"]),
+        }
+
+    @app.post("/api/account/change-password")
+    def account_change_password(body: AccountPasswordChangeRequest):
+        from account_store import (
+            parse_password_change_token,
+            change_account_password,
+            get_account,
+            issue_account_token,
+            list_memberships,
+        )
+
+        try:
+            account_id = parse_password_change_token(
+                body.password_change_token
+            )
+            change_account_password(account_id, body.new_password)
+            account = get_account(account_id)
+            token = issue_account_token(account_id)
+        except ValueError as e:
             raise HTTPException(400, str(e))
 
-        @app.post("/api/account/login")
-        def account_login(body: AccountLoginRequest):
-            from account_store import (
-                authenticate_account,
-                issue_account_token,
-                issue_password_change_token,
-                list_memberships,
-            )
+        return {
+            "ok": True,
+            "must_change_password": False,
+            "token": token,
+            "account": account,
+            "memberships": list_memberships(account_id),
+        }
 
-            account = authenticate_account(body.email, body.password)
-
-            if not account:
-                raise HTTPException(
-                    401, "Email address or password is incorrect."
-                )
-
-        # Temporary passwords receive a restricted token only.
-            if account.get("must_change_password"):
-                token = issue_password_change_token(account["id"])
-
-                return {
-                    "ok": True,
-                    "must_change_password": True,
-                    "password_change_token": token,
-                    "account": account,
-                }
-
-        # Ordinary accounts receive their normal account session.
-            token = issue_account_token(account["id"])
-
-            return {
-                "ok": True,
-                "must_change_password": False,
-                "token": token,
-                "account": account,
-                "memberships": list_memberships(account["id"]),
-            }
-
-        @app.post("/api/account/change-password")
-        def account_change_password(body: AccountPasswordChangeRequest):
-            from account_store import (
-                parse_password_change_token,
-                change_account_password,
-                get_account,
-                issue_account_token,
-                list_memberships,
-            )
-
-            try:
-                account_id = parse_password_change_token(
-                    body.password_change_token
-                )
-                change_account_password(account_id, body.new_password)
-                account = get_account(account_id)
-                token = issue_account_token(account_id)
-
-            except ValueError as e:
-                raise HTTPException(400, str(e))
-
-            return {
-                "ok": True,
-                "must_change_password": False,
-                "token": token,
-                "account": account,
-                "memberships": list_memberships(account_id),
-            }
     @app.get("/api/account/me")
     def account_me(authorization: Optional[str] = Header(default=None)):
         account = require_account(authorization)
