@@ -260,6 +260,89 @@ def get_account(account_id):
     finally:
         db.close()
 
+def reset_account_password(account_id):
+    """Set a temporary password and require the player to change it."""
+    init_db()
+
+    temporary_password = secrets.token_urlsafe(12)
+    salt = secrets.token_hex(16)
+    password_hash = _hash_password(temporary_password, salt)
+
+    db = _connect()
+    try:
+        cursor = db.execute(
+            """
+            UPDATE player_accounts
+            SET password_hash = ?,
+                password_salt = ?,
+                must_change_password = 1,
+                session_version = session_version + 1,
+                updated_at = ?
+            WHERE id = ? AND is_active = 1
+            """,
+            (password_hash, salt, _now(), account_id),
+        )
+
+        if cursor.rowcount != 1:
+            db.rollback()
+            raise ValueError("Player account not found or inactive.")
+
+        db.commit()
+        return temporary_password
+    finally:
+        db.close()
+
+
+def change_account_password(account_id, new_password):
+    """Set a new permanent password and clear the forced-change flag."""
+    init_db()
+    new_password = _validate_password(new_password)
+
+    salt = secrets.token_hex(16)
+    password_hash = _hash_password(new_password, salt)
+
+    db = _connect()
+    try:
+        cursor = db.execute(
+            """
+            UPDATE player_accounts
+            SET password_hash = ?,
+                password_salt = ?,
+                must_change_password = 0,
+                session_version = session_version + 1,
+                updated_at = ?
+            WHERE id = ? AND is_active = 1
+            """,
+            (password_hash, salt, _now(), account_id),
+        )
+
+        if cursor.rowcount != 1:
+            db.rollback()
+            raise ValueError("Player account not found or inactive.")
+
+        db.commit()
+    finally:
+        db.close()
+
+
+def delete_account(account_id):
+    """Permanently delete an account and its memberships."""
+    init_db()
+
+    db = _connect()
+    try:
+        cursor = db.execute(
+            "DELETE FROM player_accounts WHERE id = ?",
+            (account_id,),
+        )
+
+        if cursor.rowcount != 1:
+            db.rollback()
+            raise ValueError("Player account not found.")
+
+        db.commit()
+    finally:
+        db.close()
 
 def create_membership(
     account_id,
