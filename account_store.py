@@ -1387,6 +1387,8 @@ def release_failed_upcoming_game_start(upcoming_game_id):
             """
             UPDATE upcoming_games
             SET status = 'closed',
+                generation_lock_token = NULL,
+                generation_lock_until = NULL,
                 updated_at = ?
             WHERE id = ?
               AND status = 'starting'
