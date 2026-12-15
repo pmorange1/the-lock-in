@@ -581,7 +581,7 @@ def register_player_routes(app, load_json, require_scenario):
                     "Its files have been preserved."
                 )
 
-                        assignments = read_game_json(
+            assignments = read_game_json(
                 upcoming_game_id,
                 "player_assignments.json",
                 [],
