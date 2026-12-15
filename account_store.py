@@ -1315,17 +1315,15 @@ def get_starting_upcoming_game(upcoming_game_id):
         db.close()
 
 
-
-
-
-def complete_upcoming_game_start(upcoming_game_id):
-    """Mark a successfully generated game as started."""
+def complete_upcoming_game_start(upcoming_game_id, token):
+    """Mark a successfully generated game as started by the lock owner."""
     init_db()
 
     upcoming_game_id = (upcoming_game_id or "").strip()
+    token = (token or "").strip()
 
-    if not upcoming_game_id:
-        raise ValueError("Game ID is required.")
+    if not upcoming_game_id or not token:
+        raise ValueError("Game ID and generation lock token are required.")
 
     db = _connect()
 
@@ -1337,17 +1335,20 @@ def complete_upcoming_game_start(upcoming_game_id):
             UPDATE upcoming_games
             SET status = 'started',
                 started_at = ?,
+                generation_lock_token = NULL,
+                generation_lock_until = NULL,
                 updated_at = ?
             WHERE id = ?
               AND status = 'starting'
               AND started_at IS NULL
+              AND generation_lock_token = ?
             """,
-            (now, now, upcoming_game_id),
+            (now, now, upcoming_game_id, token),
         )
 
         if result.rowcount != 1:
             raise ValueError(
-                "This game is not waiting to be marked as started."
+                "This session no longer owns the game generation lock."
             )
 
         db.commit()
@@ -1365,6 +1366,7 @@ def complete_upcoming_game_start(upcoming_game_id):
 
     finally:
         db.close()
+
 
 
 def release_failed_upcoming_game_start(upcoming_game_id):
