@@ -51,6 +51,39 @@
       Create account
     </button>
   </section>
+  <section id="passwordChangePanel" hidden>
+  <hr>
+  <p class="eyebrow red">SECURE YOUR ACCOUNT</p>
+  <h2 class="serif">Choose a new password</h2>
+  <p class="muted small">
+    Your password has been reset by the Archivist.
+    Set a new password before continuing.
+  </p>
+
+  <label>New password
+    <input id="newAccountPassword" type="password"
+           minlength="12" maxlength="128"
+           autocomplete="new-password"
+           placeholder="At least 12 characters">
+  </label>
+
+  <label>Confirm new password
+    <input id="confirmAccountPassword" type="password"
+           minlength="12" maxlength="128"
+           autocomplete="new-password">
+  </label>
+
+  <p id="passwordChangeErr" class="error" hidden></p>
+  <p id="passwordChangeStatus" class="muted small" hidden></p>
+
+  <button type="button" class="btn" id="btnPasswordChange">
+    Save new password
+  </button>
+  <button type="button" class="btn secondary"
+          id="btnPasswordChangeSignOut">
+    Sign out
+  </button>
+</section>
 
   <section id="accountJoinPanel" hidden>
     <hr>
