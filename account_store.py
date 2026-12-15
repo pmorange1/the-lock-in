@@ -579,6 +579,107 @@ def parse_account_token(token):
     finally:
         db.close()
 
+def issue_password_change_token(account_id, ttl_s=15 * 60):
+    """Issue a short-lived token only for changing a temporary password."""
+    from player_access import _secret
+    import time
+
+    init_db()
+    db = _connect()
+    try:
+        row = db.execute(
+            """
+            SELECT session_version, must_change_password
+            FROM player_accounts
+            WHERE id = ? AND is_active = 1
+            """,
+            (account_id,),
+        ).fetchone()
+
+        if not row or not row["must_change_password"]:
+            raise ValueError("Password change is not required.")
+
+        version = row["session_version"]
+    finally:
+        db.close()
+
+    expires = int(time.time()) + ttl_s
+    payload = f"pwchange|{account_id}|{expires}|{version}"
+
+    key = hmac.new(
+        _secret(),
+        b"the-lock-in-password-change-v1",
+        hashlib.sha256,
+    ).digest()
+
+    signature = hmac.new(
+        key, payload.encode("utf-8"), hashlib.sha256
+    ).hexdigest()
+
+    return f"{payload}|{signature}"
+
+
+def parse_password_change_token(token):
+    """Validate a restricted token that permits password changes only."""
+    from player_access import _secret
+    import time
+
+    if not token:
+        raise ValueError("Password change session required.")
+
+    parts = token.split("|")
+    if len(parts) != 5 or parts[0] != "pwchange":
+        raise ValueError("Invalid password change session.")
+
+    _, account_id, expires_text, version_text, supplied_signature = parts
+
+    payload = f"pwchange|{account_id}|{expires_text}|{version_text}"
+
+    key = hmac.new(
+        _secret(),
+        b"the-lock-in-password-change-v1",
+        hashlib.sha256,
+    ).digest()
+
+    expected_signature = hmac.new(
+        key, payload.encode("utf-8"), hashlib.sha256
+    ).hexdigest()
+
+    if not hmac.compare_digest(supplied_signature, expected_signature):
+        raise ValueError("Invalid password change session.")
+
+    try:
+        expires = int(expires_text)
+        version = int(version_text)
+    except (TypeError, ValueError):
+        raise ValueError("Invalid password change session.")
+
+    if expires < int(time.time()):
+        raise ValueError("Password change session expired. Sign in again.")
+
+    init_db()
+    db = _connect()
+    try:
+        row = db.execute(
+            """
+            SELECT session_version, must_change_password
+            FROM player_accounts
+            WHERE id = ? AND is_active = 1
+            """,
+            (account_id,),
+        ).fetchone()
+
+        if (
+            not row
+            or not row["must_change_password"]
+            or row["session_version"] != version
+        ):
+            raise ValueError("Password change session is no longer valid.")
+
+        return account_id
+    finally:
+        db.close()
+
 def list_all_accounts():
     """Return registered accounts and their game memberships.
     Never expose password hashes, salts or authentication tokens.
