@@ -275,6 +275,7 @@ def register_player_routes(app, load_json, require_scenario):
             raise HTTPException(400, str()
 
     
+    
     @app.post("/api/account/login")
     def account_login(body: AccountLoginRequest):
         from account_store import (
@@ -285,11 +286,8 @@ def register_player_routes(app, load_json, require_scenario):
         )
 
         account = authenticate_account(body.email, body.password)
-
         if not account:
-            raise HTTPException(
-                401, "Email address or password is incorrect."
-            )
+            raise HTTPException(401, "Email address or password is incorrect.")
 
         if account.get("must_change_password"):
             token = issue_password_change_token(account["id"])
@@ -301,7 +299,6 @@ def register_player_routes(app, load_json, require_scenario):
             }
 
         token = issue_account_token(account["id"])
-
         return {
             "ok": True,
             "must_change_password": False,
@@ -321,9 +318,7 @@ def register_player_routes(app, load_json, require_scenario):
         )
 
         try:
-            account_id = parse_password_change_token(
-                body.password_change_token
-            )
+            account_id = parse_password_change_token(body.password_change_token)
             change_account_password(account_id, body.new_password)
             account = get_account(account_id)
             token = issue_account_token(account_id)
@@ -337,6 +332,7 @@ def register_player_routes(app, load_json, require_scenario):
             "account": account,
             "memberships": list_memberships(account_id),
         }
+
 
     @app.get("/api/account/me")
     def account_me(authorization: Optional[str] = Header(default=None)):
