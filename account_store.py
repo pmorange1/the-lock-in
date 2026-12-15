@@ -81,6 +81,25 @@ def init_db():
             created_at TEXT NOT NULL,
             updated_at TEXT NOT NULL
         );
+        CREATE TABLE IF NOT EXISTS upcoming_game_enrolments (
+            id TEXT PRIMARY KEY,
+            upcoming_game_id TEXT NOT NULL,
+            account_id TEXT NOT NULL,
+            player_name TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            UNIQUE(upcoming_game_id, account_id),
+            FOREIGN KEY(upcoming_game_id)
+                REFERENCES upcoming_games(id)
+                ON DELETE CASCADE,
+            FOREIGN KEY(account_id)
+                REFERENCES player_accounts(id)
+                ON DELETE CASCADE
+        );
+
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_upcoming_enrolment_names
+        ON upcoming_game_enrolments(
+            upcoming_game_id, lower(player_name)
+        );
 
         CREATE INDEX IF NOT EXISTS idx_upcoming_games_status_date
         ON upcoming_games(status, start_date);
