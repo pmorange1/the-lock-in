@@ -297,7 +297,7 @@ def register_player_routes(app, load_json, require_scenario):
             }
 
         except ValueError as e:
-            raise HTTPException(400, str()
+            raise HTTPException(400, str(e))
 
     
     
