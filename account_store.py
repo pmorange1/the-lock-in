@@ -832,7 +832,7 @@ def list_upcoming_games():
         rows = db.execute(
             """
             SELECT id, title, case_id, start_date,
-                   status, created_at, updated_at
+                   archivist_name, status, created_at, updated_at
             FROM upcoming_games
             ORDER BY start_date ASC, created_at ASC
             """
@@ -1032,9 +1032,9 @@ def reserve_upcoming_game_start(upcoming_game_id):
 
         game = db.execute(
             """
-            SELECT id, title, case_id, start_date, status, started_at
+            SELECT id, title, case_id, start_date,
+                   archivist_name, status, started_at
             FROM upcoming_games
-            WHERE id = ?
             """,
             (upcoming_game_id,),
         ).fetchone()
