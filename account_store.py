@@ -771,16 +771,22 @@ def list_all_accounts():
     finally:
         db.close()
 
-def create_upcoming_game(title, case_id, start_date):
+def create_upcoming_game(title, case_id, start_date, archivist_name):
     """Create a game that players can enrol in."""
     init_db()
 
     title = (title or "").strip()
     case_id = (case_id or "").strip()
     start_date = (start_date or "").strip()
+    archivist_name = (archivist_name or "").strip()
 
-    if not title or not case_id or not start_date:
-        raise ValueError("Game title, case and start date are required.")
+    if not title or not case_id or not start_date or not archivist_name:
+        raise ValueError(
+            "Game title, case, start date and Archivist name are required."
+        )
+
+    if len(archivist_name) > 40:
+        raise ValueError("Archivist name must be 40 characters or fewer.")
 
     game_id = str(uuid.uuid4())
     now = _now()
@@ -790,10 +796,16 @@ def create_upcoming_game(title, case_id, start_date):
         db.execute(
             """
             INSERT INTO upcoming_games
-            (id, title, case_id, start_date, status, created_at, updated_at)
-            VALUES (?, ?, ?, ?, 'open', ?, ?)
+            (
+                id, title, case_id, start_date, archivist_name,
+                status, created_at, updated_at
+            )
+            VALUES (?, ?, ?, ?, ?, 'open', ?, ?)
             """,
-            (game_id, title, case_id, start_date, now, now),
+            (
+                game_id, title, case_id, start_date,
+                archivist_name, now, now
+            ),
         )
         db.commit()
 
@@ -802,6 +814,7 @@ def create_upcoming_game(title, case_id, start_date):
             "title": title,
             "case_id": case_id,
             "start_date": start_date,
+            "archivist_name": archivist_name,
             "status": "open",
             "created_at": now,
             "updated_at": now,
