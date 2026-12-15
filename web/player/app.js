@@ -173,6 +173,43 @@ async function accountRequest(path, payload) {
     list.textContent = "Could not load upcoming games. Please try again.";
   }
 }
+  
+async function loadActiveGame() {
+  var panel = $("activeGamePanel");
+  if (!panel) return;
+
+  panel.hidden = true;
+
+  try {
+    var result = await accountRequest("/api/account/active-game", null);
+    var game = result.game || {};
+    var player = result.player || {};
+
+    setText("activeGameTitle", game.title || "Your current game");
+    setText("activeGameDate", game.start_date
+      ? "Start date: " + game.start_date
+      : "");
+    setText("activePlayerName", player.player_name || "");
+    setText("activePlayerRole",
+      String(player.role_key || "").replace(/_/g, " ")
+        .replace(/\b\w/g, function (letter) {
+          return letter.toUpperCase();
+        })
+    );
+    setText("activePlayerDossier", player.dossier || "");
+
+    var dossier = $("activePlayerDossier");
+    if (dossier) dossier.style.whiteSpace = "pre-wrap";
+
+    panel.hidden = false;
+  } catch (e) {
+    if (e.message && e.message.indexOf("active game yet") !== -1) {
+      return;
+    }
+    console.error("Could not load active game:", e);
+  }
+}
+
   async function accountLogin(register) {
   var email = (($("accountEmail") || {}).value || "").trim();
   var password = ($("accountPassword") || {}).value || "";
