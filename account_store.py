@@ -806,3 +806,109 @@ def list_upcoming_games():
         return [dict(row) for row in rows]
     finally:
         db.close()
+
+def enrol_account_in_upcoming_game(upcoming_game_id, account_id, player_name):
+    """Enrol an account in an open upcoming game."""
+    init_db()
+
+    upcoming_game_id = (upcoming_game_id or "").strip()
+    account_id = (account_id or "").strip()
+    player_name = (player_name or "").strip()
+
+    if not upcoming_game_id or not account_id:
+        raise ValueError("Game and account are required.")
+
+    if not player_name:
+        raise ValueError("Enter the name you want to use for this game.")
+
+    if len(player_name) > 40:
+        raise ValueError("Your game name must be 40 characters or fewer.")
+
+    db = _connect()
+
+    try:
+        game = db.execute(
+            """
+            SELECT id, status
+            FROM upcoming_games
+            WHERE id = ?
+            """,
+            (upcoming_game_id,),
+        ).fetchone()
+
+        if not game:
+            raise ValueError("This upcoming game could not be found.")
+
+        if game["status"] != "open":
+            raise ValueError("Enrolment for this game is closed.")
+
+        existing = db.execute(
+            """
+            SELECT id
+            FROM upcoming_game_enrolments
+            WHERE upcoming_game_id = ? AND account_id = ?
+            """,
+            (upcoming_game_id, account_id),
+        ).fetchone()
+
+        if existing:
+            raise ValueError("You have already joined this game.")
+
+        enrolment_id = str(uuid.uuid4())
+        created_at = _now()
+
+        try:
+            db.execute(
+                """
+                INSERT INTO upcoming_game_enrolments
+                (id, upcoming_game_id, account_id, player_name, created_at)
+                VALUES (?, ?, ?, ?, ?)
+                """,
+                (
+                    enrolment_id,
+                    upcoming_game_id,
+                    account_id,
+                    player_name,
+                    created_at,
+                ),
+            )
+            db.commit()
+
+        except sqlite3.IntegrityError:
+            raise ValueError(
+                "That name is already being used in this game. Please choose another."
+            )
+
+        return {
+            "id": enrolment_id,
+            "upcoming_game_id": upcoming_game_id,
+            "account_id": account_id,
+            "player_name": player_name,
+            "created_at": created_at,
+        }
+
+    finally:
+        db.close()
+
+
+def list_upcoming_game_enrolments(upcoming_game_id):
+    """List the players enrolled in one upcoming game."""
+    init_db()
+
+    db = _connect()
+
+    try:
+        rows = db.execute(
+            """
+            SELECT id, account_id, player_name, created_at
+            FROM upcoming_game_enrolments
+            WHERE upcoming_game_id = ?
+            ORDER BY created_at ASC
+            """,
+            (upcoming_game_id,),
+        ).fetchall()
+
+        return [dict(row) for row in rows]
+
+    finally:
+        db.close()
