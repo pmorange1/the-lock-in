@@ -452,6 +452,7 @@ def register_player_routes(app, load_json, require_scenario):
     def gm_start_upcoming_game(upcoming_game_id: str):
         from account_store import (
             list_upcoming_games,
+            list_upcoming_game_enrolments,
             reserve_upcoming_game_start,
             get_starting_upcoming_game,
             acquire_game_generation_lock,
@@ -459,7 +460,10 @@ def register_player_routes(app, load_json, require_scenario):
             complete_upcoming_game_start,
             release_failed_upcoming_game_start,
         )
-        from game_store import inspect_game_generation
+        from game_store import (
+            inspect_game_generation,
+            read_game_json,
+        )
 
         game = next(
             (
@@ -575,6 +579,49 @@ def register_player_routes(app, load_json, require_scenario):
                     500,
                     "The generated game did not pass verification. "
                     "Its files have been preserved."
+                )
+
+                        assignments = read_game_json(
+                upcoming_game_id,
+                "player_assignments.json",
+                [],
+            )
+
+            expected_roster = {
+                (
+                    str(item["account_id"]),
+                    item["player_name"].strip(),
+                )
+                for item in start_data["enrolments"]
+            }
+
+            assigned_roster = {
+                (
+                    str(item.get("account_id") or ""),
+                    str(item.get("player_name") or "").strip(),
+                )
+                for item in assignments
+                if not item.get("is_archivist")
+            }
+
+            current_roster = {
+                (
+                    str(item["account_id"]),
+                    item["player_name"].strip(),
+                )
+                for item in list_upcoming_game_enrolments(
+                    upcoming_game_id
+                )
+            }
+
+            if (
+                expected_roster != assigned_roster
+                or expected_roster != current_roster
+            ):
+                raise HTTPException(
+                    409,
+                    "The generated characters do not match the "
+                    "registered players. The game has not been started."
                 )
 
             try:
