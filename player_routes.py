@@ -25,6 +25,10 @@ class AccountLoginRequest(BaseModel):
     email: str
     password: str
 
+class AccountPasswordChangeRequest(BaseModel):
+    password_change_token: str
+    new_password: str
+
 
 class AccountJoinRequest(BaseModel):
     room_code: str
@@ -308,6 +312,34 @@ def register_player_routes(app, load_json, require_scenario):
             "memberships": list_memberships(account["id"]),
         }
 
+        @app.post("/api/account/change-password")
+    def account_change_password(body: AccountPasswordChangeRequest):
+        from account_store import (
+            parse_password_change_token,
+            change_account_password,
+            get_account,
+            issue_account_token,
+            list_memberships,
+        )
+
+        try:
+            account_id = parse_password_change_token(
+                body.password_change_token
+            )
+            change_account_password(account_id, body.new_password)
+            account = get_account(account_id)
+            token = issue_account_token(account_id)
+
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+
+        return {
+            "ok": True,
+            "must_change_password": False,
+            "token": token,
+            "account": account,
+            "memberships": list_memberships(account_id),
+        }
     @app.get("/api/account/me")
     def account_me(authorization: Optional[str] = Header(default=None)):
         account = require_account(authorization)
