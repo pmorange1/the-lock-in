@@ -1207,6 +1207,47 @@ def acquire_game_generation_lock(upcoming_game_id):
         db.close()
 
 
+def release_game_generation_lock(upcoming_game_id, token):
+    """Release a generation lock only when the supplied token owns it."""
+    init_db()
+
+    upcoming_game_id = (upcoming_game_id or "").strip()
+    token = (token or "").strip()
+
+    if not upcoming_game_id or not token:
+        raise ValueError("Game ID and lock token are required.")
+
+    db = _connect()
+
+    try:
+        result = db.execute(
+            """
+            UPDATE upcoming_games
+            SET generation_lock_token = NULL,
+                generation_lock_until = NULL,
+                updated_at = ?
+            WHERE id = ?
+              AND status = 'starting'
+              AND generation_lock_token = ?
+            """,
+            (_now(), upcoming_game_id, token),
+        )
+
+        if result.rowcount != 1:
+            raise ValueError(
+                "The generation lock could not be released."
+            )
+
+        db.commit()
+        return {"ok": True}
+
+    except Exception:
+        db.rollback()
+        raise
+
+    finally:
+        db.close()
+
 
 
 
