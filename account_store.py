@@ -69,7 +69,7 @@ def init_db():
         CREATE INDEX IF NOT EXISTS idx_membership_room
         ON room_memberships(room_code);
 
-                CREATE INDEX IF NOT EXISTS idx_membership_account
+        CREATE INDEX IF NOT EXISTS idx_membership_account
         ON room_memberships(account_id);
 
         CREATE TABLE IF NOT EXISTS upcoming_games (
