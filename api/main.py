@@ -8,6 +8,7 @@ Serves API + Archivist Companion + Player app.
 from __future__ import annotations
 
 import json
+import asyncio
 import os
 import sqlite3
 import sys
@@ -40,6 +41,47 @@ app = FastAPI(
     description="API + Archivist Companion + Player app for The Lock-In",
     version="0.8.0",
 )
+_scheduler_task = None
+
+
+async def scheduled_release_worker():
+    from scheduled_releases import process_due_releases
+
+    while True:
+        try:
+            result = await asyncio.to_thread(
+                process_due_releases
+            )
+
+            if result["released"]:
+                print(
+                    f"Scheduled releases: "
+                    f"{result['released']} released."
+                )
+
+        except Exception as error:
+            print(f"Scheduled release worker error: {error}")
+
+        await asyncio.sleep(30)
+
+
+@app.on_event("startup")
+async def start_scheduled_release_worker():
+    global _scheduler_task
+
+    if _scheduler_task is None or _scheduler_task.done():
+        _scheduler_task = asyncio.create_task(
+            scheduled_release_worker()
+        )
+
+
+@app.on_event("shutdown")
+async def stop_scheduled_release_worker():
+    global _scheduler_task
+
+    if _scheduler_task is not None:
+        _scheduler_task.cancel()
+        _scheduler_task = None
 
 
 # =========================================================
