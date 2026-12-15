@@ -128,6 +128,22 @@ def init_db():
                 ADD COLUMN must_change_password INTEGER NOT NULL DEFAULT 0
             """)
 
+        
+        # Safely add game-start tracking to existing databases.
+        game_columns = {
+            row["name"]
+            for row in db.execute(
+                "PRAGMA table_info(upcoming_games)"
+            ).fetchall()
+        }
+
+        if "started_at" not in game_columns:
+            db.execute("""
+                ALTER TABLE upcoming_games
+                ADD COLUMN started_at TEXT
+            """)
+
+
         db.commit()
     finally:
         db.close()
