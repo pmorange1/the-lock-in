@@ -1570,4 +1570,113 @@ def record_game_scheduled_release(
         db.close()
 
 
+def list_game_public_releases(game_id):
+    """Return released public messages for one started game."""
+    init_db()
+
+    game_id = (game_id or "").strip()
+    if not game_id:
+        raise ValueError("Game ID is required.")
+
+    db = _connect()
+
+    try:
+        game = db.execute(
+            "SELECT status FROM upcoming_games WHERE id = ?",
+            (game_id,),
+        ).fetchone()
+
+        if not game or game["status"] != "started":
+            raise ValueError("This game is not active.")
+
+        rows = db.execute(
+            """
+            SELECT schedule_id, send_at, payload_json,
+                   released_at, release_source
+            FROM game_scheduled_releases
+            WHERE game_id = ?
+              AND target_type = 'group'
+            ORDER BY send_at ASC, schedule_id ASC
+            """,
+            (game_id,),
+        ).fetchall()
+
+        return [
+            {
+                "schedule_id": row["schedule_id"],
+                "send_at": row["send_at"],
+                "payload": json.loads(row["payload_json"]),
+                "released_at": row["released_at"],
+                "release_source": row["release_source"],
+            }
+            for row in rows
+        ]
+
+    finally:
+        db.close()
+
+
+def list_game_private_releases(game_id, account_id):
+    """Return only private releases addressed to this player."""
+    init_db()
+
+    game_id = (game_id or "").strip()
+    account_id = (account_id or "").strip()
+
+    if not game_id or not account_id:
+        raise ValueError("Game and account are required.")
+
+    db = _connect()
+
+    try:
+        game = db.execute(
+            "SELECT status FROM upcoming_games WHERE id = ?",
+            (game_id,),
+        ).fetchone()
+
+        if not game or game["status"] != "started":
+            raise ValueError("This game is not active.")
+
+        enrolment = db.execute(
+            """
+            SELECT 1
+            FROM upcoming_game_enrolments
+            WHERE upcoming_game_id = ?
+              AND account_id = ?
+            """,
+            (game_id, account_id),
+        ).fetchone()
+
+        if not enrolment:
+            raise ValueError("You are not enrolled in this game.")
+
+        rows = db.execute(
+            """
+            SELECT schedule_id, send_at, payload_json,
+                   released_at, release_source
+            FROM game_scheduled_releases
+            WHERE game_id = ?
+              AND target_type = 'dm'
+              AND account_id = ?
+            ORDER BY send_at ASC, schedule_id ASC
+            """,
+            (game_id, account_id),
+        ).fetchall()
+
+        return [
+            {
+                "schedule_id": row["schedule_id"],
+                "send_at": row["send_at"],
+                "payload": json.loads(row["payload_json"]),
+                "released_at": row["released_at"],
+                "release_source": row["release_source"],
+            }
+            for row in rows
+        ]
+
+    finally:
+        db.close()
+
+
+
 
