@@ -34,31 +34,8 @@ def _connect():
 
 
 def init_db():
-        CREATE UNIQUE INDEX IF NOT EXISTS idx_membership_room_player
-        ON room_memberships(room_code, lower(player_name));
-        """)
-
-        # Safely add security fields to existing account databases.
-        columns = {
-            row["name"]
-            for row in db.execute(
-                "PRAGMA table_info(player_accounts)"
-            ).fetchall()
-        }
-
-        if "session_version" not in columns:
-            db.execute("""
-                ALTER TABLE player_accounts
-                ADD COLUMN session_version INTEGER NOT NULL DEFAULT 0
-            """)
-
-        if "must_change_password" not in columns:
-            db.execute("""
-                ALTER TABLE player_accounts
-                ADD COLUMN must_change_password INTEGER NOT NULL DEFAULT 0
-            """)
-
-        db.commit()
+    """Create the permanent account and membership tables."""
+    db = _connect()
     try:
         db.execute("PRAGMA journal_mode = WAL")
 
@@ -98,6 +75,27 @@ def init_db():
         CREATE UNIQUE INDEX IF NOT EXISTS idx_membership_room_player
         ON room_memberships(room_code, lower(player_name));
         """)
+
+        # Safely add security fields to existing account databases.
+        columns = {
+            row["name"]
+            for row in db.execute(
+                "PRAGMA table_info(player_accounts)"
+            ).fetchall()
+        }
+
+        if "session_version" not in columns:
+            db.execute("""
+                ALTER TABLE player_accounts
+                ADD COLUMN session_version INTEGER NOT NULL DEFAULT 0
+            """)
+
+        if "must_change_password" not in columns:
+            db.execute("""
+                ALTER TABLE player_accounts
+                ADD COLUMN must_change_password INTEGER NOT NULL DEFAULT 0
+            """)
+
         db.commit()
     finally:
         db.close()
@@ -106,7 +104,6 @@ def init_db():
         DB_PATH.chmod(0o600)
     except OSError:
         pass
-
 
 def _normalise_email(email):
     return (email or "").strip().casefold()
