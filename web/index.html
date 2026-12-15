@@ -391,6 +391,31 @@
       <p id="ncStatus" class="muted small"></p>
     </div>
     <div class="panel">
+  <h3>Create upcoming game</h3>
+
+  <label>
+    Game title
+    <input id="upcomingGameTitle"
+           placeholder="e.g. The Winter Gathering">
+  </label>
+
+  <label>
+    Case
+    <select id="upcomingGameCase"></select>
+  </label>
+
+  <label>
+    Start date
+    <input id="upcomingGameDate" type="date">
+  </label>
+
+  <button class="btn" id="createUpcomingGame">
+    Publish upcoming game
+  </button>
+
+  <p id="upcomingGameStatus" class="muted small"></p>
+</div>
+    <div class="panel">
       <h3>Magic links</h3>
       <p>Case code: <b id="blastCaseCode">—</b></p>
       <button class="btn secondary" id="refreshInvites">Refresh links</button>
