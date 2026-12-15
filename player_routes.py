@@ -358,6 +358,32 @@ def register_player_routes(app, load_json, require_scenario):
             "memberships": list_memberships(account_id),
         }
 
+        @app.get("/api/upcoming-games")
+    def get_upcoming_games():
+        from account_store import list_upcoming_games
+
+        return {
+            "games": list_upcoming_games()
+        }
+
+    @app.post("/api/gm/upcoming-games")
+    def gm_create_upcoming_game(body: UpcomingGameRequest):
+        from account_store import create_upcoming_game
+
+        try:
+            game = create_upcoming_game(
+                body.title,
+                body.case_id,
+                body.start_date,
+            )
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+
+        return {
+            "ok": True,
+            "game": game,
+        }
+
 
     @app.get("/api/account/me")
     def account_me(authorization: Optional[str] = Header(default=None)):
