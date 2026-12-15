@@ -209,6 +209,70 @@ async function loadActiveGame() {
     console.error("Could not load active game:", e);
   }
 }
+  
+async function loadAccountGameReleases(gameId) {
+  var publicList = $("accountPublicReleases");
+  var privateList = $("accountPrivateReleases");
+
+  if (!publicList || !privateList || !gameId) return;
+
+  function renderReleases(container, items, emptyText) {
+    container.textContent = "";
+
+    if (!Array.isArray(items) || !items.length) {
+      var empty = document.createElement("p");
+      empty.className = "muted small";
+      empty.textContent = emptyText;
+      container.appendChild(empty);
+      return;
+    }
+
+    items.forEach(function (item) {
+      var card = document.createElement("div");
+      card.className = "release-message";
+
+      var message = document.createElement("p");
+      message.textContent =
+        item.payload && item.payload.message
+          ? item.payload.message
+          : "";
+
+      message.style.whiteSpace = "pre-wrap";
+      card.appendChild(message);
+
+      var date = document.createElement("p");
+      date.className = "muted small";
+      date.textContent = item.send_at || "";
+      card.appendChild(date);
+
+      container.appendChild(card);
+    });
+  }
+
+  try {
+    var result = await accountRequest(
+      "/api/account/games/" + encodeURIComponent(gameId) + "/releases",
+      null
+    );
+
+    renderReleases(
+      publicList,
+      result.public,
+      "No house messages have been released yet."
+    );
+
+    renderReleases(
+      privateList,
+      result.private,
+      "No private messages have been released yet."
+    );
+  } catch (error) {
+    publicList.textContent = "Could not load house messages.";
+    privateList.textContent = "Could not load private messages.";
+    console.error("Could not load account game releases:", error);
+  }
+}
+
 
   async function accountLogin(register) {
   var email = (($("accountEmail") || {}).value || "").trim();
