@@ -966,6 +966,28 @@ async function loadUpcomingEnrolments() {
         card.appendChild(closeButton);
       }
 
+            if (game.status === "started") {
+        var viewButton = document.createElement("button");
+        viewButton.type = "button";
+        viewButton.className = "btn secondary";
+        viewButton.textContent = "Open Archivist game view";
+
+        var gameView = document.createElement("div");
+        gameView.hidden = true;
+
+        viewButton.addEventListener("click", function() {
+          gameView.hidden = false;
+          openArchivistGameView(
+            game.id,
+            gameView,
+            viewButton
+          );
+        });
+
+        card.appendChild(viewButton);
+        card.appendChild(gameView);
+      }
+
       list.appendChild(card);
     }
   } catch (e) {
