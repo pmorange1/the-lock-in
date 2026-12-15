@@ -859,6 +859,116 @@ async function createUpcomingGame() {
     btn.disabled = false;
   }
 }
+async function loadUpcomingEnrolments() {
+  var list = $("upcomingEnrolmentsList");
+  if (!list) return;
+
+  list.textContent = "Loading upcoming games…";
+
+  try {
+    var result = await api("/api/upcoming-games");
+    var games = result.games || [];
+
+    list.textContent = "";
+
+    if (!games.length) {
+      list.textContent = "No upcoming games have been created.";
+      return;
+    }
+
+    for (var i = 0; i < games.length; i++) {
+      var game = games[i];
+
+      var card = document.createElement("div");
+      card.className = "upcoming-game-card";
+
+      var title = document.createElement("h4");
+      title.textContent = game.title;
+
+      var date = document.createElement("p");
+      date.className = "muted small";
+      date.textContent = "Start date: " + game.start_date;
+
+      var status = document.createElement("p");
+      status.className = "muted small";
+      status.textContent = "Status: " + game.status;
+
+      var players = document.createElement("div");
+      players.textContent = "Loading players…";
+
+      card.appendChild(title);
+      card.appendChild(date);
+      card.appendChild(status);
+      card.appendChild(players);
+
+      try {
+        var roster = await api(
+          "/api/gm/upcoming-games/" + encodeURIComponent(game.id) + "/enrolments"
+        );
+
+        players.textContent = "";
+
+        if (!roster.enrolments.length) {
+          players.textContent = "No players enrolled yet.";
+        } else {
+          var heading = document.createElement("p");
+          heading.textContent = "Enrolled players:";
+          players.appendChild(heading);
+
+          var playerList = document.createElement("ul");
+
+          roster.enrolments.forEach(function(player) {
+            var item = document.createElement("li");
+            item.textContent = player.player_name;
+            playerList.appendChild(item);
+          });
+
+          players.appendChild(playerList);
+        }
+      } catch (e) {
+        players.textContent = "Could not load players: " + e.message;
+      }
+
+      if (game.status === "open") {
+        var closeButton = document.createElement("button");
+        closeButton.type = "button";
+        closeButton.className = "btn secondary";
+        closeButton.textContent = "Close enrolment";
+
+        closeButton.addEventListener("click", async function(gameId, button, statusText) {
+          if (!confirm("Close enrolment for this game? Players will no longer be able to join.")) {
+            return;
+          }
+
+          button.disabled = true;
+          button.textContent = "Closing…";
+
+          try {
+            await api(
+              "/api/gm/upcoming-games/" + encodeURIComponent(gameId) + "/close",
+              {
+                method: "POST",
+                body: "{}"
+              }
+            );
+
+            await loadUpcomingEnrolments();
+          } catch (e) {
+            button.disabled = false;
+            button.textContent = "Close enrolment";
+            statusText.textContent = "Could not close enrolment: " + e.message;
+          }
+        }.bind(null, game.id, closeButton, status));
+
+        card.appendChild(closeButton);
+      }
+
+      list.appendChild(card);
+    }
+  } catch (e) {
+    list.textContent = "Could not load upcoming games: " + e.message;
+  }
+}
 function init(){
   document.querySelectorAll(".nav-item").forEach(function(b){b.addEventListener("click",function(){view(b.dataset.view);});});
   document.querySelectorAll(".bottom-nav button").forEach(function(b){b.addEventListener("click",function(){view(b.dataset.view);});});
