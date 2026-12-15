@@ -760,6 +760,66 @@ async function sendArchivistAnswer(form) {
   }
 }
 
+
+async function handlePlayerAccountActions(e) {
+  var resetButton = e.target.closest("[data-reset-account]");
+  var deleteButton = e.target.closest("[data-delete-account]");
+
+  if (resetButton) {
+    var resetId = resetButton.getAttribute("data-reset-account");
+
+    if (!confirm("Reset this player's password? Their existing sessions will be signed out.")) {
+      return;
+    }
+
+    resetButton.disabled = true;
+
+    try {
+      var result = await api(
+        "/api/gm/player-accounts/" + encodeURIComponent(resetId) + "/reset-password",
+        { method: "POST", body: "{}" }
+      );
+
+      window.prompt(
+        "Temporary password — give this to the player. They must choose a new password when they next sign in:",
+        result.temporary_password
+      );
+
+      toast("Password reset. The temporary password has been shown.");
+    } catch (error) {
+      toast(error.message || "Could not reset password.");
+    } finally {
+      resetButton.disabled = false;
+    }
+  }
+
+  if (deleteButton) {
+    var deleteId = deleteButton.getAttribute("data-delete-account");
+    var card = deleteButton.closest(".player-account-card");
+    var email = card ? card.querySelector(".player-account-top strong").textContent : "this player";
+
+    if (!confirm("PERMANENTLY DELETE " + email + "?\n\nTheir account and game memberships will be deleted. This cannot be undone.")) {
+      return;
+    }
+
+    deleteButton.disabled = true;
+
+    try {
+      await api(
+        "/api/gm/player-accounts/" + encodeURIComponent(deleteId),
+        { method: "DELETE" }
+      );
+
+      toast("Player account deleted.");
+      await loadPlayerAccounts();
+    } catch (error) {
+      toast(error.message || "Could not delete account.");
+      deleteButton.disabled = false;
+    }
+  }
+}
+
+
 function init(){
   document.querySelectorAll(".nav-item").forEach(function(b){b.addEventListener("click",function(){view(b.dataset.view);});});
   document.querySelectorAll(".bottom-nav button").forEach(function(b){b.addEventListener("click",function(){view(b.dataset.view);});});
@@ -828,7 +888,12 @@ function init(){
 if ($("briefingPreviewDay")) {
   $("briefingPreviewDay").addEventListener("change", previewCaseBriefing);
 }
-
+  if ($("playerAccountsList")) {
+     $("playerAccountsList").addEventListener(
+      "click",
+      handlePlayerAccountActions
+    );
+  }
   if ($("refreshPlayerAccounts")) {
   $("refreshPlayerAccounts").addEventListener(
     "click",
