@@ -835,6 +835,27 @@ def register_player_routes(app, load_json, require_scenario):
         }
 
     
+    @app.get("/api/account/games/{game_id}/me")
+    def account_game_player(
+        game_id: str,
+        authorization: Optional[str] = Header(default=None),
+    ):
+        access = require_started_game_player(
+            game_id,
+            authorization,
+        )
+
+        return {
+            "ok": True,
+            "game_id": access["game_id"],
+            "game": access["game"],
+            "player": access["player"],
+        }
+
+
+
+
+    
     @app.post("/api/account/resume")
     def account_resume(
         body: AccountResumeRequest,
