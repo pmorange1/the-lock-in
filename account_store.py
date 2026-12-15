@@ -936,3 +936,46 @@ def list_account_upcoming_game_enrolments(account_id):
 
     finally:
         db.close()
+
+def close_upcoming_game_enrolment(upcoming_game_id):
+    """Close enrolment for an upcoming game."""
+    init_db()
+
+    db = _connect()
+
+    try:
+        row = db.execute(
+            """
+            SELECT id, status
+            FROM upcoming_games
+            WHERE id = ?
+            """,
+            (upcoming_game_id,),
+        ).fetchone()
+
+        if not row:
+            raise ValueError("Upcoming game could not be found.")
+
+        if row["status"] != "open":
+            raise ValueError("Enrolment is already closed for this game.")
+
+        now = _now()
+
+        db.execute(
+            """
+            UPDATE upcoming_games
+            SET status = 'closed', updated_at = ?
+            WHERE id = ?
+            """,
+            (now, upcoming_game_id),
+        )
+
+        db.commit()
+
+        return {
+            "ok": True,
+            "status": "closed",
+        }
+
+    finally:
+        db.close()
