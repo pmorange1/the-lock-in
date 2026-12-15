@@ -399,6 +399,20 @@ def register_player_routes(app, load_json, require_scenario):
             "games": list_upcoming_games()
         }
 
+    @app.get("/api/upcoming-games/my-enrolments")
+    def get_my_upcoming_game_enrolments(
+        authorization: Optional[str] = Header(default=None),
+    ):
+        account = require_account(authorization)
+
+        from account_store import list_account_upcoming_game_enrolments
+
+        return {
+            "enrolments": list_account_upcoming_game_enrolments(
+                account["id"]
+            )
+        }
+
     @app.post("/api/gm/upcoming-games")
     def gm_create_upcoming_game(body: UpcomingGameRequest):
         from account_store import create_upcoming_game
