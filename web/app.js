@@ -968,6 +968,50 @@ async function loadUpcomingEnrolments() {
 
         card.appendChild(closeButton);
       }
+       
+      if (
+        (game.status === "closed" && enrolledCount >= 4 && enrolledCount <= 7) ||
+        game.status === "starting"
+      ) {
+        var startButton = document.createElement("button");
+        startButton.type = "button";
+        startButton.className = "btn";
+        startButton.textContent =
+          game.status === "starting" ? "Resume game start" : "Start game";
+
+        startButton.addEventListener("click", async function(gameId, button) {
+          var message = button.textContent === "Resume game start"
+            ? "Resume preparation of this game?"
+            : "Start this game and permanently assign its characters and roles?";
+
+          if (!confirm(message)) return;
+
+          button.disabled = true;
+          button.textContent = "Preparing game…";
+
+          try {
+            await api(
+              "/api/gm/upcoming-games/" +
+              encodeURIComponent(gameId) +
+              "/start",
+              {
+                method: "POST",
+                body: "{}"
+              }
+            );
+
+            await loadUpcomingEnrolments();
+          } catch (e) {
+            button.disabled = false;
+            button.textContent = "Try again";
+            status.textContent = "Could not start game: " + e.message;
+          }
+        }.bind(null, game.id, startButton));
+
+        card.appendChild(startButton);
+      }
+
+ 
 
             if (game.status === "started") {
         var viewButton = document.createElement("button");
