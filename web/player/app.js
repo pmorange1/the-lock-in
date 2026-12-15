@@ -92,7 +92,28 @@ async function accountLogin(register) {
       { email: email, password: password }
     );
 
-    if (!result.token) throw new Error("No account session was returned.");
+    if (result.must_change_password) {
+      saveAccountToken(null);
+      PASSWORD_CHANGE_TOKEN = result.password_change_token || null;
+
+      if (!PASSWORD_CHANGE_TOKEN) {
+        throw new Error("Password reset token was not returned.");
+      }
+
+      if ($("accountPassword")) $("accountPassword").value = "";
+      if ($("accountAccess")) $("accountAccess").hidden = true;
+      if ($("accountJoinPanel")) $("accountJoinPanel").hidden = true;
+      if ($("passwordChangePanel")) $("passwordChangePanel").hidden = false;
+
+      accountMessage("accountStatus", "");
+      accountMessage("passwordChangeErr", "");
+      accountMessage("passwordChangeStatus", "");
+      return;
+    }
+
+    if (!result.token) {
+      throw new Error("No account session was returned.");
+    }
 
     saveAccountToken(result.token);
     if ($("accountPassword")) $("accountPassword").value = "";
@@ -100,7 +121,11 @@ async function accountLogin(register) {
     accountMessage("accountStatus", "");
     var pending = null;
     try { pending = sessionStorage.getItem(PENDING_KEY); } catch (e) {}
-    if (pending) { await startSession(pending); return; }
+    if (pending) {
+      await startSession(pending);
+      return;
+    }
+
     accountPanel(true);
 
     var memberships = result.memberships || [];
