@@ -204,7 +204,7 @@ async function loadActiveGame() {
     if (dossier) dossier.style.whiteSpace = "pre-wrap";
 
     panel.hidden = false;
-        await loadAccountGameReleases(result.game_id);
+    await loadAccountGameReleases(result.game_id);
     ACCOUNT_GAME_ID = result.game_id;
 
     if (ACCOUNT_RELEASES_TIMER) {
