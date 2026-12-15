@@ -79,6 +79,88 @@ def write_game_json(
     return path
 
 
+def verify_prepared_game(game_id: str):
+    """Confirm that a complete, correctly identified game was generated."""
+
+    required_files = (
+        "scenario.json",
+        "game_packets.json",
+        "day5_solution_key.json",
+        "player_assignments.json",
+        "archivist_master_file.txt",
+        "private_intel_drops.json",
+        "master_schedule.json",
+        "game_manifest.json",
+    )
+
+    folder = game_dir(game_id)
+
+    for filename in required_files:
+        path = folder / filename
+
+        if not path.is_file() or path.stat().st_size == 0:
+            raise ValueError(
+                f"Game generation is incomplete: {filename} is missing."
+            )
+
+    manifest = read_game_json(game_id, "game_manifest.json")
+
+    if not isinstance(manifest, dict):
+        raise ValueError("The game manifest is invalid.")
+
+    if manifest.get("game_id") != str(game_id):
+        raise ValueError("The game manifest ID does not match.")
+
+    if manifest.get("status") != "prepared":
+        raise ValueError("The game has not been prepared successfully.")
+
+    scenario = read_game_json(game_id, "scenario.json")
+    packets = read_game_json(game_id, "game_packets.json")
+    assignments = read_game_json(game_id, "player_assignments.json")
+    solution = read_game_json(game_id, "day5_solution_key.json")
+    intel = read_game_json(game_id, "private_intel_drops.json")
+    schedule = read_game_json(game_id, "master_schedule.json")
+
+    if not isinstance(scenario, dict):
+        raise ValueError("The generated scenario is invalid.")
+
+    if not isinstance(packets, list) or not packets:
+        raise ValueError("The generated character packets are invalid.")
+
+    if not isinstance(assignments, list) or not assignments:
+        raise ValueError("The generated player assignments are invalid.")
+
+    if not isinstance(solution, dict):
+        raise ValueError("The generated solution key is invalid.")
+
+    if not isinstance(intel, (dict, list)):
+        raise ValueError("The generated private intel is invalid.")
+
+    if not isinstance(schedule, (dict, list)):
+        raise ValueError("The generated schedule is invalid.")
+
+    expected_count = manifest.get("total_count")
+
+    if not isinstance(expected_count, int):
+        raise ValueError("The manifest player count is invalid.")
+
+    if len(packets) != expected_count:
+        raise ValueError("The character packet count does not match.")
+
+    if len(assignments) != expected_count:
+        raise ValueError("The player assignment count does not match.")
+
+    return {
+        "ok": True,
+        "game_id": str(game_id),
+        "title": manifest.get("title"),
+        "player_count": manifest.get("player_count"),
+        "total_count": expected_count,
+        "status": "prepared",
+    }
+
+
+
 def load_account_player_record(game_id: str, account_id: str):
     """Load only the character record belonging to one account.
 
