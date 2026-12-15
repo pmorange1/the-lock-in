@@ -102,8 +102,54 @@ async function accountRequest(path, payload) {
       date.className = "muted small";
       date.textContent = "Start date: " + game.start_date;
 
+      var nameLabel = document.createElement("label");
+      nameLabel.textContent = "Name for this game";
+
+      var nameInput = document.createElement("input");
+      nameInput.type = "text";
+      nameInput.maxLength = 40;
+      nameInput.placeholder = "Enter your game name";
+      nameLabel.appendChild(nameInput);
+
+      var joinButton = document.createElement("button");
+      joinButton.type = "button";
+      joinButton.className = "btn";
+      joinButton.textContent = "Join this game";
+
+      var joinStatus = document.createElement("p");
+      joinStatus.className = "muted small";
+
+      joinButton.addEventListener("click", async function () {
+        var playerName = nameInput.value.trim();
+
+        if (!playerName) {
+          joinStatus.textContent = "Please enter your game name.";
+          return;
+        }
+
+        joinButton.disabled = true;
+        joinStatus.textContent = "Joining game…";
+
+        try {
+          await accountRequest("/api/upcoming-games/enrol", {
+            upcoming_game_id: game.id,
+            player_name: playerName
+          });
+
+          joinStatus.textContent = "You're enrolled in this game.";
+          nameInput.disabled = true;
+          joinButton.textContent = "Enrolled";
+        } catch (e) {
+          joinStatus.textContent = e.message || "Could not join this game.";
+          joinButton.disabled = false;
+        }
+      });
+
       card.appendChild(title);
       card.appendChild(date);
+      card.appendChild(nameLabel);
+      card.appendChild(joinButton);
+      card.appendChild(joinStatus);
       list.appendChild(card);
     });
   } catch (e) {
