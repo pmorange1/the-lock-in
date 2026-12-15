@@ -75,6 +75,11 @@ async function accountRequest(path, payload) {
 
   try {
     var result = await accountRequest("/api/upcoming-games", null);
+    var enrolmentResult = await accountRequest(
+      "/api/upcoming-games/my-enrolments",
+      null
+    );
+    var enrolments = enrolmentResult.enrolments || [];
     var games = (result.games || []).filter(function (game) {
       return game.status === "open";
     });
@@ -118,6 +123,18 @@ async function accountRequest(path, payload) {
 
       var joinStatus = document.createElement("p");
       joinStatus.className = "muted small";
+
+      var existingEnrolment = enrolments.find(function (item) {
+        return item.upcoming_game_id === game.id;
+      });
+
+      if (existingEnrolment) {
+        nameInput.value = existingEnrolment.player_name;
+        nameInput.disabled = true;
+        joinButton.textContent = "Enrolled";
+        joinButton.disabled = true;
+        joinStatus.textContent = "You're enrolled in this game.";
+      }
 
       joinButton.addEventListener("click", async function () {
         var playerName = nameInput.value.trim();
