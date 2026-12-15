@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from datetime import date, datetime
+from zoneinfo import ZoneInfo
 
 
 def schedule_dates(sched: list) -> list[str]:
@@ -17,7 +18,7 @@ def current_day_index(dates: list[str], today: date | None = None) -> int:
     """1-based day index. Before start -> 1; after end -> last day."""
     if not dates:
         return 1
-    today = today or date.today()
+    today = today or datetime.now(ZoneInfo("Europe/London")).date()
     today_s = today.isoformat()
     if today_s <= dates[0]:
         return 1
