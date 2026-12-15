@@ -159,6 +159,31 @@ def verify_prepared_game(game_id: str):
         "status": "prepared",
     }
 
+
+def inspect_game_generation(game_id: str):
+    """Classify a game's files without modifying or deleting them."""
+
+    folder = game_dir(game_id)
+
+    try:
+        verification = verify_prepared_game(game_id)
+        return {
+            "state": "prepared",
+            "verification": verification,
+        }
+    except (ValueError, OSError) as error:
+        if not any(folder.iterdir()):
+            return {
+                "state": "empty",
+                "reason": str(error),
+            }
+
+        return {
+            "state": "incomplete",
+            "reason": str(error),
+        }
+
+
 def load_archivist_game_record(game_id: str):
     """Load the GM/Archivist view of one prepared game."""
 
