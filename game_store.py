@@ -276,7 +276,7 @@ def inspect_game_generation(game_id: str):
             "state": "prepared",
             "verification": verification,
         }
-    except (ValueError, OSError) as error:
+        except Exception as error:
         if not any(folder.iterdir()):
             return {
                 "state": "empty",
