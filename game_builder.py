@@ -237,13 +237,16 @@ def build_game(
             seed=seed,
         )
 
+        
         merge_schedule(
             start_date_str=start_date,
             scenario_path=str(scenario_path),
             packets_path=str(staging / "game_packets.json"),
             intel_path=str(intel_path),
             out_path=str(staging / "master_schedule.json"),
+            assignments_path=str(staging / "player_assignments.json"),
         )
+
 
         _write_json(staging, "game_manifest.json", {
             "game_id": game_id,
