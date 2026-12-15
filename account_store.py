@@ -86,6 +86,7 @@ def init_db():
         ON upcoming_games(status, start_date);
 
         CREATE UNIQUE INDEX IF NOT EXISTS idx_membership_room_player
+        ON room_memberships(room_code, lower(player_name));
         """)
 
         # Safely add security fields to existing account databases.
