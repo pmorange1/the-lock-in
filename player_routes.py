@@ -446,6 +446,36 @@ def register_player_routes(app, load_json, require_scenario):
 
         return result
 
+    @app.get("/api/gm/upcoming-games/{upcoming_game_id}/archivist-view")
+    def gm_get_archivist_game_view(upcoming_game_id: str):
+        from account_store import list_upcoming_games
+        from game_store import load_archivist_game_record
+
+        game = next(
+            (
+                item for item in list_upcoming_games()
+                if item["id"] == upcoming_game_id
+            ),
+            None,
+        )
+
+        if not game:
+            raise HTTPException(
+                404,
+                "Upcoming game could not be found."
+            )
+
+        if game["status"] not in ("starting", "started"):
+            raise HTTPException(
+                409,
+                "This game has not been started."
+            )
+
+        try:
+            return load_archivist_game_record(upcoming_game_id)
+        except (ValueError, OSError) as e:
+            raise HTTPException(409, str(e))
+
     @app.post("/api/gm/upcoming-games")
     def gm_create_upcoming_game(body: UpcomingGameRequest):
         from account_store import create_upcoming_game
