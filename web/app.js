@@ -975,14 +975,19 @@ async function loadUpcomingEnrolments() {
         var gameView = document.createElement("div");
         gameView.hidden = true;
 
-        viewButton.addEventListener("click", function() {
-          gameView.hidden = false;
-          openArchivistGameView(
-            game.id,
-            gameView,
-            viewButton
-          );
-        });
+        viewButton.addEventListener(
+          "click",
+          function(gameId, viewContainer, button) {
+            return function() {
+              viewContainer.hidden = false;
+              openArchivistGameView(
+                gameId,
+                viewContainer,
+                button
+              );
+            };
+          }(game.id, gameView, viewButton)
+        );
 
         card.appendChild(viewButton);
         card.appendChild(gameView);
