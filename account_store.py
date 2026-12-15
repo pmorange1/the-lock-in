@@ -95,6 +95,29 @@ def init_db():
                 REFERENCES player_accounts(id)
                 ON DELETE CASCADE
         );
+        CREATE TABLE IF NOT EXISTS game_scheduled_releases (
+            game_id TEXT NOT NULL,
+            schedule_id TEXT NOT NULL,
+            send_at TEXT NOT NULL,
+            target_type TEXT NOT NULL,
+            account_id TEXT,
+            payload_json TEXT NOT NULL,
+            released_at TEXT NOT NULL,
+            release_source TEXT NOT NULL DEFAULT 'automatic',
+            PRIMARY KEY (game_id, schedule_id),
+            FOREIGN KEY(game_id)
+                REFERENCES upcoming_games(id)
+                ON DELETE CASCADE,
+            FOREIGN KEY(account_id)
+                REFERENCES player_accounts(id)
+                ON DELETE CASCADE
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_game_releases_account
+        ON game_scheduled_releases(game_id, account_id, released_at);
+
+        CREATE INDEX IF NOT EXISTS idx_game_releases_public
+        ON game_scheduled_releases(game_id, target_type, released_at);
 
         CREATE UNIQUE INDEX IF NOT EXISTS idx_upcoming_enrolment_names
         ON upcoming_game_enrolments(
