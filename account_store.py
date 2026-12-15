@@ -995,3 +995,107 @@ def close_upcoming_game_enrolment(upcoming_game_id):
 
     finally:
         db.close()
+
+
+def reserve_upcoming_game_start(upcoming_game_id):
+    """Validate and reserve a closed game for its one-time start."""
+    init_db()
+
+    upcoming_game_id = (upcoming_game_id or "").strip()
+
+    if not upcoming_game_id:
+        raise ValueError("Game ID is required.")
+
+    db = _connect()
+
+    try:
+        # Prevent two start requests from passing the checks together.
+        db.execute("BEGIN IMMEDIATE")
+
+        game = db.execute(
+            """
+            SELECT id, title, case_id, start_date, status, started_at
+            FROM upcoming_games
+            WHERE id = ?
+            """,
+            (upcoming_game_id,),
+        ).fetchone()
+
+        if not game:
+            raise ValueError("Upcoming game could not be found.")
+
+        if game["status"] != "closed":
+            raise ValueError("Close enrolment before starting this game.")
+
+        if game["started_at"]:
+            raise ValueError("This game has already been started.")
+
+        active_game = db.execute(
+            """
+            SELECT id
+            FROM upcoming_games
+            WHERE status = 'started'
+            LIMIT 1
+            """
+        ).fetchone()
+
+        if active_game:
+            raise ValueError(
+                "Another game is already active. Finish it before starting another."
+            )
+
+        enrolments = db.execute(
+            """
+            SELECT account_id, player_name
+            FROM upcoming_game_enrolments
+            WHERE upcoming_game_id = ?
+            ORDER BY created_at ASC
+            """,
+            (upcoming_game_id,),
+        ).fetchall()
+
+        player_count = len(enrolments)
+
+        if player_count < 4:
+            raise ValueError(
+                "At least 4 enrolled players are required, "
+                "plus the Archivist."
+            )
+
+        if player_count > 7:
+            raise ValueError(
+                "A maximum of 7 players can enrol, "
+                "plus the Archivist."
+            )
+
+        now = _now()
+
+        db.execute(
+            """
+            UPDATE upcoming_games
+            SET status = 'started',
+                started_at = ?,
+                updated_at = ?
+            WHERE id = ?
+            """,
+            (now, now, upcoming_game_id),
+        )
+
+        db.commit()
+
+        return {
+            "ok": True,
+            "game_id": upcoming_game_id,
+            "started_at": now,
+            "player_count": player_count,
+            "total_with_archivist": player_count + 1,
+            "enrolments": [dict(row) for row in enrolments],
+        }
+
+    except Exception:
+        db.rollback()
+        raise
+
+    finally:
+        db.close()
+
