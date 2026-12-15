@@ -69,11 +69,23 @@ def init_db():
         CREATE INDEX IF NOT EXISTS idx_membership_room
         ON room_memberships(room_code);
 
-        CREATE INDEX IF NOT EXISTS idx_membership_account
+                CREATE INDEX IF NOT EXISTS idx_membership_account
         ON room_memberships(account_id);
 
+        CREATE TABLE IF NOT EXISTS upcoming_games (
+            id TEXT PRIMARY KEY,
+            title TEXT NOT NULL,
+            case_id TEXT NOT NULL,
+            start_date TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'open',
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_upcoming_games_status_date
+        ON upcoming_games(status, start_date);
+
         CREATE UNIQUE INDEX IF NOT EXISTS idx_membership_room_player
-        ON room_memberships(room_code, lower(player_name));
         """)
 
         # Safely add security fields to existing account databases.
