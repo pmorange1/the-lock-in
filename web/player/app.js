@@ -271,6 +271,7 @@ async function loadActiveGame() {
 
     accountPanel(true);
       await loadUpcomingGames();
+      await loadActiveGame();
 
     var memberships = result.memberships || [];
     var activeMembership = memberships.find(function (m) {
@@ -1899,6 +1900,7 @@ async function boot() {
       var account = await accountRequest("/api/account/me", null);
       accountPanel(true);
         await loadUpcomingGames();
+        await loadActiveGame();
 
       var memberships = account.memberships || [];
       var activeMembership = memberships.find(function (m) {
