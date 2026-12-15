@@ -129,29 +129,105 @@ def get_public_drops(start_date, s):
 INTEL_SLOTS = [(1, 13, 0), (1, 16, 30), (2, 12, 30), (2, 15, 45), (3, 10, 0), (3, 12, 15), (3, 14, 30), (3, 16, 0), (3, 18, 0)]
 
 
-def merge_schedule(start_date_str=None, scenario_path="scenario.json", packets_path="game_packets.json",
-                   intel_path="private_intel_drops.json", out_path="master_schedule.json"):
+
+def merge_schedule(
+    start_date_str=None,
+    scenario_path="scenario.json",
+    packets_path="game_packets.json",
+    intel_path="private_intel_drops.json",
+    out_path="master_schedule.json",
+    assignments_path=None,
+):
     start = datetime.strptime(start_date_str or START_DATE, "%Y-%m-%d")
     s = json.loads(Path(scenario_path).read_text(encoding="utf-8"))
     schedule = get_public_drops(start, s)
-    packets = [p for p in json.loads(Path(packets_path).read_text(encoding="utf-8")) if not p.get("is_archivist")]
+
+    account_by_name = None
+
+    if assignments_path:
+        assignments = json.loads(
+            Path(assignments_path).read_text(encoding="utf-8")
+        )
+        account_by_name = {
+            item["player_name"].strip().casefold(): str(item["account_id"])
+            for item in assignments
+            if not item.get("is_archivist")
+        }
+
+        if len(account_by_name) != len([
+            item for item in assignments
+            if not item.get("is_archivist")
+        ]):
+            raise ValueError("Player account assignments are not unique.")
+
+    packets = [
+        p for p in json.loads(
+            Path(packets_path).read_text(encoding="utf-8")
+        )
+        if not p.get("is_archivist")
+    ]
+
     base = start.replace(hour=9, minute=33)
+
     for i, pkt in enumerate(packets):
         slug = pkt["player_name"].lower().replace(" ", "_")
-        schedule.append({"id": f"priv_dossier_{slug}", "send_at": (base + timedelta(seconds=i * 35)).strftime("%Y-%m-%d %H:%M"),
-                         "target_type": "dm", "recipient_name": pkt["player_name"], "phone": pkt["phone"], "message": pkt["dossier"]})
+        entry = {
+            "id": f"priv_dossier_{slug}",
+            "send_at": (
+                base + timedelta(seconds=i * 35)
+            ).strftime("%Y-%m-%d %H:%M"),
+            "target_type": "dm",
+            "recipient_name": pkt["player_name"],
+            "phone": pkt["phone"],
+            "message": pkt["dossier"],
+        }
+
+        if account_by_name is not None:
+            account_id = account_by_name.get(
+                pkt["player_name"].strip().casefold()
+            )
+            if not account_id:
+                raise ValueError("A dossier recipient has no account assignment.")
+            entry["account_id"] = account_id
+
+        schedule.append(entry)
+
     ip = Path(intel_path)
+
     if ip.exists():
-        for i, item in enumerate(json.loads(ip.read_text(encoding="utf-8"))):
+        for i, item in enumerate(
+            json.loads(ip.read_text(encoding="utf-8"))
+        ):
             day, hh, mm = INTEL_SLOTS[i % len(INTEL_SLOTS)]
-            slot = start + timedelta(days=day, hours=hh, minutes=mm + (i // len(INTEL_SLOTS)) * 7)
+            slot = start + timedelta(
+                days=day,
+                hours=hh,
+                minutes=mm + (i // len(INTEL_SLOTS)) * 7,
+            )
             name = item.get("recipient_name", "player")
-            schedule.append({"id": f"priv_intel_{i + 1}_{name.lower().replace(' ', '_')}", "send_at": slot.strftime("%Y-%m-%d %H:%M"),
-                             "target_type": "dm", "recipient_name": name, "phone": item.get("recipient_phone", ""), "message": item["message"]})
+
+            entry = {
+                "id": f"priv_intel_{i + 1}_{name.lower().replace(' ', '_')}",
+                "send_at": slot.strftime("%Y-%m-%d %H:%M"),
+                "target_type": "dm",
+                "recipient_name": name,
+                "phone": item.get("recipient_phone", ""),
+                "message": item["message"],
+            }
+
+            if account_by_name is not None:
+                account_id = account_by_name.get(name.strip().casefold())
+                if not account_id:
+                    raise ValueError("A private intelligence recipient has no account assignment.")
+                entry["account_id"] = account_id
+
+            schedule.append(entry)
+
     schedule.sort(key=lambda e: e["send_at"])
     Path(out_path).write_text(json.dumps(schedule, indent=2), encoding="utf-8")
     print(f"Merged {len(schedule)} scheduled items into {out_path}.")
     return schedule
+
 
 
 if __name__ == "__main__":
