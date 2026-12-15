@@ -1463,3 +1463,111 @@ def release_failed_upcoming_game_start(upcoming_game_id):
         db.close()
 
 
+def record_game_scheduled_release(
+    game_id,
+    schedule_id,
+    send_at,
+    target_type,
+    payload,
+    account_id=None,
+    release_source="automatic",
+):
+    """Record one scheduled release exactly once."""
+    init_db()
+
+    game_id = (game_id or "").strip()
+    schedule_id = (schedule_id or "").strip()
+    send_at = (send_at or "").strip()
+    target_type = (target_type or "").strip()
+    release_source = (release_source or "").strip()
+
+    if not game_id or not schedule_id or not send_at:
+        raise ValueError("Game, schedule ID and send time are required.")
+
+    if target_type not in ("group", "dm"):
+        raise ValueError("Release target must be group or dm.")
+
+    if release_source not in ("automatic", "manual"):
+        raise ValueError("Invalid release source.")
+
+    if target_type == "dm":
+        account_id = (account_id or "").strip()
+        if not account_id:
+            raise ValueError("A private release needs a recipient account.")
+    elif account_id is not None:
+        raise ValueError("A public release cannot have a recipient account.")
+
+    if not isinstance(payload, dict):
+        raise ValueError("Release payload must be an object.")
+
+    payload_json = json.dumps(payload, ensure_ascii=False)
+    released_at = _now()
+
+    db = _connect()
+
+    try:
+        db.execute("BEGIN IMMEDIATE")
+
+        game = db.execute(
+            """
+            SELECT status
+            FROM upcoming_games
+            WHERE id = ?
+            """,
+            (game_id,),
+        ).fetchone()
+
+        if not game or game["status"] != "started":
+            raise ValueError("Only a started game can release messages.")
+
+        if target_type == "dm":
+            recipient = db.execute(
+                """
+                SELECT 1
+                FROM upcoming_game_enrolments
+                WHERE upcoming_game_id = ?
+                  AND account_id = ?
+                """,
+                (game_id, account_id),
+            ).fetchone()
+
+            if not recipient:
+                raise ValueError("Private release recipient is not enrolled.")
+
+        cursor = db.execute(
+            """
+            INSERT OR IGNORE INTO game_scheduled_releases
+            (
+                game_id, schedule_id, send_at, target_type,
+                account_id, payload_json, released_at, release_source
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                game_id,
+                schedule_id,
+                send_at,
+                target_type,
+                account_id,
+                payload_json,
+                released_at,
+                release_source,
+            ),
+        )
+
+        db.commit()
+
+        return {
+            "ok": True,
+            "inserted": cursor.rowcount == 1,
+        }
+
+    except Exception:
+        db.rollback()
+        raise
+
+    finally:
+        db.close()
+
+
+
