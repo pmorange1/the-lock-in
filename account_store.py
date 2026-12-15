@@ -1677,6 +1677,27 @@ def list_game_private_releases(game_id, account_id):
     finally:
         db.close()
 
+def list_started_game_ids():
+    """Return IDs of all games currently marked as started."""
+    init_db()
+
+    db = _connect()
+
+    try:
+        rows = db.execute(
+            """
+            SELECT id
+            FROM upcoming_games
+            WHERE status = 'started'
+            ORDER BY start_date ASC, id ASC
+            """
+        ).fetchall()
+
+        return [row["id"] for row in rows]
+
+    finally:
+        db.close()
+
 
 
 
