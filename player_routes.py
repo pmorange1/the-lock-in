@@ -446,6 +446,138 @@ def register_player_routes(app, load_json, require_scenario):
 
         return result
 
+    
+    @app.post("/api/gm/upcoming-games/{upcoming_game_id}/start")
+    def gm_start_upcoming_game(upcoming_game_id: str):
+        from account_store import (
+            list_upcoming_games,
+            reserve_upcoming_game_start,
+            get_starting_upcoming_game,
+            complete_upcoming_game_start,
+            release_failed_upcoming_game_start,
+        )
+        from game_store import inspect_game_generation
+
+        game = next(
+            (
+                item for item in list_upcoming_games()
+                if item["id"] == upcoming_game_id
+            ),
+            None,
+        )
+
+        if not game:
+            raise HTTPException(
+                404,
+                "Upcoming game could not be found."
+            )
+
+        if game["status"] == "started":
+            inspection = inspect_game_generation(upcoming_game_id)
+
+            if inspection["state"] != "prepared":
+                raise HTTPException(
+                    409,
+                    "The started game's files failed verification."
+                )
+
+            return {
+                "ok": True,
+                "game_id": upcoming_game_id,
+                "status": "started",
+                "already_started": True,
+            }
+
+        try:
+            if game["status"] == "closed":
+                start_data = reserve_upcoming_game_start(
+                    upcoming_game_id
+                )
+            elif game["status"] == "starting":
+                start_data = get_starting_upcoming_game(
+                    upcoming_game_id
+                )
+            else:
+                raise ValueError(
+                    "Close enrolment before starting this game."
+                )
+
+        except ValueError as e:
+            raise HTTPException(409, str(e))
+
+        inspection = inspect_game_generation(upcoming_game_id)
+
+        if inspection["state"] == "incomplete":
+            raise HTTPException(
+                409,
+                "Incomplete game files were found. "
+                "They have been preserved for recovery."
+            )
+
+        if inspection["state"] == "empty":
+            try:
+                from game_builder import build_game
+
+                build_game(
+                    game_id=start_data["game_id"],
+                    title=start_data["title"],
+                    case_id=start_data["case_id"],
+                    start_date=start_data["start_date"],
+                    enrolments=start_data["enrolments"],
+                    archivist_name=start_data["archivist_name"],
+                )
+
+            except Exception as e:
+                inspection = inspect_game_generation(
+                    upcoming_game_id
+                )
+
+                if inspection["state"] == "empty":
+                    release_failed_upcoming_game_start(
+                        upcoming_game_id
+                    )
+
+                elif inspection["state"] == "incomplete":
+                    raise HTTPException(
+                        500,
+                        "Game generation failed and incomplete files "
+                        "were preserved for recovery."
+                    )
+
+                # If files are prepared, continue to finalisation.
+                elif inspection["state"] != "prepared":
+                    raise HTTPException(
+                        500,
+                        "Game generation failed. "
+                        "The game remains reserved for recovery."
+                    )
+
+        inspection = inspect_game_generation(upcoming_game_id)
+
+        if inspection["state"] != "prepared":
+            raise HTTPException(
+                500,
+                "The generated game did not pass verification. "
+                "Its files have been preserved."
+            )
+
+        try:
+            result = complete_upcoming_game_start(
+                upcoming_game_id
+            )
+        except ValueError as e:
+            raise HTTPException(409, str(e))
+
+        return {
+            "ok": True,
+            "game_id": upcoming_game_id,
+            "status": "started",
+            "verification": inspection["verification"],
+            "start": result,
+        }
+
+
+
     @app.get("/api/gm/upcoming-games/{upcoming_game_id}/archivist-view")
     def gm_get_archivist_game_view(upcoming_game_id: str):
         from account_store import list_upcoming_games
