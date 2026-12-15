@@ -67,7 +67,45 @@ async function accountRequest(path, payload) {
   return data || {};
 }
 
-async function accountLogin(register) {
+  async function loadUpcomingGames() {
+  var list = $("upcomingGamesList");
+  if (!list) return;
+
+  list.textContent = "Loading upcoming games…";
+
+  try {
+    var result = await accountRequest("/api/upcoming-games", null);
+    var games = (result.games || []).filter(function (game) {
+      return game.status === "open";
+    });
+
+    list.textContent = "";
+
+    if (!games.length) {
+      list.textContent = "There are no upcoming games published yet.";
+      return;
+    }
+
+    games.forEach(function (game) {
+      var card = document.createElement("div");
+      card.className = "upcoming-game-card";
+
+      var title = document.createElement("h4");
+      title.textContent = game.title;
+
+      var date = document.createElement("p");
+      date.className = "muted small";
+      date.textContent = "Start date: " + game.start_date;
+
+      card.appendChild(title);
+      card.appendChild(date);
+      list.appendChild(card);
+    });
+  } catch (e) {
+    list.textContent = "Could not load upcoming games. Please try again.";
+  }
+}
+  async function accountLogin(register) {
   var email = (($("accountEmail") || {}).value || "").trim();
   var password = ($("accountPassword") || {}).value || "";
 
@@ -127,6 +165,7 @@ async function accountLogin(register) {
     }
 
     accountPanel(true);
+      await loadUpcomingGames();
 
     var memberships = result.memberships || [];
     var activeMembership = memberships.find(function (m) {
@@ -1754,6 +1793,7 @@ async function boot() {
     try {
       var account = await accountRequest("/api/account/me", null);
       accountPanel(true);
+        await loadUpcomingGames();
 
       var memberships = account.memberships || [];
       var activeMembership = memberships.find(function (m) {
