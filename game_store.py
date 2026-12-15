@@ -159,6 +159,49 @@ def verify_prepared_game(game_id: str):
         "status": "prepared",
     }
 
+def load_archivist_game_record(game_id: str):
+    """Load the GM/Archivist view of one prepared game."""
+
+    verification = verify_prepared_game(game_id)
+
+    manifest = read_game_json(game_id, "game_manifest.json")
+    assignments = read_game_json(
+        game_id,
+        "player_assignments.json",
+        [],
+    )
+    schedule = read_game_json(
+        game_id,
+        "master_schedule.json",
+        [],
+    )
+
+    master_path = game_file(
+        game_id,
+        "archivist_master_file.txt",
+    )
+
+    master_file = master_path.read_text(encoding="utf-8")
+
+    roster = [
+        {
+            "player_name": item.get("player_name"),
+            "role_key": item.get("role_key"),
+            "is_archivist": bool(item.get("is_archivist")),
+        }
+        for item in assignments
+        if isinstance(item, dict)
+    ]
+
+    return {
+        "ok": True,
+        "verification": verification,
+        "game": manifest,
+        "roster": roster,
+        "schedule": schedule,
+        "master_file": master_file,
+    }
+
 
 
 def load_account_player_record(game_id: str, account_id: str):
