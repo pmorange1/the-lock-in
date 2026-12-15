@@ -352,6 +352,7 @@ async function loadInvites(){
 }
 async function loadRoster(){try{var r=await api("/api/roster");if($("rosterArchivist")&&r.archivist_name!=null)$("rosterArchivist").value=r.archivist_name||"";if($("rosterList"))$("rosterList").innerHTML=(r.players||[]).map(function(p){return '<div class="panel" style="margin:.35rem 0;padding:.55rem;display:flex;justify-content:space-between;gap:.5rem;align-items:center"><span><b>'+esc(p.name)+'</b></span><button class="btn secondary" data-roster-remove="'+esc(p.name)+'">Remove</button></div>';}).join("")||'<p class="muted small">No players.</p>';}catch(e){}}
   
+
 async function loadPlayerAccounts() {
   var list = $("playerAccountsList");
   if (!list) return;
@@ -361,19 +362,13 @@ async function loadPlayerAccounts() {
   try {
     var result = await api("/api/gm/player-accounts");
 
-    if ($("accountTotal")) {
-      $("accountTotal").textContent = result.total || 0;
-    }
-
-    if ($("accountActive")) {
-      $("accountActive").textContent = result.active || 0;
-    }
+    if ($("accountTotal")) $("accountTotal").textContent = result.total || 0;
+    if ($("accountActive")) $("accountActive").textContent = result.active || 0;
 
     var accounts = result.accounts || [];
 
     if (!accounts.length) {
-      list.innerHTML =
-        '<p class="muted">No player accounts registered yet.</p>';
+      list.innerHTML = '<p class="muted">No player accounts registered yet.</p>';
       return;
     }
 
@@ -407,6 +402,10 @@ async function loadPlayerAccounts() {
         '<div class="player-account-games">' +
           '<p class="eyebrow">GAME HISTORY</p>' +
           games +
+        '</div>' +
+        '<div class="button-row" style="margin-top:1rem">' +
+          '<button class="btn secondary" data-reset-account="' + esc(account.id) + '">Reset password</button>' +
+          '<button class="btn secondary" data-delete-account="' + esc(account.id) + '">Delete account</button>' +
         '</div>' +
       '</article>';
     }).join("");
