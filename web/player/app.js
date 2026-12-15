@@ -148,7 +148,59 @@ async function accountLogin(register) {
     if (button) button.disabled = false;
   }
 }
+async function submitPasswordChange() {
+  var password = ($("newAccountPassword") || {}).value || "";
+  var confirm = ($("confirmAccountPassword") || {}).value || "";
 
+  accountMessage("passwordChangeErr", "");
+  accountMessage("passwordChangeStatus", "");
+
+  if (!PASSWORD_CHANGE_TOKEN) {
+    accountMessage("passwordChangeErr", "Please sign in again.");
+    return;
+  }
+
+  if (password.length < 12) {
+    accountMessage("passwordChangeErr", "Your password must be at least 12 characters.");
+    return;
+  }
+
+  if (password !== confirm) {
+    accountMessage("passwordChangeErr", "The passwords do not match.");
+    return;
+  }
+
+  var button = $("btnPasswordChange");
+  if (button) button.disabled = true;
+
+  accountMessage("passwordChangeStatus", "Securing your account…");
+
+  try {
+    var result = await accountRequest("/api/account/change-password", {
+      password_change_token: PASSWORD_CHANGE_TOKEN,
+      new_password: password
+    });
+
+    if (!result.token) {
+      throw new Error("A secure account session was not returned.");
+    }
+
+    PASSWORD_CHANGE_TOKEN = null;
+    saveAccountToken(result.token);
+
+    if ($("newAccountPassword")) $("newAccountPassword").value = "";
+    if ($("confirmAccountPassword")) $("confirmAccountPassword").value = "";
+
+    accountMessage("passwordChangeStatus", "");
+    accountPanel(true);
+    accountMessage("accountJoinStatus", "Password updated. Your account is secure.");
+  } catch (e) {
+    accountMessage("passwordChangeStatus", "");
+    accountMessage("passwordChangeErr", e.message || "Could not change password.");
+  } finally {
+    if (button) button.disabled = false;
+  }
+}
 async function accountResume() {
   var roomCode = (($("accountRoomCode") || {}).value || "")
     .trim().toUpperCase();
@@ -283,11 +335,15 @@ async function accountJoinGame() {
 
 function accountSignOut() {
   saveAccountToken(null);
+  PASSWORD_CHANGE_TOKEN = null;
   try { sessionStorage.removeItem(PENDING_KEY); } catch (e) {}
   accountPanel(false);
   accountMessage("accountJoinErr", "");
   accountMessage("accountJoinStatus", "");
   if ($("accountPassword")) $("accountPassword").value = "";
+  if ($("newAccountPassword")) $("newAccountPassword").value = "";
+  if ($("confirmAccountPassword")) $("confirmAccountPassword").value = "";
+  if ($("passwordChangePanel")) $("passwordChangePanel").hidden = true;
 }
 
 
@@ -1586,6 +1642,8 @@ if ((el = t.closest("[data-inbox-item]"))) {
     });
   }
   on("btnAccountSignOut", accountSignOut);
+  on("btnPasswordChange", submitPasswordChange);
+  on("btnPasswordChangeSignOut", accountSignOut);
 
   ["caseCode", "joinName", "joinPin"].forEach(function (id) {
     var el = $(id); if (el) el.addEventListener("keydown", function (e) { if (e.key === "Enter") join(); });
