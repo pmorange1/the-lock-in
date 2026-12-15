@@ -202,6 +202,7 @@ async function loadActiveGame() {
     if (dossier) dossier.style.whiteSpace = "pre-wrap";
 
     panel.hidden = false;
+        await loadAccountGameReleases(result.game_id);
   } catch (e) {
     if (e.message && e.message.indexOf("active game yet") !== -1) {
       return;
