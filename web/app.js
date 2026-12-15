@@ -899,6 +899,8 @@ async function loadUpcomingEnrolments() {
       var players = document.createElement("div");
       players.textContent = "Loading players…";
 
+      var enrolledCount = null;
+
       card.appendChild(title);
       card.appendChild(date);
       card.appendChild(status);
@@ -908,6 +910,7 @@ async function loadUpcomingEnrolments() {
         var roster = await api(
           "/api/gm/upcoming-games/" + encodeURIComponent(game.id) + "/enrolments"
         );
+        enrolledCount = roster.enrolments.length;
 
         players.textContent = "";
 
