@@ -413,6 +413,38 @@ def register_player_routes(app, load_json, require_scenario):
             )
         }
 
+    @app.get("/api/gm/upcoming-games/{upcoming_game_id}/enrolments")
+    def gm_get_upcoming_game_enrolments(upcoming_game_id: str):
+        from account_store import (
+            list_upcoming_games,
+            list_upcoming_game_enrolments,
+        )
+
+        games = list_upcoming_games()
+        game = next(
+            (item for item in games if item["id"] == upcoming_game_id),
+            None,
+        )
+
+        if not game:
+            raise HTTPException(404, "Upcoming game could not be found.")
+
+        return {
+            "game": game,
+            "enrolments": list_upcoming_game_enrolments(upcoming_game_id),
+        }
+
+    @app.post("/api/gm/upcoming-games/{upcoming_game_id}/close")
+    def gm_close_upcoming_game_enrolment(upcoming_game_id: str):
+        from account_store import close_upcoming_game_enrolment
+
+        try:
+            result = close_upcoming_game_enrolment(upcoming_game_id)
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+
+        return result
+
     @app.post("/api/gm/upcoming-games")
     def gm_create_upcoming_game(body: UpcomingGameRequest):
         from account_store import create_upcoming_game
