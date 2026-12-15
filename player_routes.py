@@ -25,6 +25,7 @@ class UpcomingGameRequest(BaseModel):
     title: str
     case_id: str
     start_date: str
+    archivist_name: str
 
 class UpcomingGameEnrolmentRequest(BaseModel):
     upcoming_game_id: str
@@ -454,6 +455,7 @@ def register_player_routes(app, load_json, require_scenario):
                 body.title,
                 body.case_id,
                 body.start_date,
+                body.archivist_name,
             )
         except ValueError as e:
             raise HTTPException(400, str(e))
