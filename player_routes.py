@@ -21,6 +21,12 @@ class AccountRegisterRequest(BaseModel):
     password: str
 
 
+class UpcomingGameRequest(BaseModel):
+    title: str
+    case_id: str
+    start_date: str
+
+
 class AccountLoginRequest(BaseModel):
     email: str
     password: str
@@ -358,7 +364,7 @@ def register_player_routes(app, load_json, require_scenario):
             "memberships": list_memberships(account_id),
         }
 
-        @app.get("/api/upcoming-games")
+    @app.get("/api/upcoming-games")
     def get_upcoming_games():
         from account_store import list_upcoming_games
 
