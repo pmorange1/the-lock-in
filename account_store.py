@@ -397,6 +397,27 @@ def delete_account(account_id):
 
     db = _connect()
     try:
+        db.execute("BEGIN IMMEDIATE")
+
+        active_game = db.execute(
+            """
+            SELECT g.id
+            FROM upcoming_game_enrolments e
+            JOIN upcoming_games g
+              ON g.id = e.upcoming_game_id
+            WHERE e.account_id = ?
+              AND g.status IN ('starting', 'started')
+            LIMIT 1
+            """,
+            (account_id,),
+        ).fetchone()
+
+        if active_game:
+            db.rollback()
+            raise ValueError(
+                "This account is enrolled in a game that is "
+                "starting or active. It cannot be deleted yet."
+            )
         cursor = db.execute(
             "DELETE FROM player_accounts WHERE id = ?",
             (account_id,),
