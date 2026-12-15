@@ -143,6 +143,12 @@ def init_db():
                 ADD COLUMN started_at TEXT
             """)
 
+        if "archivist_name" not in game_columns:
+            db.execute("""
+                ALTER TABLE upcoming_games
+                ADD COLUMN archivist_name TEXT NOT NULL DEFAULT ''
+            """)
+
 
         db.commit()
     finally:
