@@ -1195,6 +1195,45 @@ async function loadFinalScoringControls(gameId, panel, roster) {
 
     panel.appendChild(saveButton);
     panel.appendChild(status);
+    
+    var previewButton = document.createElement("button");
+    previewButton.type = "button";
+    previewButton.className = "btn";
+    previewButton.textContent = "Preview final scores";
+
+    var previewOutput = document.createElement("pre");
+    previewOutput.style.whiteSpace = "pre-wrap";
+    previewOutput.style.marginTop = "12px";
+
+    previewButton.addEventListener("click", async function() {
+      previewButton.disabled = true;
+      previewOutput.textContent = "Calculating final scores…";
+
+      try {
+        var preview = await api(
+          "/api/gm/upcoming-games/" +
+          encodeURIComponent(gameId) +
+          "/final-score-preview"
+        );
+
+        previewOutput.textContent =
+          "Final ballots received: " +
+          preview.submitted_ballots +
+          " / " +
+          preview.total_voters +
+          "\n\n" +
+          preview.score_text;
+      } catch (e) {
+        previewOutput.textContent =
+          "Preview unavailable: " + e.message;
+      } finally {
+        previewButton.disabled = false;
+      }
+    });
+
+    panel.appendChild(previewButton);
+    panel.appendChild(previewOutput);
+
 
   } catch (e) {
     panel.textContent =
