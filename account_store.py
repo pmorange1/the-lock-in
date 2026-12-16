@@ -2433,6 +2433,78 @@ def mark_game_final_reveal_published(game_id):
     finally:
         db.close()
 
+def _validated_game_soft_pressure_state(raw_json=None):
+    """Load and validate the structure of saved Day 3/4 state."""
+
+    state = {
+        "suspects": {},
+        "challenge": {},
+        "locks": {
+            "suspects": False,
+            "challenge": False,
+        },
+        "commitments": {},
+    }
+
+    if raw_json is not None:
+        try:
+            stored = json.loads(raw_json)
+        except (TypeError, ValueError):
+            raise ValueError("Game soft-pressure state is invalid.")
+
+        if not isinstance(stored, dict):
+            raise ValueError("Game soft-pressure state is invalid.")
+
+        state.update(stored)
+
+    for section in ("suspects", "challenge", "commitments"):
+        if not isinstance(state.get(section), dict):
+            raise ValueError("Game soft-pressure state is invalid.")
+
+    locks = state.get("locks")
+    if (
+        not isinstance(locks, dict)
+        or any(
+            not isinstance(locks.get(key), bool)
+            for key in ("suspects", "challenge")
+        )
+    ):
+        raise ValueError("Game soft-pressure state is invalid.")
+
+    for choices in state["suspects"].values():
+        if (
+            not isinstance(choices, list)
+            or len(choices) != 2
+            or any(not isinstance(name, str) or not name.strip() for name in choices)
+            or choices[0].casefold() == choices[1].casefold()
+        ):
+            raise ValueError("Game soft-pressure state is invalid.")
+
+    for number in state["challenge"].values():
+        if not isinstance(number, int) or isinstance(number, bool) or number < 1:
+            raise ValueError("Game soft-pressure state is invalid.")
+
+    for choices in state["commitments"].values():
+        if not isinstance(choices, dict):
+            raise ValueError("Game soft-pressure state is invalid.")
+
+        if set(choices) - {"lookout_path", "double_dealer"}:
+            raise ValueError("Game soft-pressure state is invalid.")
+
+        if (
+            "lookout_path" in choices
+            and choices["lookout_path"] not in ("private", "shared")
+        ):
+            raise ValueError("Game soft-pressure state is invalid.")
+
+        if (
+            "double_dealer" in choices
+            and choices["double_dealer"] not in ("a", "b")
+        ):
+            raise ValueError("Game soft-pressure state is invalid.")
+
+    return state
+
 def get_game_soft_pressure_state(game_id):
     """Load Day 3/4 state belonging only to this game."""
     init_db()
@@ -2470,15 +2542,9 @@ def get_game_soft_pressure_state(game_id):
         if not row:
             return base
 
-        state = json.loads(row["state_json"])
-
-        if not isinstance(state, dict):
-            raise ValueError("Game soft-pressure state is invalid.")
-
-        for key, value in base.items():
-            state.setdefault(key, value)
-
-        return state
+        return _validated_game_soft_pressure_state(
+            row["state_json"],
+        )
 
     finally:
         db.close()
@@ -2583,29 +2649,9 @@ def update_game_soft_pressure_state(
             (game_id,),
         ).fetchone()
 
-        state = {
-            "suspects": {},
-            "challenge": {},
-            "locks": {
-                "suspects": False,
-                "challenge": False,
-            },
-            "commitments": {},
-        }
-
-        if row:
-            stored = json.loads(row["state_json"])
-            if not isinstance(stored, dict):
-                raise ValueError("Game soft-pressure state is invalid.")
-            state.update(stored)
-
-        state.setdefault("suspects", {})
-        state.setdefault("challenge", {})
-        state.setdefault("commitments", {})
-        state.setdefault("locks", {
-            "suspects": False,
-            "challenge": False,
-        })
+        state = _validated_game_soft_pressure_state(
+            row["state_json"] if row else None
+        )
 
         if section == "locks":
             state["locks"][player_name] = value
