@@ -188,6 +188,12 @@ def init_db():
                 ADD COLUMN final_vote_locked INTEGER NOT NULL DEFAULT 0
             """)
 
+        if "final_vote_opened" not in game_columns:
+            db.execute("""
+                ALTER TABLE upcoming_games
+                ADD COLUMN final_vote_opened INTEGER NOT NULL DEFAULT 0
+            """)
+
         if "archivist_name" not in game_columns:
             db.execute("""
                 ALTER TABLE upcoming_games
