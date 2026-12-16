@@ -1915,27 +1915,48 @@ def set_game_final_vote_locked(game_id, locked):
     finally:
         db.close()
 
+
 def set_game_final_vote_opened(game_id):
-    """Open final voting for one started game."""
+    """Open final voting once, safely allowing scheduler retries."""
     init_db()
 
     db = _connect()
 
     try:
-        result = db.execute(
+        db.execute("BEGIN IMMEDIATE")
+
+        game = db.execute(
+            """
+            SELECT status, final_vote_opened, final_vote_locked
+            FROM upcoming_games
+            WHERE id = ?
+            """,
+            (game_id,),
+        ).fetchone()
+
+        if not game or game["status"] != "started":
+            raise ValueError("Voting could not be opened for this game.")
+
+        if game["final_vote_opened"]:
+            db.commit()
+            return {
+                "ok": True,
+                "game_id": game_id,
+                "opened": True,
+            }
+
+        if game["final_vote_locked"]:
+            raise ValueError("Final voting is already closed.")
+
+        db.execute(
             """
             UPDATE upcoming_games
             SET final_vote_opened = 1,
                 updated_at = ?
             WHERE id = ?
-              AND status = 'started'
-              AND final_vote_locked = 0
             """,
             (_now(), game_id),
         )
-
-        if result.rowcount != 1:
-            raise ValueError("Voting could not be opened for this game.")
 
         db.commit()
 
