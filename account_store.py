@@ -1782,7 +1782,7 @@ def save_game_final_vote(game_id, account_id, player_name, payload):
 
         game = db.execute(
             """
-            SELECT status, final_vote_locked
+            SELECT status, final_vote_locked, final_vote_opened
             FROM upcoming_games
             WHERE id = ?
             """,
@@ -1794,6 +1794,9 @@ def save_game_final_vote(game_id, account_id, player_name, payload):
 
         if game["final_vote_locked"]:
             raise ValueError("Final voting is closed.")
+
+        if not game["final_vote_opened"]:
+            raise ValueError("Final voting has not opened yet.")
 
         enrolment = db.execute(
             """
