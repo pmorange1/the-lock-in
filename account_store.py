@@ -1612,6 +1612,115 @@ def record_game_scheduled_release(
         db.close()
 
 
+def record_game_final_reveal(game_id, send_at, payload):
+    """Atomically publish one game's final reveal and lock its scores."""
+    init_db()
+
+    game_id = (game_id or "").strip()
+    send_at = (send_at or "").strip()
+    schedule_id = "pub_d5_2100_final_reveal"
+
+    if not game_id or not send_at:
+        raise ValueError("Game ID and release time are required.")
+
+    if not isinstance(payload, dict):
+        raise ValueError("Final reveal payload must be an object.")
+
+    payload_json = json.dumps(payload, ensure_ascii=False)
+    db = _connect()
+
+    try:
+        db.execute("BEGIN IMMEDIATE")
+
+        game = db.execute(
+            """
+            SELECT status, final_vote_locked, final_reveal_published
+            FROM upcoming_games
+            WHERE id = ?
+            """,
+            (game_id,),
+        ).fetchone()
+
+        if not game or game["status"] != "started":
+            raise ValueError("This game is not active.")
+
+        if not game["final_vote_locked"]:
+            raise ValueError("Final voting must be closed first.")
+
+        if game["final_reveal_published"]:
+            existing = db.execute(
+                """
+                SELECT 1
+                FROM game_scheduled_releases
+                WHERE game_id = ? AND schedule_id = ?
+                """,
+                (game_id, schedule_id),
+            ).fetchone()
+
+            if not existing:
+                raise ValueError("Published reveal record is missing.")
+
+            db.commit()
+            return {
+                "ok": True,
+                "inserted": False,
+                "published": True,
+            }
+
+        cursor = db.execute(
+            """
+            INSERT OR IGNORE INTO game_scheduled_releases
+            (
+                game_id, schedule_id, send_at, target_type,
+                account_id, payload_json, released_at, release_source
+            )
+            VALUES (?, ?, ?, 'group', NULL, ?, ?, 'automatic')
+            """,
+            (
+                game_id,
+                schedule_id,
+                send_at,
+                payload_json,
+                _now(),
+            ),
+        )
+
+        if cursor.rowcount != 1:
+            raise ValueError("A conflicting final reveal record exists.")
+
+        result = db.execute(
+            """
+            UPDATE upcoming_games
+            SET final_reveal_published = 1,
+                updated_at = ?
+            WHERE id = ?
+              AND status = 'started'
+              AND final_vote_locked = 1
+              AND final_reveal_published = 0
+            """,
+            (_now(), game_id),
+        )
+
+        if result.rowcount != 1:
+            raise ValueError("Final reveal publication could not be locked.")
+
+        db.commit()
+
+        return {
+            "ok": True,
+            "inserted": True,
+            "published": True,
+        }
+
+    except Exception:
+        db.rollback()
+        raise
+
+    finally:
+        db.close()
+
+
+
 def list_game_public_releases(game_id):
     """Return released public messages for one started game."""
     init_db()
