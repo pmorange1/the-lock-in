@@ -207,6 +207,9 @@ async function loadActiveGame() {
     ACCOUNT_GAME_ID = result.game_id;
     await loadAccountGameReleases(result.game_id);
     await loadAccountFinalVote(result.game_id);
+    await loadAccountGameReleases(result.game_id);
+    await loadAccountFinalVote(result.game_id);
+    await loadAccountMoments(result.game_id);
 
     if (ACCOUNT_RELEASES_TIMER) {
       clearInterval(ACCOUNT_RELEASES_TIMER);
@@ -216,6 +219,7 @@ async function loadActiveGame() {
       if (ACCOUNT_TOKEN && ACCOUNT_GAME_ID) {
         loadAccountGameReleases(ACCOUNT_GAME_ID);
         loadAccountFinalVote(ACCOUNT_GAME_ID);
+        loadAccountMoments(ACCOUNT_GAME_ID);
       }
     }, 30000);
   } catch (e) {
@@ -452,6 +456,229 @@ async function loadAccountGameReleases(gameId) {
     await loadAccountFinalVote(ACCOUNT_GAME_ID);
   }
 }
+  
+async function loadAccountMoments(gameId) {
+  var panel = $("accountMomentsPanel");
+  if (!panel || !gameId) return;
+
+  try {
+    var result = await accountRequest(
+      "/api/account/games/" + encodeURIComponent(gameId) + "/moments",
+      null
+    );
+
+    panel.hidden = false;
+
+    function fillSelect(id, names, savedValue) {
+      var select = $(id);
+      if (!select) return;
+
+      var current = select.value;
+      select.textContent = "";
+
+      var placeholder = document.createElement("option");
+      placeholder.value = "";
+      placeholder.textContent = "Choose an option";
+      select.appendChild(placeholder);
+
+      names.forEach(function(item) {
+        var option = document.createElement("option");
+        option.value = String(item.value);
+        option.textContent = item.label;
+        select.appendChild(option);
+      });
+
+      select.value = savedValue || current || "";
+    }
+
+    var cast = (result.cast || [])
+      .filter(function(name) { return name !== result.player; })
+      .map(function(name) {
+        return { value: name, label: name };
+      });
+
+    var suspects = Array.isArray(result.suspects)
+      ? result.suspects : [];
+
+    fillSelect("accountSuspectA", cast, suspects[0]);
+    fillSelect("accountSuspectB", cast, suspects[1]);
+
+    var evidence = (result.evidence || []).map(function(item) {
+      return {
+        value: item.no,
+        label: "E" + item.no + " — " + item.title
+      };
+    });
+
+    fillSelect(
+      "accountChallengeChoice",
+      evidence,
+      result.challenge == null ? "" : result.challenge
+    );
+
+    var locks = result.locks || {};
+    var commitments = result.commitments || {};
+
+    var suspectsLocked = !!locks.suspects;
+    var challengeLocked = !!locks.challenge;
+    var suspectsSaved = suspects.length === 2;
+    var challengeSaved = result.challenge != null;
+
+    setText(
+      "accountSuspectsStatus",
+      suspectsLocked
+        ? "Suspect declarations are now locked."
+        : suspectsSaved
+          ? "Your two suspects have been sealed."
+          : "Choose two different players before the Day 3 recap."
+    );
+
+    setText(
+      "accountChallengeStatus",
+      challengeLocked
+        ? "The evidence challenge is now locked."
+        : challengeSaved
+          ? "Your evidence challenge has been sealed."
+          : "Choose one piece of evidence before the Day 4 result."
+    );
+
+    ["accountSuspectA", "accountSuspectB", "btnAccountSuspects"]
+      .forEach(function(id) {
+        var el = $(id);
+        if (el) el.disabled = suspectsLocked || suspectsSaved;
+      });
+
+    ["accountChallengeChoice", "btnAccountChallenge"]
+      .forEach(function(id) {
+        var el = $(id);
+        if (el) el.disabled = challengeLocked || challengeSaved;
+      });
+
+    var role = result.role_key;
+
+    var lookout = $("accountLookoutCommitment");
+    if (lookout) lookout.hidden = role !== "lookout";
+
+    var doubleDealer = $("accountDoubleDealerCommitment");
+    if (doubleDealer) doubleDealer.hidden = role !== "double_dealer";
+
+    var lookoutSaved = !!commitments.lookout_path;
+    var doubleDealerSaved = !!commitments.double_dealer;
+
+    if ($("accountLookoutCommitmentChoice")) {
+      $("accountLookoutCommitmentChoice").value =
+        commitments.lookout_path || "";
+      $("accountLookoutCommitmentChoice").disabled = lookoutSaved;
+    }
+
+    if ($("btnAccountLookoutCommitment")) {
+      $("btnAccountLookoutCommitment").disabled = lookoutSaved;
+    }
+
+    setText(
+      "accountLookoutCommitmentStatus",
+      lookoutSaved ? "Your private choice is sealed." : ""
+    );
+
+    if ($("accountDoubleDealerCommitmentChoice")) {
+      $("accountDoubleDealerCommitmentChoice").value =
+        commitments.double_dealer || "";
+      $("accountDoubleDealerCommitmentChoice").disabled = doubleDealerSaved;
+    }
+
+    if ($("btnAccountDoubleDealerCommitment")) {
+      $("btnAccountDoubleDealerCommitment").disabled = doubleDealerSaved;
+    }
+
+    setText(
+      "accountDoubleDealerCommitmentStatus",
+      doubleDealerSaved ? "Your private choice is sealed." : ""
+    );
+
+    accountMessage("accountSuspectsError", "");
+    accountMessage("accountChallengeError", "");
+
+  } catch (error) {
+    console.error("Could not load investigation decisions:", error);
+    accountMessage(
+      "accountSuspectsError",
+      "Could not load investigation decisions."
+    );
+  }
+}
+
+async function submitAccountMoment(path, payload, errorId) {
+  if (!ACCOUNT_GAME_ID) return;
+
+  accountMessage(errorId, "");
+
+  try {
+    await accountRequest(
+      "/api/account/games/" +
+        encodeURIComponent(ACCOUNT_GAME_ID) + "/" + path,
+      payload
+    );
+
+    await loadAccountMoments(ACCOUNT_GAME_ID);
+
+  } catch (error) {
+    accountMessage(errorId, error.message || "Could not save your decision.");
+    await loadAccountMoments(ACCOUNT_GAME_ID);
+  }
+}
+
+async function submitAccountSuspects() {
+  var a = ($("accountSuspectA") || {}).value || "";
+  var b = ($("accountSuspectB") || {}).value || "";
+
+  if (!a || !b || a === b) {
+    accountMessage(
+      "accountSuspectsError",
+      "Choose two different players."
+    );
+    return;
+  }
+
+  await submitAccountMoment(
+    "suspects",
+    { suspect_a: a, suspect_b: b },
+    "accountSuspectsError"
+  );
+}
+
+async function submitAccountChallenge() {
+  var number = Number(
+    ($("accountChallengeChoice") || {}).value
+  );
+
+  if (!Number.isInteger(number) || number <= 0) {
+    accountMessage(
+      "accountChallengeError",
+      "Choose a valid piece of evidence."
+    );
+    return;
+  }
+
+  await submitAccountMoment(
+    "challenge",
+    { evidence_no: number },
+    "accountChallengeError"
+  );
+}
+
+async function submitAccountCommitment(key, value, errorId) {
+  if (!value) {
+    accountMessage(errorId, "Please make your choice first.");
+    return;
+  }
+
+  await submitAccountMoment(
+    "commitment",
+    { key: key, value: value },
+    errorId
+  );
+}
+
 
   async function accountLogin(register) {
   var email = (($("accountEmail") || {}).value || "").trim();
@@ -2090,6 +2317,24 @@ if ((el = t.closest("[data-inbox-item]"))) {
   }
   on("btnAccountSignOut", accountSignOut);
   on("btnAccountFinalVote", submitAccountFinalVote);
+  on("btnAccountSuspects", submitAccountSuspects);
+  on("btnAccountChallenge", submitAccountChallenge);
+
+  on("btnAccountLookoutCommitment", function() {
+    submitAccountCommitment(
+      "lookout_path",
+      ($("accountLookoutCommitmentChoice") || {}).value || "",
+      "accountSuspectsError"
+    );
+  });
+
+  on("btnAccountDoubleDealerCommitment", function() {
+    submitAccountCommitment(
+      "double_dealer",
+      ($("accountDoubleDealerCommitmentChoice") || {}).value || "",
+      "accountSuspectsError"
+    );
+  });
   on("btnPasswordChange", submitPasswordChange);
   on("btnPasswordChangeSignOut", accountSignOut);
 
