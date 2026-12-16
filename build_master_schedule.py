@@ -119,6 +119,8 @@ def get_public_drops(start_date, s):
         {"id": "pub_d4_1700_challenge_open", "send_at": f"{d[3]} 17:00", "target_type": "group", "dynamic": "challenge_open", "message": "(filled at send time)"},
         {"id": "pub_d4_2030_challenge_result", "send_at": f"{d[3]} 20:30", "target_type": "group", "dynamic": "challenge_result", "message": "(filled at send time)"},
         {"id": "pub_d5_0930_final_call", "send_at": f"{d[4]} 09:30", "target_type": "group", "message": _final_call(s)},
+        {"id": "pub_d5_2030_final_vote_close", "send_at": f"{d[4]} 20:30", "target_type": "group", "dynamic": "final_vote_close", "message": "(filled at send time)"},
+        {"id": "pub_d5_2100_final_reveal", "send_at": f"{d[4]} 21:00", "target_type": "group", "dynamic": "final_reveal", "message": "(filled at send time)"},
     ]
     for dd in drops:
         if not dd.get("dynamic"):
