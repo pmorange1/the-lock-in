@@ -2066,6 +2066,44 @@ def list_game_final_votes(game_id):
     finally:
         db.close()
 
+def get_game_final_vote_overview(game_id):
+    """Return the voting state and ballot count for one started game."""
+    init_db()
+
+    db = _connect()
+
+    try:
+        game = db.execute(
+            """
+            SELECT status, final_vote_opened, final_vote_locked
+            FROM upcoming_games
+            WHERE id = ?
+            """,
+            (game_id,),
+        ).fetchone()
+
+        if not game or game["status"] != "started":
+            raise ValueError("This game is not active.")
+
+        count = db.execute(
+            """
+            SELECT COUNT(*) AS submitted
+            FROM game_final_votes
+            WHERE game_id = ?
+            """,
+            (game_id,),
+        ).fetchone()
+
+        return {
+            "game_id": game_id,
+            "opened": bool(game["final_vote_opened"]),
+            "locked": bool(game["final_vote_locked"]),
+            "submitted": count["submitted"],
+        }
+
+    finally:
+        db.close()
+
 def get_game_final_score_state(game_id):
     """Load scoring facts and overrides for one game."""
     init_db()
