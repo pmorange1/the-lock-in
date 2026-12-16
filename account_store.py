@@ -2309,12 +2309,16 @@ def save_game_final_score_state(game_id, group, overrides):
         if not isinstance(group["claimed_plant_ids"], list):
             raise ValueError("Claimed plant IDs must be a list.")
 
+    
     for name, value in overrides.items():
         if not isinstance(name, str) or not name.strip():
             raise ValueError("Override player names must be valid.")
 
-        if not isinstance(value, bool):
-            raise ValueError("Scoring overrides must be true or false.")
+        if value is not None and not isinstance(value, bool):
+            raise ValueError(
+                "Scoring overrides must be true, false or null."
+            )
+
 
     db = _connect()
 
@@ -2358,7 +2362,13 @@ def save_game_final_score_state(game_id, group, overrides):
                 current_overrides = stored_overrides
 
         current_group.update(group)
-        current_overrides.update(overrides)
+        
+        for name, value in overrides.items():
+            if value is None:
+                current_overrides.pop(name, None)
+            else:
+                current_overrides[name] = value
+
 
         db.execute(
             """
