@@ -6,7 +6,13 @@ INFO = ["witness", "misinformed", "record_keeper", "rumourmonger"]
 WILD = ["frame_artist", "protector", "chaos_agent", "double_dealer"]
 NOISE = {"frame_artist", "rumourmonger", "misinformed", "chaos_agent"}
 # The Archivist holds one of these (random each game), so their secret and footprint vary.
-ELIGIBLE_ARCHIVIST = {"router", "lock_specialist", "lookout", "keyholder", "kitty_thief", "skimmer", "fraud_partner", "blackmailer"}
+ELIGIBLE_ARCHIVIST = {
+    "lock_specialist",
+    "lookout",
+    "keyholder",
+    "skimmer",
+    "blackmailer",
+}
 CATEGORY = {**{r: "access" for r in ACCESS}, **{r: "financial" for r in FINANCIAL},
             **{r: "information" for r in INFO}, **{r: "wildcard" for r in WILD}, "killer": "killer"}
 
@@ -48,7 +54,7 @@ ROLE = {
                    objective="The final majority names the Killer while your note-taking stays secret (fewer than two players expose you).",
                    secret="You have been quietly logging everyone's movements all weekend."),
     "rumourmonger": dict(name="Rumourmonger", blurb="May introduce one piece of public hearsay on a chosen day.",
-                   objective="You successfully introduce hearsay that influences at least one player's final vote.",
+                   objective="You successfully introduce hearsay that demonstrably influences group suspicions or discussion.",
                    secret="You started last night's gossip about the <<pot_label>>."),
     "frame_artist": dict(name="Frame Artist", blurb="Can plant one piece of false physical evidence.",
                    objective="The planted false evidence receives serious consideration (at least two players treat it as real).",
