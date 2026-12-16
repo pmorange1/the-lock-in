@@ -296,16 +296,23 @@ def validate_scenario(
     door_passes = scenario.get("door_passes")
 
     _check(isinstance(door1_log, list), "Door 1 log is missing or invalid.", errors)
-    _check(isinstance(door_passes, list), "Door 1 pass records are missing or invalid.", errors)
-
+    _check(isinstance(door_passes, list), "Door 1 pass records are missing or not available", errors)
     if isinstance(door1_log, list):
         for entry in door1_log:
-            _check(
+            valid_entry = (
                 isinstance(entry, dict)
-                and entry.get("kind") in ("tap", "sys"),
+                and entry.get("kind") in ("tap", "sys")
+                and isinstance(entry.get("time"), str)
+                and re.fullmatch(r"\d{2}:\d{2}", entry.get("time", "")) is not None
+                and isinstance(entry.get("value"), str)
+            )
+
+            _check(
+                valid_entry,
                 "Door 1 contains an invalid log entry.",
                 errors,
             )
+
             if isinstance(entry, dict) and entry.get("kind") == "tap":
                 _check(
                     entry.get("value") in all_ids,
@@ -317,9 +324,14 @@ def validate_scenario(
         for entry in door_passes:
             _check(
                 isinstance(entry, dict)
+                and isinstance(entry.get("time"), str)
+                and re.fullmatch(r"\d{2}:\d{2}", entry.get("time", "")) is not None
                 and isinstance(entry.get("people"), int)
+                and not isinstance(entry.get("people"), bool)
                 and entry.get("people", 0) >= 1
-                and isinstance(entry.get("beeps"), int),
+                and isinstance(entry.get("beeps"), int)
+                and not isinstance(entry.get("beeps"), bool)
+                and entry.get("beeps", -1) >= 0,
                 "Door 1 contains an invalid pass record.",
                 errors,
             )
