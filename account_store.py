@@ -1699,5 +1699,42 @@ def list_started_game_ids():
         db.close()
 
 
+def list_game_release_audit(game_id):
+    """Return release status for every scheduled message in a game."""
+    init_db()
+
+    game_id = (game_id or "").strip()
+    if not game_id:
+        raise ValueError("Game ID is required.")
+
+    db = _connect()
+
+    try:
+        game = db.execute(
+            "SELECT status FROM upcoming_games WHERE id = ?",
+            (game_id,),
+        ).fetchone()
+
+        if not game or game["status"] != "started":
+            raise ValueError("This game is not active.")
+
+        rows = db.execute(
+            """
+            SELECT schedule_id, send_at, target_type,
+                   account_id, released_at, release_source
+            FROM game_scheduled_releases
+            WHERE game_id = ?
+            ORDER BY send_at ASC, schedule_id ASC
+            """,
+            (game_id,),
+        ).fetchall()
+
+        return [dict(row) for row in rows]
+
+    finally:
+        db.close()
+
+
+
 
 
