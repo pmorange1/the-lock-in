@@ -7,6 +7,8 @@ from zoneinfo import ZoneInfo
 from account_store import (
     list_started_game_ids,
     record_game_scheduled_release,
+    set_game_final_vote_opened,
+    set_game_final_vote_locked,
 )
 from game_store import read_game_json
 
@@ -15,7 +17,7 @@ UK_TIME = ZoneInfo("Europe/London")
 
 
 def process_due_releases(now=None):
-    """Release all due, non-dynamic schedule entries exactly once."""
+    """Process due releases and Day 5 voting actions."""
 
     now = now or datetime.now(UK_TIME)
 
@@ -36,28 +38,24 @@ def process_due_releases(now=None):
             skipped += 1
             continue
 
-        for item in schedule:
+        for item in sorted(
+            schedule,
+            key=lambda entry: str(entry.get("send_at") or "")
+            if isinstance(entry, dict) else "",
+        ):
             if not isinstance(item, dict):
-                skipped += 1
-                continue
-
-            # Dynamic messages need live game data and must not
-            # be released as their placeholder text.
-            if item.get("dynamic"):
                 skipped += 1
                 continue
 
             schedule_id = str(item.get("id") or "").strip()
             send_at = str(item.get("send_at") or "").strip()
             target_type = item.get("target_type")
-            message = item.get("message")
+            dynamic = item.get("dynamic")
 
             if (
                 not schedule_id
                 or not send_at
                 or target_type not in ("group", "dm")
-                or not isinstance(message, str)
-                or not message.strip()
             ):
                 skipped += 1
                 continue
@@ -74,6 +72,26 @@ def process_due_releases(now=None):
             if scheduled_time > now:
                 continue
 
+            if schedule_id == "pub_d5_0930_final_call":
+                set_game_final_vote_opened(game_id)
+
+            if dynamic == "final_vote_close":
+                set_game_final_vote_locked(game_id, True)
+                message = (
+                    "*FINAL VOTING CLOSED*\n\n"
+                    "All final answers are now locked. "
+                    "The Killer and final scores will be revealed at 21:00."
+                )
+            elif dynamic:
+                skipped += 1
+                continue
+            else:
+                message = item.get("message")
+
+            if not isinstance(message, str) or not message.strip():
+                skipped += 1
+                continue
+
             account_id = None
 
             if target_type == "dm":
@@ -85,9 +103,7 @@ def process_due_releases(now=None):
                     skipped += 1
                     continue
 
-            payload = {
-                "message": message,
-            }
+            payload = {"message": message}
 
             if item.get("evidence_no") is not None:
                 payload["evidence_no"] = item["evidence_no"]
