@@ -204,8 +204,9 @@ async function loadActiveGame() {
     if (dossier) dossier.style.whiteSpace = "pre-wrap";
 
     panel.hidden = false;
-    await loadAccountGameReleases(result.game_id);
     ACCOUNT_GAME_ID = result.game_id;
+    await loadAccountGameReleases(result.game_id);
+    await loadAccountFinalVote(result.game_id);
 
     if (ACCOUNT_RELEASES_TIMER) {
       clearInterval(ACCOUNT_RELEASES_TIMER);
@@ -214,6 +215,7 @@ async function loadActiveGame() {
     ACCOUNT_RELEASES_TIMER = setInterval(function () {
       if (ACCOUNT_TOKEN && ACCOUNT_GAME_ID) {
         loadAccountGameReleases(ACCOUNT_GAME_ID);
+        loadAccountFinalVote(ACCOUNT_GAME_ID);
       }
     }, 30000);
   } catch (e) {
