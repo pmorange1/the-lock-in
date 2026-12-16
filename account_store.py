@@ -2216,11 +2216,11 @@ def save_game_final_score_state(game_id, group, overrides):
             (game_id,),
         ).fetchone()
 
-        if row["final_reveal_published"]:
-            raise ValueError("Final results have already been published.")
-
         if not row or row["status"] != "started":
             raise ValueError("This game is not active.")
+
+        if row["final_reveal_published"]:
+            raise ValueError("Final results have already been published.")
 
         current_group = {
             "reconstructed_door2": False,
