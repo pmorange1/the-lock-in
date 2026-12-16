@@ -1810,6 +1810,15 @@ def register_player_routes(app, load_json, require_scenario):
         except ValueError as error:
             raise HTTPException(409, str(error))
 
+    @app.get("/api/gm/upcoming-games/{game_id}/final-score-preview")
+    def gm_preview_game_final_scores(game_id: str):
+        from game_scoring import calculate_game_final_scores
+
+        try:
+            return calculate_game_final_scores(game_id)
+        except ValueError as error:
+            raise HTTPException(409, str(error))
+
 
 
     @app.get("/api/public/evidence")
