@@ -96,6 +96,17 @@ class FinalVoteRequest(BaseModel):
     lookout_path: Optional[str] = None
 
 
+class AccountGameFinalVoteRequest(BaseModel):
+    vote: str = ""
+    exposed: list[str] = []
+    mentions_bonus: bool = False
+    rumour_influenced: bool = False
+    treated_plant_as_real: bool = False
+    lookout_path: Optional[str] = None
+    choice: Optional[str] = None
+
+
+
 class HouseChatRequest(BaseModel):
     message: str
 
@@ -1592,6 +1603,7 @@ def register_player_routes(app, load_json, require_scenario):
                 game_id,
                 access["account"]["id"],
             )
+            
         except ValueError as error:
             raise HTTPException(409, str(error))
 
@@ -1602,10 +1614,143 @@ def register_player_routes(app, load_json, require_scenario):
             "private": private,
         }
 
-
-
-
     
+    @app.get("/api/account/games/{game_id}/final-vote")
+    def account_game_final_vote_get(
+        game_id: str,
+        authorization: Optional[str] = Header(default=None),
+    ):
+        access = require_started_game_player(game_id, authorization)
+
+        from account_store import get_game_final_vote_status
+        from game_store import read_game_json
+
+        scenario = read_game_json(game_id, "scenario.json", {})
+        if not isinstance(scenario, dict):
+            raise HTTPException(409, "Game scenario is unavailable.")
+
+        player = access["player"]
+        role = player["role_key"]
+        status = get_game_final_vote_status(
+            game_id,
+            access["account"]["id"],
+        )
+
+        submission = status.get("payload") or {
+            "vote": "",
+            "exposed": [],
+            "mentions_bonus": False,
+            "rumour_influenced": False,
+            "treated_plant_as_real": False,
+            "lookout_path": None,
+            "choice": None,
+        }
+
+        return {
+            "ok": True,
+            "player": player["player_name"],
+            "role": role,
+            "needs_lookout_path": role == "lookout",
+            "bonus_text": (scenario.get("bonus") or {}).get("text", ""),
+            "majority": scenario.get("majority"),
+            "voters": scenario.get("voters"),
+            "submission": submission,
+            "submitted": status["submitted"],
+            "locked": status["locked"],
+            "receipt": (
+                "Ballot sealed as " + submission["vote"]
+                if status["submitted"] and submission.get("vote")
+                else None
+            ),
+        }
+
+    @app.post("/api/account/games/{game_id}/final-vote")
+    def account_game_final_vote_post(
+        game_id: str,
+        body: AccountGameFinalVoteRequest,
+        authorization: Optional[str] = Header(default=None),
+    ):
+        access = require_started_game_player(game_id, authorization)
+
+        from account_store import save_game_final_vote
+        from game_store import read_game_json
+
+        scenario = read_game_json(game_id, "scenario.json", {})
+        if not isinstance(scenario, dict):
+            raise HTTPException(409, "Game scenario is unavailable.")
+
+        players = scenario.get("players") or {}
+        archivist_role = (scenario.get("archivist") or {}).get("role")
+        voters = [
+            item.get("name")
+            for role, item in players.items()
+            if role != archivist_role
+            and isinstance(item, dict)
+            and item.get("name")
+        ]
+
+        player = access["player"]
+        player_name = player["player_name"]
+        role = player["role_key"]
+
+        if player_name not in voters:
+            raise HTTPException(409, "Your character is not on the voting cast.")
+
+        vote_lookup = {name.casefold(): name for name in voters}
+        vote_input = (body.vote or "").strip()
+        vote = vote_lookup.get(vote_input.casefold(), "") if vote_input else ""
+
+        if vote_input and not vote:
+            raise HTTPException(400, "Vote for a player on the cast.")
+
+        if vote == player_name:
+            raise HTTPException(400, "You cannot vote for yourself.")
+
+        exposed = []
+        for name in body.exposed:
+            clean = (name or "").strip()
+            if not clean:
+                continue
+            match = vote_lookup.get(clean.casefold())
+            if match and match != player_name and match not in exposed:
+                exposed.append(match)
+
+        lookout_path = None
+        if body.lookout_path:
+            lookout_path = body.lookout_path.strip().lower()
+            if lookout_path not in ("private", "shared"):
+                raise HTTPException(400, "Lookout path must be PRIVATE or SHARED.")
+
+        payload = {
+            "vote": vote,
+            "exposed": exposed,
+            "mentions_bonus": bool(body.mentions_bonus),
+            "rumour_influenced": bool(body.rumour_influenced),
+            "treated_plant_as_real": bool(body.treated_plant_as_real),
+            "lookout_path": lookout_path,
+            "choice": body.choice,
+        }
+
+        try:
+            result = save_game_final_vote(
+                game_id,
+                access["account"]["id"],
+                player_name,
+                payload,
+            )
+        except ValueError as error:
+            raise HTTPException(400, str(error))
+
+        return {
+            "ok": True,
+            "player": player_name,
+            "submission": payload,
+            "submitted_at": result["submitted_at"],
+            "locked": False,
+        }
+
+
+
     @app.get("/api/public/evidence")
     def public_evidence(authorization: Optional[str] = Header(default=None)):
         p = require_player(authorization)
