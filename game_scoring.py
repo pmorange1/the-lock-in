@@ -4,6 +4,7 @@
 from account_store import (
     get_game_final_score_state,
     get_game_final_vote_overview,
+    get_game_soft_pressure_state,
     list_game_final_votes,
 )
 from game_store import read_game_json
@@ -82,6 +83,28 @@ def calculate_game_final_scores(game_id):
             raise ValueError("A saved ballot is invalid.")
 
         submissions[name].update(payload)
+
+    soft_pressure = get_game_soft_pressure_state(game_id)
+    commitments = soft_pressure.get("commitments", {})
+
+    role_by_name = {
+        player["name"]: role
+        for role, player in players.items()
+        if isinstance(player, dict)
+        and isinstance(player.get("name"), str)
+    }
+
+    for name, choices in commitments.items():
+        if name not in submissions or not isinstance(choices, dict):
+            continue
+
+        role = role_by_name.get(name)
+
+        if role == "lookout" and choices.get("lookout_path"):
+            submissions[name]["lookout_path"] = choices["lookout_path"]
+
+        if role == "double_dealer" and choices.get("double_dealer"):
+            submissions[name]["choice"] = choices["double_dealer"].upper()
 
     score_state = get_game_final_score_state(game_id)
 
