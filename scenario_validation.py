@@ -271,8 +271,13 @@ def validate_scenario(
     )
 
     if "kitty_thief" in roles:
+        allowed_glove_owners = {"kitty_thief", "killer"}
+
+        if "router" in roles:
+            allowed_glove_owners.add("router")
+
         _check(
-            variants.get("glove_by") in ("kitty_thief", "killer", "router"),
+            variants.get("glove_by") in allowed_glove_owners,
             "The glove evidence has an invalid owner.",
             errors,
         )
