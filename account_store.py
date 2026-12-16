@@ -1907,6 +1907,48 @@ def set_game_final_vote_locked(game_id, locked):
         db.close()
 
 
+def get_game_final_vote_status(game_id, account_id):
+    """Return this player's ballot and the game's voting lock status."""
+    init_db()
+
+    db = _connect()
+
+    try:
+        row = db.execute(
+            """
+            SELECT g.status, g.final_vote_locked,
+                   v.player_name, v.payload_json, v.submitted_at
+            FROM upcoming_games g
+            LEFT JOIN game_final_votes v
+              ON v.game_id = g.id
+             AND v.account_id = ?
+            WHERE g.id = ?
+            """,
+            (account_id, game_id),
+        ).fetchone()
+
+        if not row or row["status"] != "started":
+            raise ValueError("This game is not active.")
+
+        result = {
+            "submitted": row["payload_json"] is not None,
+            "locked": bool(row["final_vote_locked"]),
+        }
+
+        if result["submitted"]:
+            result.update({
+                "player_name": row["player_name"],
+                "payload": json.loads(row["payload_json"]),
+                "submitted_at": row["submitted_at"],
+            })
+
+        return result
+
+    finally:
+        db.close()
+
+
+
 
 
 
