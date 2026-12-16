@@ -7,10 +7,13 @@ from zoneinfo import ZoneInfo
 from account_store import (
     list_started_game_ids,
     record_game_scheduled_release,
+    record_game_final_reveal,
     set_game_final_vote_opened,
     set_game_final_vote_locked,
 )
 from game_store import read_game_json
+from game_scoring import calculate_game_final_scores
+from build_day5_reveal import render_reveal
 
 
 UK_TIME = ZoneInfo("Europe/London")
@@ -82,9 +85,48 @@ def process_due_releases(now=None):
                     "All final answers are now locked. "
                     "The Killer and final scores will be revealed at 21:00."
                 )
+
+            elif dynamic == "final_reveal":
+                scenario = read_game_json(
+                    game_id,
+                    "scenario.json",
+                    default=None,
+                )
+
+                if not isinstance(scenario, dict):
+                    raise ValueError(
+                        "The game scenario is unavailable for final reveal."
+                    )
+
+                score_result = calculate_game_final_scores(game_id)
+                reveal_text = render_reveal(
+                    scenario,
+                    soft_pressure_state={},
+                )
+
+                payload = {
+                    "message": (
+                        reveal_text
+                        + "\n\n"
+                        + score_result["score_text"]
+                    )
+                }
+
+                result = record_game_final_reveal(
+                    game_id=game_id,
+                    send_at=send_at,
+                    payload=payload,
+                )
+
+                if result.get("inserted"):
+                    released += 1
+
+                continue
+
             elif dynamic:
                 skipped += 1
                 continue
+
             else:
                 message = item.get("message")
 
