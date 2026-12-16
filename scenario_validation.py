@@ -319,14 +319,22 @@ def validate_scenario(
                 errors,
             )
 
+ 
     # ------------------------------------------------------------
     # 6. PIN ownership and public Door 2 evidence
     # ------------------------------------------------------------
 
     if isinstance(evidence, list):
-        door2_items = [item for item in evidence if item.get("key") == "door2"]
+        door2_items = [
+            item for item in evidence
+            if isinstance(item, dict) and item.get("key") == "door2"
+        ]
 
-        _check(len(door2_items) == 1, "There must be exactly one Door 2 audit evidence item.", errors)
+        _check(
+            len(door2_items) == 1,
+            "There must be exactly one Door 2 audit evidence item.",
+            errors,
+        )
 
         if len(door2_items) == 1:
             text = door2_items[0].get("text", "")
@@ -335,28 +343,33 @@ def validate_scenario(
                 role for role in ("keyholder", "lock_specialist")
                 if role in roles
             ])
+
             inner_count = len(_expected_inner_pin_holders(scenario))
 
-            host_match = re.search(r"issued to (\d+) IDs?", text)
-            inner_match = re.search(r"issued to (\d+) IDs?", text)
+            reported_counts = re.findall(
+                r"issued to (\d+) IDs?",
+                text,
+            )
 
-            if host_match:
+            _check(
+                len(reported_counts) == 2,
+                "The Door 2 audit must report exactly two PIN holder counts.",
+                errors,
+            )
+
+            if len(reported_counts) == 2:
                 _check(
-                    int(host_match.group(1)) == host_count,
+                    int(reported_counts[0]) == host_count,
                     "The Door 2 audit reports an incorrect Host PIN holder count.",
                     errors,
                 )
 
-            if inner_match:
-                # The audit contains two PIN statements. Check their order.
-                counts = re.findall(r"issued to (\d+) IDs?", text)
                 _check(
-                    len(counts) == 2 and int(counts[1]) == inner_count,
+                    int(reported_counts[1]) == inner_count,
                     "The Door 2 audit reports an incorrect inner PIN holder count.",
                     errors,
                 )
-            else:
-                errors.append("The Door 2 audit is missing its inner PIN holder count.")
+
 
     # ------------------------------------------------------------
     # 7. Evidence structure and release plan
