@@ -507,8 +507,7 @@ def validate_scenario(
                         isinstance(packet.get("dossier"), str)
                         and not UNRESOLVED_TOKEN.search(packet.get("dossier", "")),
                         f"The {role} packet is missing a rendered dossier or contains an unresolved token.",
-                        errors,
-                    )
+
 
     # ------------------------------------------------------------
     # 10. Private intelligence recipients
@@ -519,23 +518,29 @@ def validate_scenario(
 
         if isinstance(intel_drops, list):
             investigator_names = {
-                str(players[role].get("name", "")).casefold()
+                str(players[role].get("name", "")).strip().casefold()
                 for role in roles
                 if role != archivist_role
+                and isinstance(players.get(role), dict)
             }
+
+            received_counts = Counter()
 
             for drop in intel_drops:
                 if not isinstance(drop, dict):
                     errors.append("A private intelligence drop is invalid.")
                     continue
 
-                recipient = str(drop.get("recipient_name") or "").casefold()
+                recipient = str(drop.get("recipient_name") or "").strip().casefold()
 
                 _check(
                     recipient in investigator_names,
                     "Private intelligence is addressed to someone outside the investigator roster.",
                     errors,
                 )
+
+                if recipient in investigator_names:
+                    received_counts[recipient] += 1
 
                 _check(
                     bool(drop.get("message")),
@@ -544,10 +549,18 @@ def validate_scenario(
                 )
 
                 _check(
-                    not UNRESOLVED_TOKEN.search(drop.get("message", "")),
+                    isinstance(drop.get("message"), str)
+                    and not UNRESOLVED_TOKEN.search(drop.get("message", "")),
                     "Private intelligence contains an unresolved case token.",
                     errors,
                 )
+
+            for name in sorted(investigator_names):
+                _check(
+                    received_counts[name] >= 1,
+                    f"Investigator {name!r} has no private intelligence.",
+                    errors,
+                ) 
 
     # ------------------------------------------------------------
     # 11. Account assignments
