@@ -11,7 +11,7 @@ var INBOX_KNOWN = {};
 var INBOX_BASELINED = false;
 var INBOX_TIMER = null;
 var HOUSE_ANNOUNCEMENTS_TIMER = null;
-var SUB_TABS = ["abilities", "ask", "chat", "moments", "notebook"];
+var SUB_TABS = ["abilities", "ask", "chat", "moments", "notebook", "schedule"];
 var TABS = ["home", "dossier", "evidence", "more"].concat(SUB_TABS);
 var TOKEN_KEY = "lockin_token";
 
@@ -925,6 +925,9 @@ async function loadMe() {
   }
 
   setText("meRole", assignedRole || "Role pending");
+  setText("dashCharName", ME.name || "Your character");
+  setText("dashCharRole", assignedRole || "Role pending");
+  renderDashboard();
 
   var id = ME.id_no;
   setText(
@@ -1000,6 +1003,7 @@ function renderInbox() {
   if (alert) {
     alert.hidden = count === 0;
   }
+  dashMeta("dashInboxMeta", count ? count + " new" : "", true);
 
   if (alertText && count > 0) {
     alertText.textContent =
@@ -1231,6 +1235,54 @@ function tab(name, skipLoad) {
   else if (name === "chat") openHouseChat();
   else if (name === "moments") loadMoments();
   else if (name === "notebook") renderNotebook();
+  else if (name === "schedule") renderSchedule();
+}
+
+/* ---------- Dashboard + schedule ---------- */
+var DAY_PLAN = [
+  { title: "Arrival", text: "Read your file and meet the house. Nobody knows everything." },
+  { title: "The board fills", text: "Evidence arrives. Compare what you know with what others claim." },
+  { title: "Name two suspects", text: "Group moment: record your top two suspects in Final Voting." },
+  { title: "Challenge an exhibit", text: "Group moment: challenge one piece of evidence you think is false." },
+  { title: "The final vote", text: "Cast your vote for the Killer before voting closes. Then the reveal." }
+];
+
+function dashMeta(id, text, alert) {
+  var el = $(id);
+  if (!el) return;
+  el.textContent = text || "";
+  el.hidden = !text;
+  el.classList.toggle("is-alert", !!(text && alert));
+}
+
+function scheduleDate(iso) {
+  if (!iso) return "";
+  var d = new Date(String(iso).slice(0, 10) + "T12:00:00");
+  if (isNaN(d)) return "";
+  return d.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
+}
+
+function renderDashboard() {
+  var total = (ME && ME.total_days) || 5;
+  dashMeta("dashScheduleMeta", "Day " + DAY + " of " + total);
+  var vote = DAY >= 3 ? "Today" : "Day 3";
+  dashMeta("dashVoteMeta", vote, DAY >= 3);
+}
+
+function renderSchedule() {
+  var host = $("scheduleList");
+  if (!host) return;
+  var dates = (ME && ME.dates) || [];
+  host.innerHTML = DAY_PLAN.map(function (p, i) {
+    var n = i + 1;
+    var state = n < DAY ? "done" : n === DAY ? "today" : "later";
+    var tag = state === "today" ? "TODAY" : state === "done" ? "DONE" : "AHEAD";
+    return '<li class="schedule-day is-' + state + '"' + (state === "today" ? ' aria-current="step"' : "") + '>' +
+      '<span class="schedule-num">' + n + '</span>' +
+      '<div><p class="schedule-when">DAY ' + n + (dates[i] ? " \u00b7 " + esc(scheduleDate(dates[i])) : "") +
+      '<span class="schedule-tag">' + tag + '</span></p>' +
+      '<strong>' + esc(p.title) + '</strong><p>' + esc(p.text) + '</p></div></li>';
+  }).join("");
 }
 
 /* ---------- Today ---------- */
@@ -1275,6 +1327,7 @@ async function loadHome() {
     var d = await api("/api/public/today");
 
     DAY = d.current_day || DAY || 1;
+    renderDashboard();
     setText("caseHeroDay", "DAY " + DAY);
     var total = d.total_days || 5;
     var briefing = d.case_briefing || {};
@@ -1417,6 +1470,7 @@ function renderEvidence() {
   var f = currentFilter();
   var list = EVIDENCE.filter(function (e) { return f === "all" || evSource(e) === f; });
   setText("evidenceCountBadge", list.length);
+  dashMeta("dashEvidenceMeta", list.length ? list.length + (list.length === 1 ? " item" : " items") : "");
   if (!list.length) {
     host.innerHTML = '<div class="card muted">' + (EVIDENCE.length ? "Nothing in this filter yet." : "No evidence on the board yet. The house posts new exhibits each day.") + "</div>";
     return;

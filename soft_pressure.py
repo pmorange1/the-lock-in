@@ -98,8 +98,26 @@ def challenge_result(s):
             ", ".join(f"E{n}" for n in winners) + ".\n\n_Whether the group was right is revealed on Day 5._")
 
 
+def final_vote_close(s):
+    # Same wording the server posts automatically (scheduled_releases.py).
+    return ("*FINAL VOTING CLOSED*\n\nAll final answers are now locked. "
+            "The Killer and final scores will be revealed at 21:00.")
+
+
+def final_reveal(s):
+    # wrap_up_day5.py replaces this drop with the written reveal. If it is still
+    # dynamic, the reveal has not been built yet: say so instead of crashing.
+    return "*FINAL REVEAL — NOT BUILT YET*\n\nRun wrap_up_day5.py before 21:00 to write the reveal."
+
+
+DYNAMIC = {"suspects_recap": suspects_recap, "challenge_open": challenge_open, "challenge_result": challenge_result,
+           "final_vote_close": final_vote_close, "final_reveal": final_reveal}
+
+
 def dynamic_message(kind, s):
-    return sk({"suspects_recap": suspects_recap, "challenge_open": challenge_open, "challenge_result": challenge_result}[kind](s), s)
+    if kind not in DYNAMIC:
+        raise ValueError(f"Unknown dynamic message type: {kind}")
+    return sk(DYNAMIC[kind](s), s)
 
 
 def set_moment_lock(kind: str, locked: bool) -> dict:

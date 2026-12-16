@@ -9,7 +9,7 @@
 
 <link rel="stylesheet" href="/player/styles.css?v=60">
 <link rel="stylesheet" href="/player/theme.css?v=62">
-<link rel="stylesheet" href="/shared/lockin.css?v=1">
+<link rel="stylesheet" href="/shared/lockin.css?v=2">
 <link rel="icon" type="image/png" href="/player/images/brand/logo-seal.png">
 <link rel="apple-touch-icon" href="/player/images/brand/logo-seal.png">
 
@@ -291,6 +291,54 @@
   </span>
   <span class="inbox-alert-arrow">→</span>
 </button>
+<section class="player-dashboard" aria-labelledby="dashTitle">
+  <h2 id="dashTitle" class="dash-title">Your case file</h2>
+  <button type="button" class="dash-character" data-tab="dossier">
+    <span class="eyebrow">YOUR CHARACTER</span>
+    <strong id="dashCharName">Your character</strong>
+    <span class="dash-role" id="dashCharRole">Role pending</span>
+    <small>Private dossier, objectives, secrets and special instructions.</small>
+    <svg class="dash-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+  </button>
+  <div class="dash-grid">
+    <button type="button" class="dash-tile" data-tab="evidence">
+      <span class="dash-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><circle cx="10.5" cy="14" r="2.5"/><path d="m12.4 15.9 2.1 2.1"/></svg></span>
+      <span class="dash-meta" id="dashEvidenceMeta" hidden></span>
+      <strong>Evidence</strong>
+      <small>Public discoveries and case material.</small>
+    </button>
+    <button type="button" class="dash-tile" data-go="chat">
+      <span class="dash-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 21l2-5.4A8.4 8.4 0 1 1 21 11.5z"/></svg></span>
+      <span class="dash-meta" id="dashChatMeta" hidden></span>
+      <strong>House Chat</strong>
+      <small>Public player discussion.</small>
+    </button>
+    <button type="button" class="dash-tile" data-open-inbox>
+      <span class="dash-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6.5 8.5 6.5 8.5-6.5"/></svg></span>
+      <span class="dash-meta" id="dashInboxMeta" hidden></span>
+      <strong>Private Messages</strong>
+      <small>Personal intelligence and correspondence.</small>
+    </button>
+    <button type="button" class="dash-tile" data-go="abilities">
+      <span class="dash-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4.5 11.6 9 16 10.5 11.6 12 10 16.5 8.4 12 4 10.5 8.4 9z"/><circle cx="17.5" cy="5" r="1.8"/><path d="M17 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg></span>
+      <span class="dash-meta" id="dashAbilityMeta" hidden></span>
+      <strong>Abilities</strong>
+      <small>Role-specific actions and powers.</small>
+    </button>
+    <button type="button" class="dash-tile" data-go="schedule">
+      <span class="dash-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="15" height="15" rx="2"/><path d="M3 10h15M7.5 3v4M13.5 3v4"/><circle cx="17" cy="17" r="4.2" fill="var(--dash-tile,#1d1815)"/><path d="M17 15v2.2l1.4.9"/></svg></span>
+      <span class="dash-meta" id="dashScheduleMeta" hidden></span>
+      <strong>Game Schedule</strong>
+      <small>Daily events and deadlines.</small>
+    </button>
+    <button type="button" class="dash-tile" data-go="moments">
+      <span class="dash-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15h16v5H4z"/><path d="M7 15V5h10v10"/><path d="m9.5 10 2 2 3.5-3.5"/></svg></span>
+      <span class="dash-meta" id="dashVoteMeta" hidden></span>
+      <strong>Final Voting</strong>
+      <small>Accusations and final decisions.</small>
+    </button>
+  </div>
+</section>
   <section class="card official-house-notices">
   <p class="eyebrow red">THE HOUSE · OFFICIAL NOTICE</p>
   <h2>Official announcements</h2>
@@ -335,7 +383,8 @@
     <h3>How to play</h3>
     <p>Read your file, examine the evidence, compare accounts and decide who you trust. Not everyone knows the same things.</p>
     <ul>
-      <li><b>My Story</b> — your private role file.</li>
+      <li><b>Your case file</b> — every part of the game, one tap from Today.</li>
+      <li><b>My Files</b> — your private role file.</li>
       <li><b>Evidence</b> — house exhibits and your sealed private files.</li>
       <li><b>More</b> — abilities, Archivist questions, votes and notebook.</li>
     </ul>
@@ -479,6 +528,14 @@
         <p id="finalReceipt" class="muted small"></p>
       </div>
     </div>
+    <div id="tab-schedule" class="tab-panel" hidden>
+      <div class="panel-head">
+        <p class="eyebrow red">THE FIVE DAYS</p>
+        <h1 class="serif">Game schedule</h1>
+        <p class="muted">What happens each day, and what the house needs from you.</p>
+      </div>
+      <ol id="scheduleList" class="schedule-list"></ol>
+    </div>
     <div id="tab-notebook" class="tab-panel" hidden>
       <div class="panel-head">
         <p class="eyebrow red">PRIVATE</p>
@@ -556,6 +613,6 @@
     </section>
   </section>
 </div>
-<script src="/player/app.js?v=62" defer></script>
+<script src="/player/app.js?v=63" defer></script>
 </body>
 </html>

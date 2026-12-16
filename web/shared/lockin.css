@@ -205,3 +205,55 @@ body.app-gm .drawer .brand small{display:block;font-family:var(--li-mono);font-s
 body.app-gm .drawer .nav-label{font-family:var(--li-mono);font-size:.6rem;letter-spacing:.16em;color:var(--li-desk-muted)}
 body.app-gm .drawer-foot{margin-top:auto;font-family:var(--li-mono);font-size:.66rem;letter-spacing:.06em;color:var(--li-desk-muted);border-top:1px solid var(--li-desk-line);padding-top:.8rem}
 @media(min-width:900px){body.app-gm .topbar .topbrand{visibility:hidden}}
+
+/* ---------- player dashboard (Today) ---------- */
+body.app-player .player-dashboard{
+  --dash-tile:#1b1613;
+  margin:14px 0 18px;padding:16px 14px 14px;border-radius:18px;
+  background:linear-gradient(180deg,rgba(39,32,27,.92),rgba(24,19,16,.96));
+  border:1px solid var(--li-desk-line);box-shadow:var(--li-shadow)}
+body.app-player .dash-title{margin:2px 4px 12px;font-family:var(--li-display);font-weight:600;font-size:1.55rem;line-height:1.1;color:var(--li-desk-text)}
+body.app-player .dash-character{
+  position:relative;display:grid;gap:4px;width:100%;text-align:left;cursor:pointer;
+  padding:15px 44px 16px 16px;border-radius:13px;border:1px solid rgba(70,45,25,.18);
+  background:var(--li-paper);color:var(--li-ink);box-shadow:var(--li-shadow-paper);font:inherit}
+body.app-player .dash-character .eyebrow{color:var(--li-oxblood);margin:0}
+body.app-player .dash-character strong{font-family:var(--li-display);font-size:1.45rem;font-weight:600;line-height:1.1}
+body.app-player .dash-role{font-family:var(--li-mono);font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--li-gold-deep)}
+body.app-player .dash-character small{font-family:var(--li-read);font-size:.95rem;line-height:1.4;color:var(--li-ink-muted);margin-top:2px}
+body.app-player .dash-chev{position:absolute;right:14px;top:50%;width:20px;height:20px;transform:translateY(-50%);fill:none;stroke:var(--li-gold-deep);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+body.app-player .dash-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+body.app-player .dash-tile{
+  position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:132px;
+  padding:14px 13px 13px;border-radius:13px;text-align:left;cursor:pointer;font:inherit;
+  background:var(--dash-tile);border:1px solid var(--li-desk-line);color:var(--li-desk-text);
+  transition:border-color .15s,background .15s,transform .1s}
+body.app-player .dash-tile:hover{border-color:rgba(201,166,107,.45)}
+body.app-player .dash-tile:active{transform:scale(.98);background:#221b17}
+body.app-player .dash-ico{display:block;width:26px;height:26px;margin-bottom:auto;padding-bottom:12px;box-sizing:content-box}
+body.app-player .dash-ico svg{width:26px;height:26px;fill:none;stroke:var(--li-gold);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+body.app-player .dash-tile strong{font-family:var(--li-display);font-weight:600;font-size:1.22rem;line-height:1.1}
+body.app-player .dash-tile small{font-family:var(--li-ui);font-size:.8rem;line-height:1.35;color:var(--li-desk-muted)}
+body.app-player .dash-meta{position:absolute;top:13px;right:12px;padding:3px 7px;border-radius:999px;
+  font-family:var(--li-mono);font-size:.6rem;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--li-desk-muted);border:1px solid var(--li-desk-line);background:rgba(255,255,255,.03)}
+body.app-player .dash-meta.is-alert{color:#fff;background:var(--li-oxblood);border-color:transparent}
+@media (max-width:350px){body.app-player .dash-grid{grid-template-columns:1fr}body.app-player .dash-tile{min-height:0}}
+
+/* ---------- player schedule ---------- */
+body.app-player .schedule-list{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:10px}
+body.app-player .schedule-day{display:grid;grid-template-columns:34px 1fr;gap:12px;padding:14px;border-radius:var(--li-r-card);
+  background:var(--li-desk);border:1px solid var(--li-desk-line)}
+body.app-player .schedule-num{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;
+  font-family:var(--li-display);font-weight:600;font-size:1.15rem;border:1px solid var(--li-desk-line);color:var(--li-desk-muted)}
+body.app-player .schedule-when{margin:0 0 3px;display:flex;align-items:center;gap:8px;font-family:var(--li-mono);font-size:.66rem;letter-spacing:.12em;color:var(--li-desk-muted)}
+body.app-player .schedule-tag{margin-left:auto;padding:2px 7px;border-radius:999px;border:1px solid var(--li-desk-line)}
+body.app-player .schedule-day strong{display:block;font-family:var(--li-display);font-size:1.2rem;font-weight:600;color:var(--li-desk-text)}
+body.app-player .schedule-day p:last-child{margin:3px 0 0;font-family:var(--li-read);font-size:.93rem;line-height:1.45;color:var(--li-desk-muted)}
+body.app-player .schedule-day.is-done{opacity:.62}
+body.app-player .schedule-day.is-today{background:var(--li-paper);border-color:transparent;box-shadow:var(--li-shadow-paper)}
+body.app-player .schedule-day.is-today strong{color:var(--li-ink)}
+body.app-player .schedule-day.is-today p:last-child{color:var(--li-ink-muted)}
+body.app-player .schedule-day.is-today .schedule-when{color:var(--li-oxblood)}
+body.app-player .schedule-day.is-today .schedule-num{background:var(--li-oxblood);color:#fff;border-color:transparent}
+body.app-player .schedule-day.is-today .schedule-tag{background:var(--li-oxblood);color:#fff;border-color:transparent}
