@@ -1,0 +1,638 @@
+
+"""Pre-publication integrity checks for The Lock-In scenarios.
+
+This module is deliberately independent of game_builder.py for now.
+It validates generated scenario data and, when supplied, the files
+that will be published with that scenario.
+"""
+
+import re
+from collections import Counter
+
+from roles import ROLE, ELIGIBLE_ARCHIVIST
+from dossiers import render_dossier
+from archivist import render_archivist_file
+from variations import METHODS, RELEASE_PLANS
+
+
+CASE_REQUIREMENTS = {
+    "cotswolds": {
+        "required_role": "kitty_thief",
+        "bonus_key": "kitty_identified",
+    },
+    "chalet": {
+        "required_role": "router",
+        "bonus_key": "blackout_creator",
+    },
+    "offsite": {
+        "required_role": "fraud_partner",
+        "bonus_key": "fraud_partner_identified",
+    },
+    "wedding": {
+        "required_role": None,
+        "bonus_key": "vessel_switched",
+    },
+}
+
+UNRESOLVED_TOKEN = re.compile(r"<<[a-z_0-9]+(?:\|(cap|upper))?>>")
+
+
+def _check(condition, message, errors):
+    if not condition:
+        errors.append(message)
+
+
+def _unresolved_tokens(text):
+    return sorted(set(UNRESOLVED_TOKEN.findall(text or "")))
+
+
+def _expected_inner_pin_holders(scenario):
+    """Calculate inner PIN holders independently of evidence.py."""
+    variants = scenario["variants"]
+    roles = set(scenario["ids"])
+
+    holders = ["killer"]
+    opener = variants.get("opener2")
+
+    if opener and opener != "killer":
+        holders.append(opener)
+
+    return holders
+
+
+def validate_scenario(
+    scenario,
+    packets=None,
+    master_file=None,
+    intel_drops=None,
+    schedule=None,
+    assignments=None,
+):
+    """Return a list of specific validation failures.
+
+    Optional generated files are checked when supplied. An empty list
+    means that all checks performed by this validator passed.
+    """
+
+    errors = []
+
+    if not isinstance(scenario, dict):
+        return ["Scenario must be a dictionary."]
+
+    ids = scenario.get("ids")
+    players = scenario.get("players")
+    variants = scenario.get("variants")
+    archivist = scenario.get("archivist")
+    case = scenario.get("case")
+    bonus = scenario.get("bonus")
+    evidence = scenario.get("evidence")
+
+    _check(isinstance(ids, dict), "Scenario IDs are missing or invalid.", errors)
+    _check(isinstance(players, dict), "Scenario players are missing or invalid.", errors)
+    _check(isinstance(variants, dict), "Scenario variants are missing or invalid.", errors)
+    _check(isinstance(archivist, dict), "Archivist data is missing or invalid.", errors)
+    _check(isinstance(case, dict), "Case data is missing or invalid.", errors)
+    _check(isinstance(bonus, dict), "Scenario bonus is missing or invalid.", errors)
+    _check(isinstance(evidence, list), "Evidence must be a list.", errors)
+
+    if not all(isinstance(x, dict) for x in (ids, players, variants, archivist, case, bonus)):
+        return errors
+
+    roles = set(ids)
+    case_id = case.get("id")
+
+    # ------------------------------------------------------------
+    # 1. Role and player structure
+    # ------------------------------------------------------------
+
+    _check(5 <= len(roles) <= 8, "A scenario must contain 5 to 8 total players, including the Archivist.", errors)
+    _check("killer" in roles, "The scenario has no Killer.", errors)
+    _check(set(ids) == set(players), "Role assignments and player records do not contain the same roles.", errors)
+    _check(roles <= set(ROLE), "The scenario contains an unknown role.", errors)
+
+    all_ids = list(ids.values())
+    _check(len(all_ids) == len(set(all_ids)), "Smart-lock IDs are not unique.", errors)
+
+    expected_ids = {f"ID #{i}" for i in range(1, len(roles) + 1)}
+    _check(set(all_ids) == expected_ids, "Smart-lock IDs do not form the expected complete sequence.", errors)
+
+    names = [
+        str(player.get("name") or "").strip().casefold()
+        for player in players.values()
+        if isinstance(player, dict)
+    ]
+    _check(len(names) == len(roles), "One or more player records are invalid.", errors)
+    _check(all(names), "One or more players have no name.", errors)
+    _check(len(names) == len(set(names)), "Player names are not unique.", errors)
+
+    _check(scenario.get("total") == len(roles), "Scenario total does not match its role count.", errors)
+    _check(scenario.get("voters") == len(roles) - 1, "Voter count does not exclude the Archivist correctly.", errors)
+    _check(
+        scenario.get("majority") == (len(roles) - 1) // 2 + 1,
+        "The majority threshold is incorrect.",
+        errors,
+    )
+
+    # ------------------------------------------------------------
+    # 2. Archivist assignment
+    # ------------------------------------------------------------
+
+    archivist_role = archivist.get("role")
+
+    _check(archivist_role in roles, "The Archivist role is not present in the scenario.", errors)
+    _check(
+        archivist_role in ELIGIBLE_ARCHIVIST,
+        "The Archivist has been assigned a role that is not eligible.",
+        errors,
+    )
+
+    if archivist_role in players:
+        _check(
+            players[archivist_role].get("name") == archivist.get("name"),
+            "The Archivist name does not match their assigned player record.",
+            errors,
+        )
+
+    _check(
+        archivist.get("variant") in (
+            "loyal", "corrupt", "chaotic", "self_interested", "vengeful"
+        ),
+        "The Archivist has an invalid agenda.",
+        errors,
+    )
+
+    # ------------------------------------------------------------
+    # 3. Mandatory case-specific bonus roles
+    # ------------------------------------------------------------
+
+    requirement = CASE_REQUIREMENTS.get(case_id)
+
+    _check(requirement is not None, f"Unknown case ID: {case_id!r}.", errors)
+
+    if requirement:
+        required_role = requirement["required_role"]
+
+        _check(
+            bonus.get("key") == requirement["bonus_key"],
+            "The case bonus does not match the case's required bonus.",
+            errors,
+        )
+
+        _check(
+            not bonus.get("fallback"),
+            "The generator substituted a fallback bonus for the case-specific bonus.",
+            errors,
+        )
+
+        if required_role:
+            _check(
+                required_role in roles,
+                f"The {case_id} case requires the {required_role} role.",
+                errors,
+            )
+            _check(
+                archivist_role != required_role,
+                f"The required {required_role} bonus role cannot be assigned to the Archivist.",
+                errors,
+            )
+
+        if case_id == "wedding":
+            _check(
+                case.get("vessel_switch") is True,
+                "The Wedding case must retain its vessel-switch mechanic.",
+                errors,
+            )
+            _check(
+                variants.get("murder_method") == "glass_switch",
+                "The Wedding case must use the switched-glass murder method.",
+                errors,
+            )
+
+    # ------------------------------------------------------------
+    # 4. Door access and timeline structure
+    # ------------------------------------------------------------
+
+    door_method = variants.get("door2_method")
+    opener = variants.get("opener2")
+
+    _check(
+        door_method in ("pin", "lock"),
+        "Door 2 has an invalid access method.",
+        errors,
+    )
+
+    allowed_openers = {"killer"}
+    if "skimmer" in roles:
+        allowed_openers.add("skimmer")
+    if "kitty_thief" in roles:
+        allowed_openers.add("kitty_thief")
+
+    if "lock_specialist" in roles:
+        _check(
+            opener in allowed_openers,
+            "Door 2 opener is inconsistent with the roles in play.",
+            errors,
+        )
+    else:
+        _check(
+            opener is None,
+            "A Door 2 opener is assigned despite there being no Lock Specialist.",
+            errors,
+        )
+
+    _check(
+        variants.get("entry_method") in ("coaster", "hand_catch"),
+        "The Killer has an invalid Door 1 entry method.",
+        errors,
+    )
+
+    _check(
+        variants.get("exit_mode") in ("tailgate_kitty", "tailgate_skimmer", "wedge"),
+        "The Killer has an invalid exit method.",
+        errors,
+    )
+
+    _check(
+        variants.get("entry_time") in ("23:07", "23:12", "23:13"),
+        "The Killer entry time is invalid.",
+        errors,
+    )
+
+    _check(
+        variants.get("wifi_owner") in roles,
+        "The Wi-Fi gap is assigned to a role that is not in the game.",
+        errors,
+    )
+
+    _check(
+        variants.get("coaster_owner") in roles,
+        "The coaster is assigned to a role that is not in the game.",
+        errors,
+    )
+
+    if "kitty_thief" in roles:
+        _check(
+            variants.get("glove_by") in ("kitty_thief", "killer", "router"),
+            "The glove evidence has an invalid owner.",
+            errors,
+        )
+    else:
+        _check(
+            variants.get("glove_by") is None,
+            "Glove evidence has an owner despite there being no Kitty Thief.",
+            errors,
+        )
+
+    # ------------------------------------------------------------
+    # 5. Door 1 logs and passes
+    # ------------------------------------------------------------
+
+    door1_log = scenario.get("door1_log")
+    door_passes = scenario.get("door_passes")
+
+    _check(isinstance(door1_log, list), "Door 1 log is missing or invalid.", errors)
+    _check(isinstance(door_passes, list), "Door 1 pass records are missing or invalid.", errors)
+
+    if isinstance(door1_log, list):
+        for entry in door1_log:
+            _check(
+                isinstance(entry, dict)
+                and entry.get("kind") in ("tap", "sys"),
+                "Door 1 contains an invalid log entry.",
+                errors,
+            )
+            if isinstance(entry, dict) and entry.get("kind") == "tap":
+                _check(
+                    entry.get("value") in all_ids,
+                    "Door 1 contains a tap from an unknown smart-lock ID.",
+                    errors,
+                )
+
+    if isinstance(door_passes, list):
+        for entry in door_passes:
+            _check(
+                isinstance(entry, dict)
+                and isinstance(entry.get("people"), int)
+                and entry.get("people", 0) >= 1
+                and isinstance(entry.get("beeps"), int),
+                "Door 1 contains an invalid pass record.",
+                errors,
+            )
+
+    # ------------------------------------------------------------
+    # 6. PIN ownership and public Door 2 evidence
+    # ------------------------------------------------------------
+
+    if isinstance(evidence, list):
+        door2_items = [item for item in evidence if item.get("key") == "door2"]
+
+        _check(len(door2_items) == 1, "There must be exactly one Door 2 audit evidence item.", errors)
+
+        if len(door2_items) == 1:
+            text = door2_items[0].get("text", "")
+
+            host_count = len([
+                role for role in ("keyholder", "lock_specialist")
+                if role in roles
+            ])
+            inner_count = len(_expected_inner_pin_holders(scenario))
+
+            host_match = re.search(r"issued to (\d+) IDs?", text)
+            inner_match = re.search(r"issued to (\d+) IDs?", text)
+
+            if host_match:
+                _check(
+                    int(host_match.group(1)) == host_count,
+                    "The Door 2 audit reports an incorrect Host PIN holder count.",
+                    errors,
+                )
+
+            if inner_match:
+                # The audit contains two PIN statements. Check their order.
+                counts = re.findall(r"issued to (\d+) IDs?", text)
+                _check(
+                    len(counts) == 2 and int(counts[1]) == inner_count,
+                    "The Door 2 audit reports an incorrect inner PIN holder count.",
+                    errors,
+                )
+            else:
+                errors.append("The Door 2 audit is missing its inner PIN holder count.")
+
+    # ------------------------------------------------------------
+    # 7. Evidence structure and release plan
+    # ------------------------------------------------------------
+
+    if isinstance(evidence, list):
+        keys = [item.get("key") for item in evidence if isinstance(item, dict)]
+
+        _check(
+            len(keys) == len(set(keys)),
+            "Evidence contains duplicate keys.",
+            errors,
+        )
+
+        required_evidence = {
+            "door1", "door2", "tox", "coaster",
+            "pins", "twist", "wifi", "draft",
+        }
+
+        if "kitty_thief" in roles:
+            required_evidence.update({"glove", "envelope"})
+
+        _check(
+            required_evidence <= set(keys),
+            "One or more required evidence items are missing.",
+            errors,
+        )
+
+        for item in evidence:
+            if not isinstance(item, dict):
+                errors.append("An evidence item is not a dictionary.")
+                continue
+
+            _check(
+                isinstance(item.get("day"), int) and 2 <= item["day"] <= 4,
+                f"Evidence {item.get('key')} has an invalid release day.",
+                errors,
+            )
+            _check(
+                isinstance(item.get("hour"), str)
+                and re.fullmatch(r"\d{2}:\d{2}", item["hour"]) is not None,
+                f"Evidence {item.get('key')} has an invalid release time.",
+                errors,
+            )
+
+    _check(
+        scenario.get("release_plan") in RELEASE_PLANS,
+        "The scenario has an invalid release plan.",
+        errors,
+    )
+
+    _check(
+        variants.get("murder_method") in METHODS,
+        "The scenario has an invalid murder method.",
+        errors,
+    )
+
+    # ------------------------------------------------------------
+    # 8. Rendered dossiers and Archivist master file
+    # ------------------------------------------------------------
+
+    try:
+        for role in roles:
+            if role == archivist_role:
+                continue
+
+            dossier = render_dossier(role, scenario)
+            _check(
+                not UNRESOLVED_TOKEN.search(dossier),
+                f"The {role} dossier contains an unresolved case token.",
+                errors,
+            )
+    except Exception as exc:
+        errors.append(f"A player dossier could not be rendered: {exc}")
+
+    try:
+        rendered_master = render_archivist_file(scenario)
+
+        _check(
+            not UNRESOLVED_TOKEN.search(rendered_master),
+            "The Archivist master file contains an unresolved case token.",
+            errors,
+        )
+
+        if master_file is not None:
+            _check(
+                master_file == rendered_master,
+                "The saved Archivist master file differs from the rendered scenario truth.",
+                errors,
+            )
+    except Exception as exc:
+        errors.append(f"The Archivist master file could not be rendered: {exc}")
+
+    # ------------------------------------------------------------
+    # 9. Generated player packets
+    # ------------------------------------------------------------
+
+    if packets is not None:
+        _check(
+            isinstance(packets, list) and len(packets) == len(roles),
+            "Player packets do not contain exactly one record per role.",
+            errors,
+        )
+
+        if isinstance(packets, list):
+            packet_roles = [p.get("role_key") for p in packets if isinstance(p, dict)]
+
+            _check(
+                len(packet_roles) == len(roles)
+                and set(packet_roles) == roles,
+                "Player packets do not match the scenario role assignments.",
+                errors,
+            )
+
+            for packet in packets:
+                if not isinstance(packet, dict):
+                    errors.append("A player packet is invalid.")
+                    continue
+
+                role = packet.get("role_key")
+                _check(
+                    packet.get("smart_lock_id") == ids.get(role),
+                    f"The {role} packet has the wrong smart-lock ID.",
+                    errors,
+                )
+
+                if role == archivist_role:
+                    _check(
+                        packet.get("dossier") is None,
+                        "The Archivist must not receive an investigator dossier packet.",
+                        errors,
+                    )
+                else:
+                    _check(
+                        isinstance(packet.get("dossier"), str)
+                        and not UNRESOLVED_TOKEN.search(packet.get("dossier", "")),
+                        f"The {role} packet is missing a rendered dossier or contains an unresolved token.",
+                        errors,
+                    )
+
+    # ------------------------------------------------------------
+    # 10. Private intelligence recipients
+    # ------------------------------------------------------------
+
+    if intel_drops is not None:
+        _check(isinstance(intel_drops, list), "Private intelligence drops must be a list.", errors)
+
+        if isinstance(intel_drops, list):
+            investigator_names = {
+                str(players[role].get("name", "")).casefold()
+                for role in roles
+                if role != archivist_role
+            }
+
+            for drop in intel_drops:
+                if not isinstance(drop, dict):
+                    errors.append("A private intelligence drop is invalid.")
+                    continue
+
+                recipient = str(drop.get("recipient_name") or "").casefold()
+
+                _check(
+                    recipient in investigator_names,
+                    "Private intelligence is addressed to someone outside the investigator roster.",
+                    errors,
+                )
+
+                _check(
+                    bool(drop.get("message")),
+                    "A private intelligence drop has no message.",
+                    errors,
+                )
+
+                _check(
+                    not UNRESOLVED_TOKEN.search(drop.get("message", "")),
+                    "Private intelligence contains an unresolved case token.",
+                    errors,
+                )
+
+    # ------------------------------------------------------------
+    # 11. Account assignments
+    # ------------------------------------------------------------
+
+    if assignments is not None:
+        _check(isinstance(assignments, list), "Player assignments must be a list.", errors)
+
+        if isinstance(assignments, list):
+            assigned_roles = [a.get("role_key") for a in assignments if isinstance(a, dict)]
+
+            _check(
+                len(assigned_roles) == len(roles)
+                and set(assigned_roles) == roles,
+                "Account assignments do not match the scenario roles.",
+                errors,
+            )
+
+            account_ids = [
+                str(a.get("account_id") or "")
+                for a in assignments
+                if isinstance(a, dict)
+            ]
+
+            _check(
+                all(account_ids),
+                "One or more account assignments have no account ID.",
+                errors,
+            )
+
+            _check(
+                len(account_ids) == len(set(account_ids)),
+                "Account IDs are not unique within the game.",
+                errors,
+            )
+
+    # ------------------------------------------------------------
+    # 12. Release schedule
+    # ------------------------------------------------------------
+
+    if schedule is not None:
+        _check(isinstance(schedule, list), "The release schedule must be a list.", errors)
+
+        if isinstance(schedule, list):
+            send_times = [
+                item.get("send_at")
+                for item in schedule
+                if isinstance(item, dict)
+            ]
+
+            _check(
+                send_times == sorted(send_times),
+                "The release schedule is not sorted by send time.",
+                errors,
+            )
+
+            public_evidence_numbers = {
+                item.get("evidence_no")
+                for item in schedule
+                if isinstance(item, dict)
+                and item.get("evidence_no") is not None
+            }
+
+            expected_numbers = {
+                item.get("no")
+                for item in evidence
+                if isinstance(item, dict)
+            } if isinstance(evidence, list) else set()
+
+            _check(
+                public_evidence_numbers == expected_numbers,
+                "The release schedule does not contain every public evidence item exactly as expected.",
+                errors,
+            )
+
+            investigator_names = {
+                str(players[role].get("name", "")).casefold()
+                for role in roles
+                if role != archivist_role
+            }
+
+            for item in schedule:
+                if not isinstance(item, dict):
+                    errors.append("The release schedule contains an invalid entry.")
+                    continue
+
+                if item.get("target_type") == "dm":
+                    recipient = str(item.get("recipient_name") or "").casefold()
+                    _check(
+                        recipient in investigator_names,
+                        "A private scheduled message is addressed outside the investigator roster.",
+                        errors,
+                    )
+
+                    _check(
+                        not UNRESOLVED_TOKEN.search(item.get("message", "")),
+                        "A scheduled private message contains an unresolved case token.",
+                        errors,
+                    )
+
+    return errors
