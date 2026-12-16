@@ -1287,7 +1287,7 @@ async function openArchivistGameView(gameId, container, button) {
 
     var scoringPanel = document.createElement("div");
     scoringPanel.id = "finalScoringPanel";
-    loadFinalScoringControls(gameId, scoringPanel);
+    loadFinalScoringControls(gameId, scoringPanel, result.roster);
     container.appendChild(scoringPanel);
 
 
