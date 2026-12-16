@@ -107,6 +107,67 @@
     <p class="eyebrow red">YOUR PRIVATE DOSSIER</p>
     <div id="activePlayerDossier"></div>
   </div>
+  
+  <div class="card" id="accountFinalVotePanel" hidden>
+    <p class="eyebrow red">DAY 5 — FINAL VOTE</p>
+    <h3>Submit your final answer</h3>
+    <p id="accountFinalVoteStatus" class="muted small">
+      Checking voting status…
+    </p>
+
+    <label>Your vote — who do you believe is the Killer?
+      <select id="accountFinalVoteChoice">
+        <option value="">Choose a player</option>
+      </select>
+    </label>
+
+    <label>Who have you exposed? (Enter names separated by commas)
+      <textarea id="accountFinalExposed" rows="3"></textarea>
+    </label>
+
+    <label>
+      <input type="checkbox" id="accountFinalMentionsBonus">
+      I identified the bonus clue
+    </label>
+
+    <label>
+      <input type="checkbox" id="accountFinalRumourInfluenced">
+      I was influenced by a rumour
+    </label>
+
+    <label>
+      <input type="checkbox" id="accountFinalPlantReal">
+      I treated the planted evidence as real
+    </label>
+
+    <div id="accountFinalLookoutWrap" hidden>
+      <label>Lookout decision
+        <select id="accountFinalLookoutPath">
+          <option value="">Choose private or shared</option>
+          <option value="private">Private</option>
+          <option value="shared">Shared</option>
+        </select>
+      </label>
+    </div>
+
+    <div id="accountFinalDoubleDealerWrap" hidden>
+      <label>Double Dealer choice
+        <select id="accountFinalDoubleDealerChoice">
+          <option value="">Choose A or B</option>
+          <option value="A">A</option>
+          <option value="B">B</option>
+        </select>
+      </label>
+    </div>
+
+    <p id="accountFinalVoteError" class="error" hidden></p>
+    <p id="accountFinalVoteReceipt" class="muted small" hidden></p>
+
+    <button type="button" class="btn" id="btnAccountFinalVote">
+      Submit final vote
+    </button>
+  </div>
+
   <div class="card">
     <p class="eyebrow red">HOUSE MESSAGES</p>
     <div id="accountPublicReleases">
