@@ -2610,7 +2610,18 @@ def update_game_soft_pressure_state(
         if section == "locks":
             state["locks"][player_name] = value
         elif section == "commitments":
-            state["commitments"].setdefault(player_name, {}).update(value)
+            existing = state["commitments"].setdefault(
+                player_name,
+                {},
+            )
+
+            for key in value:
+                if existing.get(key):
+                    raise ValueError(
+                        "That private choice is already sealed."
+                    )
+
+            existing.update(value)
         else:
             if state["locks"].get(section):
                 raise ValueError("This game section is locked.")
