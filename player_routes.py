@@ -1678,6 +1678,7 @@ def register_player_routes(app, load_json, require_scenario):
             ),
         }
 
+    
     @app.get("/api/account/games/{game_id}/moments")
     def account_game_moments(
         game_id: str,
@@ -1686,22 +1687,75 @@ def register_player_routes(app, load_json, require_scenario):
         access = require_started_game_player(game_id, authorization)
 
         from account_store import get_game_soft_pressure_state
+        from game_store import read_game_json
 
         try:
             state = get_game_soft_pressure_state(game_id)
         except ValueError as error:
             raise HTTPException(409, str(error))
 
+        scenario = read_game_json(game_id, "scenario.json", {})
+        if not isinstance(scenario, dict):
+            raise HTTPException(409, "Game scenario is unavailable.")
+
+        players = scenario.get("players")
+        if not isinstance(players, dict):
+            raise HTTPException(409, "Game cast is unavailable.")
+
+        archivist_role = (scenario.get("archivist") or {}).get("role")
+
+        cast = [
+            item["name"]
+            for role, item in players.items()
+            if role != archivist_role
+            and isinstance(item, dict)
+            and isinstance(item.get("name"), str)
+            and item["name"].strip()
+        ]
+
+        evidence_items = scenario.get("evidence")
+        if not isinstance(evidence_items, list):
+            raise HTTPException(409, "Game evidence is unavailable.")
+
+        evidence = []
+        for item in evidence_items:
+            if not isinstance(item, dict):
+                continue
+
+            number = item.get("no")
+            day = item.get("day", 99)
+            title = item.get("title")
+
+            if (
+                isinstance(number, int)
+                and not isinstance(number, bool)
+                and isinstance(day, int)
+                and not isinstance(day, bool)
+                and day <= 4
+                and isinstance(title, str)
+                and title.strip()
+            ):
+                evidence.append({
+                    "no": number,
+                    "day": day,
+                    "title": title,
+                })
+
         name = access["player"]["player_name"]
 
         return {
             "ok": True,
             "game_id": game_id,
+            "player": name,
+            "role_key": access["player"]["role_key"],
+            "cast": cast,
+            "evidence": evidence,
             "suspects": state["suspects"].get(name),
             "challenge": state["challenge"].get(name),
             "locks": state["locks"],
             "commitments": state["commitments"].get(name, {}),
         }
+
 
 
     @app.post("/api/account/games/{game_id}/suspects")
