@@ -105,7 +105,9 @@ class AccountGameFinalVoteRequest(BaseModel):
     lookout_path: Optional[str] = None
     choice: Optional[str] = None
 
-
+class AccountGameFinalScoreStateRequest(BaseModel):
+    group: Optional[dict] = None
+    overrides: Optional[dict] = None
 
 class HouseChatRequest(BaseModel):
     message: str
@@ -1756,6 +1758,57 @@ def register_player_routes(app, load_json, require_scenario):
             "submitted_at": result["submitted_at"],
             "locked": False,
         }
+
+    @app.get("/api/gm/upcoming-games/{game_id}/final-score-state")
+    def gm_get_game_final_score_state(game_id: str):
+        from account_store import get_game_final_score_state
+
+        try:
+            return get_game_final_score_state(game_id)
+        except ValueError as error:
+            raise HTTPException(409, str(error))
+
+
+    @app.put("/api/gm/upcoming-games/{game_id}/final-score-state")
+    def gm_save_game_final_score_state(
+        game_id: str,
+        body: AccountGameFinalScoreStateRequest,
+    ):
+        from account_store import (
+            save_game_final_score_state,
+        )
+        from game_store import load_archivist_game_record
+
+        try:
+            record = load_archivist_game_record(game_id)
+
+            valid_names = {
+                item["player_name"]
+                for item in record["roster"]
+                if item.get("player_name")
+            }
+
+            overrides = body.overrides or {}
+
+            if not isinstance(overrides, dict):
+                raise HTTPException(400, "Overrides must be an object.")
+
+            if any(name not in valid_names for name in overrides):
+                raise HTTPException(
+                    400,
+                    "An override refers to an unknown player.",
+                )
+
+            return save_game_final_score_state(
+                game_id,
+                body.group or {},
+                overrides,
+            )
+
+        except HTTPException:
+            raise
+        except ValueError as error:
+            raise HTTPException(409, str(error))
 
 
 
