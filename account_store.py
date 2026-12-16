@@ -137,6 +137,14 @@ def init_db():
                 REFERENCES upcoming_games(id)
                 ON DELETE CASCADE
         );
+        CREATE TABLE IF NOT EXISTS game_soft_pressure_state (
+            game_id TEXT PRIMARY KEY,
+            state_json TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            FOREIGN KEY(game_id)
+                REFERENCES upcoming_games(id)
+                ON DELETE CASCADE
+        );
 
         CREATE INDEX IF NOT EXISTS idx_game_releases_account
         ON game_scheduled_releases(game_id, account_id, released_at);
