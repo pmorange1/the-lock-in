@@ -2066,6 +2066,153 @@ def list_game_final_votes(game_id):
     finally:
         db.close()
 
+def get_game_final_score_state(game_id):
+    """Load scoring facts and overrides for one game."""
+    init_db()
+
+    db = _connect()
+
+    try:
+        row = db.execute(
+            """
+            SELECT g.status, s.group_json, s.overrides_json
+            FROM upcoming_games g
+            LEFT JOIN game_final_score_state s
+              ON s.game_id = g.id
+            WHERE g.id = ?
+            """,
+            (game_id,),
+        ).fetchone()
+
+        if not row or row["status"] != "started":
+            raise ValueError("This game is not active.")
+
+        group = {
+            "reconstructed_door2": False,
+            "bonus_correct": False,
+            "claimed_plant_ids": [],
+            "killer_damaged": False,
+        }
+        overrides = {}
+
+        if row["group_json"]:
+            stored_group = json.loads(row["group_json"])
+            if isinstance(stored_group, dict):
+                group.update(stored_group)
+
+        if row["overrides_json"]:
+            stored_overrides = json.loads(row["overrides_json"])
+            if isinstance(stored_overrides, dict):
+                overrides = stored_overrides
+
+        return {
+            "game_id": game_id,
+            "group": group,
+            "overrides": overrides,
+        }
+
+    finally:
+        db.close()
+
+
+def save_game_final_score_state(game_id, group, overrides):
+    """Save scoring facts for one game before final voting is locked."""
+    init_db()
+
+    if not isinstance(group, dict):
+        raise ValueError("Group scoring facts must be an object.")
+
+    if not isinstance(overrides, dict):
+        raise ValueError("Scoring overrides must be an object.")
+
+    allowed_group_keys = {
+        "reconstructed_door2",
+        "bonus_correct",
+        "claimed_plant_ids",
+        "killer_damaged",
+    }
+
+    if set(group) - allowed_group_keys:
+        raise ValueError("Unknown group scoring fact.")
+
+    for key in (
+        "reconstructed_door2",
+        "bonus_correct",
+        "killer_damaged",
+    ):
+        if key in group and not isinstance(group[key], bool):
+            raise ValueError(f"{key} must be true or false.")
+
+    if "claimed_plant_ids" in group:
+        if not isinstance(group["claimed_plant_ids"], list):
+            raise ValueError("Claimed plant IDs must be a list.")
+
+    for name, value in overrides.items():
+        if not isinstance(name, str) or not name.strip():
+            raise ValueError("Override player names must be valid.")
+
+        if not isinstance(value, bool):
+            raise ValueError("Scoring overrides must be true or false.")
+
+    current = get_game_final_score_state(game_id)
+    current["group"].update(group)
+    current["overrides"].update(overrides)
+
+    db = _connect()
+
+    try:
+        db.execute("BEGIN IMMEDIATE")
+
+        game = db.execute(
+            """
+            SELECT status, final_vote_locked
+            FROM upcoming_games
+            WHERE id = ?
+            """,
+            (game_id,),
+        ).fetchone()
+
+        if not game or game["status"] != "started":
+            raise ValueError("This game is not active.")
+
+        if game["final_vote_locked"]:
+            raise ValueError("Scoring facts are locked after final voting closes.")
+
+        db.execute(
+            """
+            INSERT INTO game_final_score_state
+            (game_id, group_json, overrides_json, updated_at)
+            VALUES (?, ?, ?, ?)
+            ON CONFLICT(game_id)
+            DO UPDATE SET
+                group_json = excluded.group_json,
+                overrides_json = excluded.overrides_json,
+                updated_at = excluded.updated_at
+            """,
+            (
+                game_id,
+                json.dumps(current["group"]),
+                json.dumps(current["overrides"]),
+                _now(),
+            ),
+        )
+
+        db.commit()
+
+        return {
+            "ok": True,
+            "game_id": game_id,
+            "group": current["group"],
+            "overrides": current["overrides"],
+        }
+
+    except Exception:
+        db.rollback()
+        raise
+
+    finally:
+        db.close()
+
 
 
 
