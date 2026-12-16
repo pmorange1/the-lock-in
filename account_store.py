@@ -2433,6 +2433,222 @@ def mark_game_final_reveal_published(game_id):
     finally:
         db.close()
 
+def get_game_soft_pressure_state(game_id):
+    """Load Day 3/4 state belonging only to this game."""
+    init_db()
+
+    db = _connect()
+
+    try:
+        game = db.execute(
+            "SELECT status FROM upcoming_games WHERE id = ?",
+            (game_id,),
+        ).fetchone()
+
+        if not game or game["status"] != "started":
+            raise ValueError("This game is not active.")
+
+        row = db.execute(
+            """
+            SELECT state_json
+            FROM game_soft_pressure_state
+            WHERE game_id = ?
+            """,
+            (game_id,),
+        ).fetchone()
+
+        base = {
+            "suspects": {},
+            "challenge": {},
+            "locks": {
+                "suspects": False,
+                "challenge": False,
+            },
+            "commitments": {},
+        }
+
+        if not row:
+            return base
+
+        state = json.loads(row["state_json"])
+
+        if not isinstance(state, dict):
+            raise ValueError("Game soft-pressure state is invalid.")
+
+        for key, value in base.items():
+            state.setdefault(key, value)
+
+        return state
+
+    finally:
+        db.close()
+
+
+def update_game_soft_pressure_state(
+    game_id,
+    section,
+    player_name=None,
+    value=None,
+):
+    """Atomically update one game's Day 3/4 state."""
+    init_db()
+
+    if section not in (
+        "suspects",
+        "challenge",
+        "locks",
+        "commitments",
+    ):
+        raise ValueError("Unknown soft-pressure section.")
+
+    if section == "locks":
+        if player_name not in ("suspects", "challenge"):
+            raise ValueError("Unknown lock type.")
+        if not isinstance(value, bool):
+            raise ValueError("Lock value must be true or false.")
+    else:
+        if not isinstance(player_name, str) or not player_name.strip():
+            raise ValueError("Player name is required.")
+
+        if section == "suspects":
+            if (
+                not isinstance(value, list)
+                or len(value) != 2
+                or any(
+                    not isinstance(name, str) or not name.strip()
+                    for name in value
+                )
+                or value[0].casefold() == value[1].casefold()
+            ):
+                raise ValueError("Two different suspect names are required.")
+
+        elif section == "challenge":
+            if (
+                not isinstance(value, int)
+                or isinstance(value, bool)
+                or value < 1
+            ):
+                raise ValueError("Evidence number must be positive.")
+
+        elif section == "commitments":
+            if not isinstance(value, dict):
+                raise ValueError("Commitment must be an object.")
+
+            allowed = {
+                "lookout_path",
+                "double_dealer",
+            }
+
+            if set(value) - allowed:
+                raise ValueError("Unknown private commitment.")
+
+            if (
+                "lookout_path" in value
+                and value["lookout_path"] not in ("private", "shared")
+            ):
+                raise ValueError("Invalid Lookout path.")
+
+            if (
+                "double_dealer" in value
+                and value["double_dealer"] not in ("a", "b")
+            ):
+                raise ValueError("Invalid Double-Dealer choice.")
+
+    db = _connect()
+
+    try:
+        db.execute("BEGIN IMMEDIATE")
+
+        game = db.execute(
+            """
+            SELECT status, final_reveal_published
+            FROM upcoming_games
+            WHERE id = ?
+            """,
+            (game_id,),
+        ).fetchone()
+
+        if not game or game["status"] != "started":
+            raise ValueError("This game is not active.")
+
+        if game["final_reveal_published"]:
+            raise ValueError("This game's final results are published.")
+
+        row = db.execute(
+            """
+            SELECT state_json
+            FROM game_soft_pressure_state
+            WHERE game_id = ?
+            """,
+            (game_id,),
+        ).fetchone()
+
+        state = {
+            "suspects": {},
+            "challenge": {},
+            "locks": {
+                "suspects": False,
+                "challenge": False,
+            },
+            "commitments": {},
+        }
+
+        if row:
+            stored = json.loads(row["state_json"])
+            if not isinstance(stored, dict):
+                raise ValueError("Game soft-pressure state is invalid.")
+            state.update(stored)
+
+        state.setdefault("suspects", {})
+        state.setdefault("challenge", {})
+        state.setdefault("commitments", {})
+        state.setdefault("locks", {
+            "suspects": False,
+            "challenge": False,
+        })
+
+        if section == "locks":
+            state["locks"][player_name] = value
+        elif section == "commitments":
+            state["commitments"].setdefault(player_name, {}).update(value)
+        else:
+            if state["locks"].get(section):
+                raise ValueError("This game section is locked.")
+
+            state[section][player_name] = value
+
+        db.execute(
+            """
+            INSERT INTO game_soft_pressure_state
+                (game_id, state_json, updated_at)
+            VALUES (?, ?, ?)
+            ON CONFLICT(game_id)
+            DO UPDATE SET
+                state_json = excluded.state_json,
+                updated_at = excluded.updated_at
+            """,
+            (
+                game_id,
+                json.dumps(state, ensure_ascii=False),
+                _now(),
+            ),
+        )
+
+        db.commit()
+
+        return {
+            "ok": True,
+            "game_id": game_id,
+            "state": state,
+        }
+
+    except Exception:
+        db.rollback()
+        raise
+
+    finally:
+        db.close()
+
 
 
 
