@@ -1663,6 +1663,7 @@ def register_player_routes(app, load_json, require_scenario):
             ],
             "submission": submission,
             "submitted": status["submitted"],
+            "opened": status["opened"],
             "locked": status["locked"],
             "receipt": (
                 "Ballot sealed as " + submission["vote"]
