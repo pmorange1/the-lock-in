@@ -381,9 +381,74 @@ def validate_scenario(
             errors,
         )
 
- 
-    
+    # ------------------------------------------------------------
+    # 6. PIN ownership and public Door 2 evidence
+    # ------------------------------------------------------------
 
+    if isinstance(evidence, list):
+        door2_items = [
+            item for item in evidence
+            if isinstance(item, dict) and item.get("key") == "door2"
+        ]
+
+        _check(
+            len(door2_items) == 1,
+            "There must be exactly one Door 2 audit evidence item.",
+            errors,
+        )
+
+        expected_inner_holders = _expected_inner_pin_holders(scenario)
+
+        _check(
+            all(holder in roles for holder in expected_inner_holders),
+            "An inner PIN holder is assigned to a role that is not in the game.",
+            errors,
+        )
+
+        host_holders = [
+            role for role in ("keyholder", "lock_specialist")
+            if role in roles
+        ]
+
+        _check(
+            len(host_holders) == len(set(host_holders)),
+            "The Host PIN holder list contains duplicates.",
+            errors,
+        )
+
+        if len(door2_items) == 1:
+            audit_text = door2_items[0].get("text")
+
+            _check(
+                isinstance(audit_text, str),
+                "The Door 2 audit evidence has no valid text.",
+                errors,
+            )
+
+            if isinstance(audit_text, str):
+                reported_counts = re.findall(
+                    r"issued to (\d+) IDs?",
+                    audit_text,
+                )
+
+                _check(
+                    len(reported_counts) == 2,
+                    "The Door 2 audit must report exactly two PIN holder counts.",
+                    errors,
+                )
+
+                if len(reported_counts) == 2:
+                    _check(
+                        int(reported_counts[0]) == len(host_holders),
+                        "The Door 2 audit reports an incorrect Host PIN holder count.",
+                        errors,
+                    )
+
+                    _check(
+                        int(reported_counts[1]) == len(expected_inner_holders),
+                        "The Door 2 audit reports an incorrect inner PIN holder count.",
+                        errors,
+                    )
 
     # ------------------------------------------------------------
     # 7. Evidence structure and release plan
