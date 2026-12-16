@@ -47,7 +47,16 @@ def _soft_pressure(s, state=None):
     return "*6. SOFT PRESSURE RECAP*\n" + "\n".join(out) + "\n\n" if out else ""
 
 
-def render_reveal(s, soft_pressure_state=None):
+def render_reveal(
+    s,
+    soft_pressure_state=None,
+    planted_items_data=None,
+):
+    if planted_items_data is None:
+        planted_items_data = planted_items()
+
+    if not isinstance(planted_items_data, list):
+        raise ValueError("Planted evidence data must be a list.")
     I, P, v = s["ids"], s["players"], s["variants"]
     pr = set(I)
     H = lambda r: f"*{I[r]}* ({P[r]['name']})"
@@ -108,7 +117,7 @@ def render_reveal(s, soft_pressure_state=None):
     if rh:
         hi = herring_item(s)
         ev.append(f"• *Red herring ({hi['title'].lower()}):* {H(rh['role'])} {hi['why']}. Innocent of the murder.")
-    for p in planted_items():
+    for p in planted_items_data:
         ev.append(f"• *Planted:* a {p['item']} placed among {p['id']}'s belongings was FALSE evidence" + (f" (planted by {H('frame_artist')})." if has("frame_artist") else "."))
     roles = "\n".join(f"• {H(r)} — *{ROLE[r]['name']}*: {role_parts(r, s)[1][0][2:]}" for r in I)
     text = (
