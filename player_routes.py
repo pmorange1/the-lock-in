@@ -1697,7 +1697,7 @@ def register_player_routes(app, load_json, require_scenario):
         return {
             "ok": True,
             "game_id": game_id,
-            "hsuspects": state["suspects"].get(name),
+            "suspects": state["suspects"].get(name),
             "challenge": state["challenge"].get(name),
             "locks": state["locks"],
             "commitments": state["commitments"].get(name, {}),
@@ -1761,13 +1761,26 @@ def register_player_routes(app, load_json, require_scenario):
         scenario = read_game_json(game_id, "scenario.json", {})
         evidence = scenario.get("evidence") if isinstance(scenario, dict) else None
 
-        valid_numbers = {
-            item.get("no")
-            for item in (evidence or [])
-            if isinstance(item, dict)
-            and isinstance(item.get("no"), int)
-            and item.get("day", 99) <= 4
-        }
+        if not isinstance(evidence, list):
+            raise HTTPException(409, "Game evidence is unavailable.")
+
+        valid_numbers = set()
+
+        for item in evidence:
+            if not isinstance(item, dict):
+                continue
+
+            number = item.get("no")
+            day = item.get("day", 99)
+
+            if (
+                isinstance(number, int)
+                and not isinstance(number, bool)
+                and isinstance(day, int)
+                and not isinstance(day, bool)
+                and day <= 4
+            ):
+                valid_numbers.add(number)
 
         if body.evidence_no not in valid_numbers:
             raise HTTPException(400, "Choose a valid public evidence number from Day 1–4.")
@@ -1798,6 +1811,7 @@ def register_player_routes(app, load_json, require_scenario):
         from account_store import update_game_soft_pressure_state
 
         name = access["player"]["player_name"]
+        role = access["player"]["role_key"]
         key = (body.key or "").strip().lower()
         value = (body.value or "").strip().lower()
 
@@ -1809,6 +1823,12 @@ def register_player_routes(app, load_json, require_scenario):
 
         if key == "double_dealer" and value not in ("a", "b"):
             raise HTTPException(400, "Double-Dealer choice must be A or B.")
+
+        if key == "lookout_path" and role != "lookout":
+            raise HTTPException(403, "Only the Lookout can make this choice.")
+
+        if key == "double_dealer" and role != "double_dealer":
+            raise HTTPException(403, "Only the Double-Dealer can make this choice.")
 
         try:
             result = update_game_soft_pressure_state(
