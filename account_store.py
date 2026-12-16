@@ -1962,7 +1962,7 @@ def get_game_final_vote_status(game_id, account_id):
     try:
         row = db.execute(
             """
-            SELECT g.status, g.final_vote_locked,
+            SELECT g.status, g.final_vote_locked, g.final_vote_opened,
                    v.player_name, v.payload_json, v.submitted_at
             FROM upcoming_games g
             LEFT JOIN game_final_votes v
@@ -1978,6 +1978,7 @@ def get_game_final_vote_status(game_id, account_id):
 
         result = {
             "submitted": row["payload_json"] is not None,
+            "opened": bool(row["final_vote_opened"]),
             "locked": bool(row["final_vote_locked"]),
         }
 
