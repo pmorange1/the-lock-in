@@ -44,6 +44,8 @@ def _process_due_releases_for_games(now, game_ids):
             skipped += 1
             continue
 
+    try:
+
         for item in sorted(
             schedule,
             key=lambda entry: str(entry.get("send_at") or "")
@@ -310,10 +312,20 @@ def _process_due_releases_for_games(now, game_ids):
             if result.get("inserted"):
                 released += 1
 
-    return {
-        "released": released,
-        "skipped": skipped,
-    }
+        return {
+            "released": released,
+            "skipped": skipped,
+        }
+    except Exception as error:
+        print(
+            f"Scheduled release error for game "
+            f"{game_id}, item "
+            f"{item.get('id', 'unknown')}: {error}"
+        )
+        skipped += 1
+        continue
+
+
 def process_due_releases(now=None):
     """Process each started game independently."""
 
