@@ -286,6 +286,124 @@ async function loadAccountGameReleases(gameId) {
     console.error("Could not load account game releases:", error);
   }
 }
+  async function loadAccountFinalVote(gameId) {
+  var panel = $("accountFinalVotePanel");
+  if (!panel || !gameId) return;
+
+  try {
+    var result = await accountRequest(
+      "/api/account/games/" + encodeURIComponent(gameId) + "/final-vote",
+      null
+    );
+
+    panel.hidden = false;
+
+    var submission = result.submission || {};
+    var choice = $("accountFinalVoteChoice");
+
+    if (choice) {
+      choice.textContent = "";
+
+      var placeholder = document.createElement("option");
+      placeholder.value = "";
+      placeholder.textContent = "Choose a player";
+      choice.appendChild(placeholder);
+
+      (result.cast || []).forEach(function(name) {
+        if (name === result.player) return;
+
+        var option = document.createElement("option");
+        option.value = name;
+        option.textContent = name;
+        choice.appendChild(option);
+      });
+
+      choice.value = submission.vote || "";
+    }
+
+    if ($("accountFinalExposed")) {
+      $("accountFinalExposed").value =
+        (submission.exposed || []).join(", ");
+    }
+
+    if ($("accountFinalMentionsBonus")) {
+      $("accountFinalMentionsBonus").checked =
+        !!submission.mentions_bonus;
+    }
+
+    if ($("accountFinalRumourInfluenced")) {
+      $("accountFinalRumourInfluenced").checked =
+        !!submission.rumour_influenced;
+    }
+
+    if ($("accountFinalPlantReal")) {
+      $("accountFinalPlantReal").checked =
+        !!submission.treated_plant_as_real;
+    }
+
+    if ($("accountFinalLookoutWrap")) {
+      $("accountFinalLookoutWrap").hidden =
+        !result.needs_lookout_path;
+    }
+
+    if ($("accountFinalLookoutPath")) {
+      $("accountFinalLookoutPath").value =
+        submission.lookout_path || "";
+    }
+
+    var isDoubleDealer = result.role === "double_dealer";
+
+    if ($("accountFinalDoubleDealerWrap")) {
+      $("accountFinalDoubleDealerWrap").hidden = !isDoubleDealer;
+    }
+
+    if ($("accountFinalDoubleDealerChoice")) {
+      $("accountFinalDoubleDealerChoice").value =
+        submission.choice || "";
+    }
+
+    var canVote = result.opened && !result.locked;
+
+    setText(
+      "accountFinalVoteStatus",
+      result.locked
+        ? "Final voting is closed."
+        : !result.opened
+          ? "Final voting opens at 09:30 on Day 5."
+          : result.submitted
+            ? "Your ballot has been submitted. You can update it until 20:30."
+            : "Final voting is open. Submit your answer by 20:30."
+    );
+
+    [
+      "accountFinalVoteChoice",
+      "accountFinalExposed",
+      "accountFinalMentionsBonus",
+      "accountFinalRumourInfluenced",
+      "accountFinalPlantReal",
+      "accountFinalLookoutPath",
+      "accountFinalDoubleDealerChoice",
+      "btnAccountFinalVote"
+    ].forEach(function(id) {
+      var el = $(id);
+      if (el) el.disabled = !canVote;
+    });
+
+    accountMessage("accountFinalVoteError", "");
+
+    accountMessage(
+      "accountFinalVoteReceipt",
+      result.receipt || ""
+    );
+
+  } catch (error) {
+    console.error("Could not load account final vote:", error);
+    accountMessage(
+      "accountFinalVoteError",
+      "Could not load final voting information."
+    );
+  }
+}
 
 
   async function accountLogin(register) {
