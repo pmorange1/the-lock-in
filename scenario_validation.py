@@ -307,15 +307,23 @@ def validate_scenario(
     door1_log = scenario.get("door1_log")
     door_passes = scenario.get("door_passes")
 
-    _check(isinstance(door1_log, list), "Door 1 log is missing or invalid.", errors)
-    _check(isinstance(door_passes, list), "Door 1 pass records are missing or not available", errors)
+    _check(
+        isinstance(door1_log, list),
+        "Door 1 log is missing or invalid.",
+        errors,
+    )
+    _check(
+        isinstance(door_passes, list),
+        "Door 1 pass records are missing or invalid.",
+        errors,
+    )
+
     if isinstance(door1_log, list):
         for entry in door1_log:
             valid_entry = (
                 isinstance(entry, dict)
                 and entry.get("kind") in ("tap", "sys")
-                and isinstance(entry.get("time"), str)
-                and re.fullmatch(r"\d{2}:\d{2}", entry.get("time", "")) is not None
+                and _valid_clock_time(entry.get("time"))
                 and isinstance(entry.get("value"), str)
             )
 
@@ -332,6 +340,19 @@ def validate_scenario(
                     errors,
                 )
 
+        log_times = [
+            entry["time"]
+            for entry in door1_log
+            if isinstance(entry, dict)
+            and _valid_clock_time(entry.get("time"))
+        ]
+
+        _check(
+            log_times == sorted(log_times),
+            "Door 1 log entries are not in chronological order.",
+            errors,
+        )
+
     if isinstance(door_passes, list):
         for entry in door_passes:
             _check(
@@ -347,21 +368,6 @@ def validate_scenario(
                 errors,
             )
 
-        if isinstance(door1_log, list):
-        log_times = [
-            entry["time"]
-            for entry in door1_log
-            if isinstance(entry, dict)
-            and _valid_clock_time(entry.get("time"))
-        ]
-
-        _check(
-            log_times == sorted(log_times),
-            "Door 1 log entries are not in chronological order.",
-            errors,
-        )
-
-    if isinstance(door_passes, list):
         pass_times = [
             entry["time"]
             for entry in door_passes
