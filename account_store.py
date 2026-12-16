@@ -1755,6 +1755,157 @@ def list_game_release_audit(game_id):
     finally:
         db.close()
 
+def save_game_final_vote(game_id, account_id, player_name, payload):
+    """Save or replace one player's ballot for one game."""
+    init_db()
+
+    game_id = (game_id or "").strip()
+    account_id = (account_id or "").strip()
+    player_name = (player_name or "").strip()
+
+    if not game_id or not account_id or not player_name:
+        raise ValueError("Game, account and player name are required.")
+
+    if not isinstance(payload, dict):
+        raise ValueError("Ballot must be an object.")
+
+    db = _connect()
+
+    try:
+        db.execute("BEGIN IMMEDIATE")
+
+        game = db.execute(
+            """
+            SELECT status, final_vote_locked
+            FROM upcoming_games
+            WHERE id = ?
+            """,
+            (game_id,),
+        ).fetchone()
+
+        if not game or game["status"] != "started":
+            raise ValueError("This game is not active.")
+
+        if game["final_vote_locked"]:
+            raise ValueError("Final voting is closed.")
+
+        enrolment = db.execute(
+            """
+            SELECT player_name
+            FROM upcoming_game_enrolments
+            WHERE upcoming_game_id = ?
+              AND account_id = ?
+            """,
+            (game_id, account_id),
+        ).fetchone()
+
+        if not enrolment:
+            raise ValueError("You are not enrolled in this game.")
+
+        if enrolment["player_name"] != player_name:
+            raise ValueError("Player identity does not match enrolment.")
+
+        now = _now()
+
+        db.execute(
+            """
+            INSERT INTO game_final_votes
+            (game_id, account_id, player_name, payload_json, submitted_at)
+            VALUES (?, ?, ?, ?, ?)
+            ON CONFLICT(game_id, account_id)
+            DO UPDATE SET
+                player_name = excluded.player_name,
+                payload_json = excluded.payload_json,
+                submitted_at = excluded.submitted_at
+            """,
+            (
+                game_id,
+                account_id,
+                player_name,
+                json.dumps(payload, ensure_ascii=False),
+                now,
+            ),
+        )
+
+        db.commit()
+
+        return {"ok": True, "submitted_at": now}
+
+    except Exception:
+        db.rollback()
+        raise
+
+    finally:
+        db.close()
+
+
+def get_game_final_vote(game_id, account_id):
+    """Retrieve only this player's ballot for this game."""
+    init_db()
+
+    db = _connect()
+
+    try:
+        row = db.execute(
+            """
+            SELECT v.player_name, v.payload_json, v.submitted_at,
+                   g.final_vote_locked
+            FROM game_final_votes v
+            JOIN upcoming_games g ON g.id = v.game_id
+            WHERE v.game_id = ? AND v.account_id = ?
+            """,
+            (game_id, account_id),
+        ).fetchone()
+
+        if not row:
+            return None
+
+        return {
+            "player_name": row["player_name"],
+            "payload": json.loads(row["payload_json"]),
+            "submitted_at": row["submitted_at"],
+            "locked": bool(row["final_vote_locked"]),
+        }
+
+    finally:
+        db.close()
+
+
+def set_game_final_vote_locked(game_id, locked):
+    """Lock or unlock final voting for one started game."""
+    init_db()
+
+    db = _connect()
+
+    try:
+        result = db.execute(
+            """
+            UPDATE upcoming_games
+            SET final_vote_locked = ?,
+                updated_at = ?
+            WHERE id = ? AND status = 'started'
+            """,
+            (int(bool(locked)), _now(), game_id),
+        )
+
+        if result.rowcount != 1:
+            raise ValueError("Started game could not be found.")
+
+        db.commit()
+
+        return {
+            "ok": True,
+            "game_id": game_id,
+            "locked": bool(locked),
+        }
+
+    except Exception:
+        db.rollback()
+        raise
+
+    finally:
+        db.close()
+
 
 
 
