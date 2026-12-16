@@ -17,11 +17,17 @@ def infer_day5_date(schedule):
     return (base + timedelta(days=4)).strftime("%Y-%m-%d")
 
 
-def _soft_pressure(s):
-    p = Path("soft_pressure.json")
-    if not p.exists():
+def _soft_pressure(s, state=None):
+    if state is None:
+        p = Path("soft_pressure.json")
+        if not p.exists():
+            return ""
+        state = json.loads(p.read_text(encoding="utf-8"))
+
+    if not isinstance(state, dict):
         return ""
-    st = json.loads(p.read_text(encoding="utf-8"))
+
+    st = state
     out = []
     if st.get("suspects"):
         k = s["players"]["killer"]["name"]
@@ -41,7 +47,7 @@ def _soft_pressure(s):
     return "*6. SOFT PRESSURE RECAP*\n" + "\n".join(out) + "\n\n" if out else ""
 
 
-def render_reveal(s):
+def render_reveal(s, soft_pressure_state=None):
     I, P, v = s["ids"], s["players"], s["variants"]
     pr = set(I)
     H = lambda r: f"*{I[r]}* ({P[r]['name']})"
@@ -114,7 +120,7 @@ def render_reveal(s):
         + "• Death followed within 3–4 minutes; <<victim>> was found at `23:40`.\n\n"
         "*4. THE EVIDENCE, EXPLAINED*\n" + "\n".join(ev) + "\n\n"
         f"*5. WHO WAS WHO*\n{roles}\n\n"
-        + _soft_pressure(s) +
+        + _soft_pressure(s, soft_pressure_state) +
         f"*ARCHIVIST'S AGENDA:* {H(s['archivist']['role'])} was *{s['archivist']['variant'].replace('_', '-').upper()}*.\n\n"
         f"*SCENARIO BONUS:* {s['bonus']['text']}\n\n_Scores follow._")
     return sk(text, s)
