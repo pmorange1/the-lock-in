@@ -10,6 +10,8 @@ from account_store import (
     record_game_final_reveal,
     set_game_final_vote_opened,
     set_game_final_vote_locked,
+    get_game_soft_pressure_state,
+    update_game_soft_pressure_state,
 )
 from game_store import read_game_json
 from game_scoring import calculate_game_final_scores
@@ -77,6 +79,26 @@ def process_due_releases(now=None):
 
             if schedule_id == "pub_d5_0930_final_call":
                 set_game_final_vote_opened(game_id)
+
+            if schedule_id in (
+                "pub_d3_2030_suspects_recap",
+                "pub_d4_2030_challenge_result",
+            ):
+                state = get_game_soft_pressure_state(game_id)
+
+                section = (
+                    "suspects"
+                    if schedule_id == "pub_d3_2030_suspects_recap"
+                    else "challenge"
+                )
+
+                if not state["locks"].get(section, False):
+                    update_game_soft_pressure_state(
+                        game_id,
+                        "locks",
+                        section,
+                        True,
+                    )
 
             if dynamic == "final_vote_close":
                 set_game_final_vote_locked(game_id, True)
