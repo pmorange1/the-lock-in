@@ -450,14 +450,7 @@ async function loadAccountGameReleases(gameId) {
     );
 
     await loadAccountFinalVote(ACCOUNT_GAME_ID);
-
-  } finally {
-    if (button) {
-      button.disabled = false;
-    }
-  }
 }
-
 
   async function accountLogin(register) {
   var email = (($("accountEmail") || {}).value || "").trim();
