@@ -2117,7 +2117,7 @@ def get_game_final_score_state(game_id):
 
 
 def save_game_final_score_state(game_id, group, overrides):
-    """Save scoring facts atomically for one game before voting closes."""
+    """Save scoring facts for one game, including after voting closes."""
     init_db()
 
     if not isinstance(group, dict):
@@ -2162,8 +2162,7 @@ def save_game_final_score_state(game_id, group, overrides):
 
         row = db.execute(
             """
-            SELECT g.status, g.final_vote_locked,
-                   s.group_json, s.overrides_json
+            SELECT g.status, s.group_json, s.overrides_json
             FROM upcoming_games g
             LEFT JOIN game_final_score_state s
               ON s.game_id = g.id
@@ -2174,9 +2173,6 @@ def save_game_final_score_state(game_id, group, overrides):
 
         if not row or row["status"] != "started":
             raise ValueError("This game is not active.")
-
-        if row["final_vote_locked"]:
-            raise ValueError("Scoring facts are locked after final voting closes.")
 
         current_group = {
             "reconstructed_door2": False,
