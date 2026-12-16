@@ -1654,6 +1654,13 @@ def register_player_routes(app, load_json, require_scenario):
             "bonus_text": (scenario.get("bonus") or {}).get("text", ""),
             "majority": scenario.get("majority"),
             "voters": scenario.get("voters"),
+            "cast": [
+                item.get("name")
+                for role_key, item in (scenario.get("players") or {}).items()
+                if role_key != (scenario.get("archivist") or {}).get("role")
+                and isinstance(item, dict)
+                and item.get("name")
+            ],
             "submission": submission,
             "submitted": status["submitted"],
             "locked": status["locked"],
