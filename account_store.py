@@ -128,6 +128,15 @@ def init_db():
                 REFERENCES player_accounts(id)
                 ON DELETE CASCADE
         );
+        CREATE TABLE IF NOT EXISTS game_final_score_state (
+            game_id TEXT PRIMARY KEY,
+            group_json TEXT NOT NULL,
+            overrides_json TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            FOREIGN KEY(game_id)
+                REFERENCES upcoming_games(id)
+                ON DELETE CASCADE
+        );
 
         CREATE INDEX IF NOT EXISTS idx_game_releases_account
         ON game_scheduled_releases(game_id, account_id, released_at);
