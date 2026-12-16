@@ -169,9 +169,22 @@ def compute_scores(s, sheet, threshold=EXPOSURE_THRESHOLD):
     split = not any(c >= maj for c in votes.values())
     expo = Counter(x for n in voters for x in set(sub[n].get("exposed", [])) if x != n)
     exposed = lambda n: expo[n] >= threshold
+    
     b = s["bonus"]["key"]
-    bonus = (expo[P[BONUS_ROLE[b]]["name"]] >= maj if b in BONUS_ROLE
-             else sum(1 for n in voters if sub[n].get("mentions_bonus")) >= maj)
+
+    if b == "vessel_switched":
+        bonus = bool(grp.get("bonus_correct"))
+    elif b in BONUS_ROLE:
+        bonus = expo[P[BONUS_ROLE[b]]["name"]] >= maj
+    else:
+        bonus = (
+            sum(
+                1
+                for n in voters
+                if sub[n].get("mentions_bonus")
+            ) >= maj
+        )
+
     top = max(votes.values()) if votes else 0
     out = {}
 
