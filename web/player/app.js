@@ -207,8 +207,6 @@ async function loadActiveGame() {
     ACCOUNT_GAME_ID = result.game_id;
     await loadAccountGameReleases(result.game_id);
     await loadAccountFinalVote(result.game_id);
-    await loadAccountGameReleases(result.game_id);
-    await loadAccountFinalVote(result.game_id);
     await loadAccountMoments(result.game_id);
 
     if (ACCOUNT_RELEASES_TIMER) {
