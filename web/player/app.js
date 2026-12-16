@@ -406,6 +406,57 @@ async function loadAccountGameReleases(gameId) {
     );
   }
 }
+  async function submitAccountFinalVote() {
+  if (!ACCOUNT_GAME_ID) return;
+
+  var button = $("btnAccountFinalVote");
+  if (button) button.disabled = true;
+
+  accountMessage("accountFinalVoteError", "");
+  accountMessage("accountFinalVoteReceipt", "");
+
+  var payload = {
+    vote: ($("accountFinalVoteChoice") || {}).value || "",
+    exposed: (($("accountFinalExposed") || {}).value || "")
+      .split(",")
+      .map(function(name) { return name.trim(); })
+      .filter(Boolean),
+    mentions_bonus: !!($("accountFinalMentionsBonus") || {}).checked,
+    rumour_influenced: !!($("accountFinalRumourInfluenced") || {}).checked,
+    treated_plant_as_real: !!($("accountFinalPlantReal") || {}).checked,
+    lookout_path: ($("accountFinalLookoutPath") || {}).value || null,
+    choice: ($("accountFinalDoubleDealerChoice") || {}).value || null
+  };
+
+  try {
+    await accountRequest(
+      "/api/account/games/" +
+        encodeURIComponent(ACCOUNT_GAME_ID) +
+        "/final-vote",
+      payload
+    );
+
+    await loadAccountFinalVote(ACCOUNT_GAME_ID);
+
+    accountMessage(
+      "accountFinalVoteReceipt",
+      "Your ballot has been submitted successfully."
+    );
+
+  } catch (error) {
+    accountMessage(
+      "accountFinalVoteError",
+      error.message || "Could not submit your ballot."
+    );
+
+    await loadAccountFinalVote(ACCOUNT_GAME_ID);
+
+  } finally {
+    if (button) {
+      button.disabled = false;
+    }
+  }
+}
 
 
   async function accountLogin(register) {
