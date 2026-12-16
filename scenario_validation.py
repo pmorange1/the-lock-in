@@ -696,22 +696,28 @@ def validate_scenario(
                 errors,
             )
 
-            public_evidence_numbers = {
+            public_evidence_numbers = [
                 item.get("evidence_no")
                 for item in schedule
                 if isinstance(item, dict)
                 and item.get("evidence_no") is not None
-            }
+            ]
 
-            expected_numbers = {
+            expected_numbers = [
                 item.get("no")
                 for item in evidence
                 if isinstance(item, dict)
-            } if isinstance(evidence, list) else set()
+            ] if isinstance(evidence, list) else []
 
             _check(
-                public_evidence_numbers == expected_numbers,
-                "The release schedule does not contain every public evidence item exactly as expected.",
+                len(public_evidence_numbers) == len(set(public_evidence_numbers)),
+                "The release schedule contains duplicate public evidence releases.",
+                errors,
+            )
+
+            _check(
+                Counter(public_evidence_numbers) == Counter(expected_numbers),
+                "The release schedule does not contain every public evidence item exactly once.",
                 errors,
             )
 
