@@ -1047,6 +1047,109 @@ async function loadUpcomingEnrolments() {
   }
 }
 
+
+async function loadFinalScoringControls(gameId, panel) {
+  panel.textContent = "Loading scoring decisions…";
+
+  try {
+    var state = await api(
+      "/api/gm/upcoming-games/" +
+      encodeURIComponent(gameId) +
+      "/final-score-state"
+    );
+
+    panel.textContent = "";
+
+    var fields = [
+      {
+        key: "reconstructed_door2",
+        label: "Door 2 was reconstructed"
+      },
+      {
+        key: "bonus_correct",
+        label: "The scenario bonus was achieved"
+      },
+      {
+        key: "killer_damaged",
+        label: "The Killer damaged someone"
+      }
+    ];
+
+    var inputs = {};
+
+    fields.forEach(function(field) {
+      var label = document.createElement("label");
+      label.style.display = "block";
+      label.style.margin = "10px 0";
+
+      var input = document.createElement("input");
+      input.type = "checkbox";
+      input.checked = Boolean(
+        (state.group || {})[field.key]
+      );
+
+      inputs[field.key] = input;
+
+      label.appendChild(input);
+      label.appendChild(
+        document.createTextNode(" " + field.label)
+      );
+
+      panel.appendChild(label);
+    });
+
+    var saveButton = document.createElement("button");
+    saveButton.type = "button";
+    saveButton.className = "btn";
+    saveButton.textContent = "Save scoring decisions";
+
+    var status = document.createElement("p");
+    status.className = "muted small";
+
+    saveButton.addEventListener("click", async function() {
+      saveButton.disabled = true;
+      status.textContent = "Saving…";
+
+      try {
+        await api(
+          "/api/gm/upcoming-games/" +
+          encodeURIComponent(gameId) +
+          "/final-score-state",
+          {
+            method: "PUT",
+            body: JSON.stringify({
+              group: {
+                reconstructed_door2:
+                  inputs.reconstructed_door2.checked,
+                bonus_correct:
+                  inputs.bonus_correct.checked,
+                killer_damaged:
+                  inputs.killer_damaged.checked
+              },
+              overrides: {}
+            })
+          }
+        );
+
+        status.textContent = "Scoring decisions saved.";
+      } catch (e) {
+        status.textContent =
+          "Could not save scoring decisions: " + e.message;
+      } finally {
+        saveButton.disabled = false;
+      }
+    });
+
+    panel.appendChild(saveButton);
+    panel.appendChild(status);
+
+  } catch (e) {
+    panel.textContent =
+      "Could not load scoring decisions: " + e.message;
+  }
+}
+
+
 async function openArchivistGameView(gameId, container, button) {
   button.disabled = true;
   button.textContent = "Loading game…";
@@ -1131,8 +1234,7 @@ async function openArchivistGameView(gameId, container, button) {
 
     var scoringPanel = document.createElement("div");
     scoringPanel.id = "finalScoringPanel";
-    scoringPanel.textContent =
-      "Final scoring decisions will appear here.";
+    loadFinalScoringControls(gameId, scoringPanel);
     container.appendChild(scoringPanel);
 
 
