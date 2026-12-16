@@ -109,6 +109,10 @@ class AccountGameFinalScoreStateRequest(BaseModel):
     group: Optional[dict] = None
     overrides: Optional[dict] = None
 
+class AccountGameCommitmentRequest(BaseModel):
+    key: str
+    value: str
+
 class HouseChatRequest(BaseModel):
     message: str
 
@@ -1673,6 +1677,150 @@ def register_player_routes(app, load_json, require_scenario):
                 else None
             ),
         }
+
+        @app.get("/api/account/games/{game_id}/moments")
+    def account_game_moments(
+        game_id: str,
+        authorization: Optional[str] = Header(default=None),
+    ):
+        access = require_started_game_player(game_id, authorization)
+
+        from account_store import get_game_soft_pressure_state
+
+        try:
+            state = get_game_soft_pressure_state(game_id)
+        except ValueError as error:
+            raise HTTPException(409, str(error))
+
+        name = access["player"]["player_name"]
+
+        return {
+            "ok": True,
+            "game_id": game_id,
+            "suspects": state["suspects"].get(name),
+            "challenge": state["challenge"].get(name),
+            "locks": state["locks"],
+            "commitments": state["commitments"].get(name, {}),
+        }
+
+
+    @app.post("/api/account/games/{game_id}/suspects")
+    def account_game_suspects(
+        game_id: str,
+        body: PlayerSuspectsRequest,
+        authorization: Optional[str] = Header(default=None),
+    ):
+        access = require_started_game_player(game_id, authorization)
+
+        from account_store import update_game_soft_pressure_state
+        from game_store import read_game_json
+
+        scenario = read_game_json(game_id, "scenario.json", {})
+        players = scenario.get("players") if isinstance(scenario, dict) else {}
+
+        cast = {
+            item["name"].casefold(): item["name"]
+            for item in (players or {}).values()
+            if isinstance(item, dict) and item.get("name")
+        }
+
+        name = access["player"]["player_name"]
+        a = cast.get((body.suspect_a or "").strip().casefold())
+        b = cast.get((body.suspect_b or "").strip().casefold())
+
+        if not a or not b or a == b:
+            raise HTTPException(400, "Choose two different players on the cast.")
+
+        if a == name or b == name:
+            raise HTTPException(400, "You cannot name yourself as a suspect.")
+
+        try:
+            result = update_game_soft_pressure_state(
+                game_id,
+                "suspects",
+                name,
+                [a, b],
+            )
+        except ValueError as error:
+            raise HTTPException(400, str(error))
+
+        return {"ok": True, "state": result["state"]}
+
+
+    @app.post("/api/account/games/{game_id}/challenge")
+    def account_game_challenge(
+        game_id: str,
+        body: PlayerChallengeRequest,
+        authorization: Optional[str] = Header(default=None),
+    ):
+        access = require_started_game_player(game_id, authorization)
+
+        from account_store import update_game_soft_pressure_state
+        from game_store import read_game_json
+
+        scenario = read_game_json(game_id, "scenario.json", {})
+        evidence = scenario.get("evidence") if isinstance(scenario, dict) else None
+
+        valid_numbers = {
+            item.get("no")
+            for item in (evidence or [])
+            if isinstance(item, dict)
+            and isinstance(item.get("no"), int)
+            and item.get("day", 99) <= 4
+        }
+
+        if body.evidence_no not in valid_numbers:
+            raise HTTPException(400, "Choose a valid public evidence number from Day 1–4.")
+
+        name = access["player"]["player_name"]
+
+        try:
+            result = update_game_soft_pressure_state(
+                game_id,
+                "challenge",
+                name,
+                body.evidence_no,
+            )
+        except ValueError as error:
+            raise HTTPException(400, str(error))
+
+        return {"ok": True, "state": result["state"]}
+
+
+    @app.post("/api/account/games/{game_id}/commitment")
+    def account_game_commitment(
+        game_id: str,
+        body: AccountGameCommitmentRequest,
+        authorization: Optional[str] = Header(default=None),
+    ):
+        access = require_started_game_player(game_id, authorization)
+
+        from account_store import update_game_soft_pressure_state
+
+        name = access["player"]["player_name"]
+        key = (body.key or "").strip().lower()
+        value = (body.value or "").strip().lower()
+
+        if key not in ("lookout_path", "double_dealer"):
+            raise HTTPException(400, "Unknown private commitment.")
+
+        if key == "lookout_path" and value not in ("private", "shared"):
+            raise HTTPException(400, "Lookout path must be private or shared.")
+
+        if key == "double_dealer" and value not in ("a", "b"):
+            raise HTTPException(400, "Double-Dealer choice must be A or B.")
+
+        try:
+            result = update_game_soft_pressure_state(
+                game_id,
+                "commitments",
+                name,
+                {key: value},
+            )
+        except ValueError as error:
+            raise HTTPException(400, str(error))
+
+        return {"ok": True, "state": result["state"]}
 
     @app.post("/api/account/games/{game_id}/final-vote")
     def account_game_final_vote_post(
