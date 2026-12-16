@@ -450,6 +450,7 @@ async function loadAccountGameReleases(gameId) {
     );
 
     await loadAccountFinalVote(ACCOUNT_GAME_ID);
+  }
 }
 
   async function accountLogin(register) {
