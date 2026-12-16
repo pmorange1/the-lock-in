@@ -1678,7 +1678,7 @@ def register_player_routes(app, load_json, require_scenario):
             ),
         }
 
-        @app.get("/api/account/games/{game_id}/moments")
+    @app.get("/api/account/games/{game_id}/moments")
     def account_game_moments(
         game_id: str,
         authorization: Optional[str] = Header(default=None),
@@ -1697,7 +1697,7 @@ def register_player_routes(app, load_json, require_scenario):
         return {
             "ok": True,
             "game_id": game_id,
-            "suspects": state["suspects"].get(name),
+            "hsuspects": state["suspects"].get(name),
             "challenge": state["challenge"].get(name),
             "locks": state["locks"],
             "commitments": state["commitments"].get(name, {}),
