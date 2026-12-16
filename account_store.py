@@ -1915,6 +1915,43 @@ def set_game_final_vote_locked(game_id, locked):
     finally:
         db.close()
 
+def set_game_final_vote_opened(game_id):
+    """Open final voting for one started game."""
+    init_db()
+
+    db = _connect()
+
+    try:
+        result = db.execute(
+            """
+            UPDATE upcoming_games
+            SET final_vote_opened = 1,
+                updated_at = ?
+            WHERE id = ?
+              AND status = 'started'
+              AND final_vote_locked = 0
+            """,
+            (_now(), game_id),
+        )
+
+        if result.rowcount != 1:
+            raise ValueError("Voting could not be opened for this game.")
+
+        db.commit()
+
+        return {
+            "ok": True,
+            "game_id": game_id,
+            "opened": True,
+        }
+
+    except Exception:
+        db.rollback()
+        raise
+
+    finally:
+        db.close()
+
 
 def get_game_final_vote_status(game_id, account_id):
     """Return this player's ballot and the game's voting lock status."""
