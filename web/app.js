@@ -1083,13 +1083,38 @@ async function openArchivistGameView(gameId, container, button) {
     scheduleHeading.textContent = "Game schedule";
     container.appendChild(scheduleHeading);
 
-    var schedule = document.createElement("pre");
-    schedule.textContent = JSON.stringify(
-      result.schedule || [],
-      null,
-      2
-    );
-    container.appendChild(schedule);
+    
+    var scheduleList = document.createElement("ul");
+    var releaseAudit = result.release_audit || [];
+
+    (result.schedule || []).forEach(function(entry) {
+      var item = document.createElement("li");
+      var audit = releaseAudit.find(function(record) {
+        return record.schedule_id === entry.id;
+      });
+
+      var status = "Scheduled";
+
+      if (entry.dynamic) {
+        status = "Dynamic — not yet automated";
+      } else if (audit) {
+        status = "Released (" + audit.release_source + ")";
+      }
+
+      item.textContent =
+        (entry.send_at || "No scheduled time") +
+        " — " +
+        (entry.target_type || "Unknown") +
+        " — " +
+        status +
+        " — " +
+        (entry.message || "No message text");
+
+      scheduleList.appendChild(item);
+    });
+
+    container.appendChild(scheduleList);
+
 
     var masterHeading = document.createElement("h4");
     masterHeading.textContent = "Archivist master file";
