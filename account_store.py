@@ -203,6 +203,12 @@ def init_db():
                 ADD COLUMN final_vote_opened INTEGER NOT NULL DEFAULT 0
             """)
 
+        if "final_reveal_published" not in game_columns:
+            db.execute("""
+                ALTER TABLE upcoming_games
+                ADD COLUMN final_reveal_published INTEGER NOT NULL DEFAULT 0
+            """)
+
         if "archivist_name" not in game_columns:
             db.execute("""
                 ALTER TABLE upcoming_games
@@ -2200,7 +2206,8 @@ def save_game_final_score_state(game_id, group, overrides):
 
         row = db.execute(
             """
-            SELECT g.status, s.group_json, s.overrides_json
+            SELECT g.status, g.final_reveal_published,
+                   s.group_json, s.overrides_json
             FROM upcoming_games g
             LEFT JOIN game_final_score_state s
               ON s.game_id = g.id
@@ -2208,6 +2215,9 @@ def save_game_final_score_state(game_id, group, overrides):
             """,
             (game_id,),
         ).fetchone()
+
+        if row["final_reveal_published"]:
+            raise ValueError("Final results have already been published.")
 
         if not row or row["status"] != "started":
             raise ValueError("This game is not active.")
@@ -2260,6 +2270,44 @@ def save_game_final_score_state(game_id, group, overrides):
             "group": current_group,
             "overrides": current_overrides,
         }
+
+    except Exception:
+        db.rollback()
+        raise
+
+    finally:
+        db.close()
+
+def mark_game_final_reveal_published(game_id):
+    """Permanently lock scoring facts after the final reveal is published."""
+    init_db()
+
+    db = _connect()
+
+    try:
+        db.execute("BEGIN IMMEDIATE")
+
+        result = db.execute(
+            """
+            UPDATE upcoming_games
+            SET final_reveal_published = 1,
+                updated_at = ?
+            WHERE id = ?
+              AND status = 'started'
+              AND final_vote_locked = 1
+              AND final_reveal_published = 0
+            """,
+            (_now(), game_id),
+        )
+
+        if result.rowcount != 1:
+            raise ValueError(
+                "Game is not ready for final reveal publication."
+            )
+
+        db.commit()
+
+        return {"ok": True, "game_id": game_id, "published": True}
 
     except Exception:
         db.rollback()
