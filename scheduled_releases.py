@@ -124,7 +124,7 @@ def process_due_releases(now=None):
                 score_result = calculate_game_final_scores(game_id)
                 reveal_text = render_reveal(
                     scenario,
-                    soft_pressure_state={},
+                    soft_pressure_state=get_game_soft_pressure_state(game_id),
                 )
 
                 payload = {
