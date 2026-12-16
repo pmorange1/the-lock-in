@@ -1948,10 +1948,31 @@ def register_player_routes(app, load_json, require_scenario):
                 exposed.append(match)
 
         lookout_path = None
-        if body.lookout_path:
+        if body.lookout_path is not None:
+            if role != "lookout":
+                raise HTTPException(
+                    400,
+                    "Only the Lookout can submit a Lookout path.",
+                )
+
             lookout_path = body.lookout_path.strip().lower()
             if lookout_path not in ("private", "shared"):
                 raise HTTPException(400, "Lookout path must be PRIVATE or SHARED.")
+
+        choice = None
+        if body.choice is not None:
+            if role != "double_dealer":
+                raise HTTPException(
+                    400,
+                    "Only the Double Dealer can submit this choice.",
+                )
+
+            choice = body.choice.strip().upper()
+            if choice not in ("A", "B"):
+                raise HTTPException(
+                    400,
+                    "Double Dealer choice must be A or B.",
+                )
 
         payload = {
             "vote": vote,
@@ -1960,7 +1981,7 @@ def register_player_routes(app, load_json, require_scenario):
             "rumour_influenced": bool(body.rumour_influenced),
             "treated_plant_as_real": bool(body.treated_plant_as_real),
             "lookout_path": lookout_path,
-            "choice": body.choice,
+            "choice": choice,
         }
 
         try:
