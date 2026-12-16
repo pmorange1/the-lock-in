@@ -19,10 +19,34 @@ BLANK = dict(vote="", exposed=[], mentions_bonus=False, rumour_influenced=False,
 
 def ensure_sheet(s):
     path = Path("final_sheet.json")
+
     if path.exists():
-        return json.loads(path.read_text(encoding="utf-8"))
-    sheet = blank_sheet(s)
-    path.write_text(json.dumps(sheet, indent=2), encoding="utf-8")
+        sheet = json.loads(path.read_text(encoding="utf-8"))
+    else:
+        sheet = blank_sheet(s)
+
+    group = sheet.setdefault("group", {})
+
+    confirmations = (
+        "witness_clue_used",
+        "archivist_secret_undisclosed",
+        "killer_motive_identified",
+        "rumour_influenced_group",
+    )
+
+    changed = False
+
+    for key in confirmations:
+        if key not in group:
+            group[key] = False
+            changed = True
+
+    if not path.exists() or changed:
+        path.write_text(
+            json.dumps(sheet, indent=2),
+            encoding="utf-8",
+        )
+
     return sheet
 
 
@@ -153,8 +177,23 @@ def gm_final_overview(s) -> dict:
 
 
 def blank_sheet(s):
-    return {"submissions": {p["name"]: dict(BLANK) for r, p in s["players"].items() if r != s["archivist"]["role"]},
-            "group": {"reconstructed_door2": False, "bonus_correct": False, "claimed_plant_ids": []}, "locked": False}
+    return {
+        "submissions": {
+            p["name"]: dict(BLANK)
+            for r, p in s["players"].items()
+            if r != s["archivist"]["role"]
+        },
+        "group": {
+            "reconstructed_door2": False,
+            "bonus_correct": False,
+            "claimed_plant_ids": [],
+            "witness_clue_used": False,
+            "archivist_secret_undisclosed": False,
+            "killer_motive_identified": False,
+            "rumour_influenced_group": False,
+        },
+        "locked": False,
+    }
 
 
 def compute_scores(s, sheet, threshold=EXPOSURE_THRESHOLD):
@@ -197,10 +236,12 @@ def compute_scores(s, sheet, threshold=EXPOSURE_THRESHOLD):
         if role == "lookout":
             return {"private": not exposed(n), "shared": named}.get((g("lookout_path") or "").lower(), False)
         if role in ("keyholder", "kitty_thief", "skimmer", "fraud_partner", "blackmailer"): return not exposed(n)
-        if role == "witness": return named
+        if role == "witness":
+            return named and bool(grp.get("witness_clue_used"))
         if role == "misinformed": return bool(g("vote")) and g("vote") not in X["misinformed"]["shortlist"]
         if role == "record_keeper": return named and not exposed(n)
-        if role == "rumourmonger": return any(sub[m].get("rumour_influenced") for m in others)
+        if role == "rumourmonger":
+            return bool(grp.get("rumour_influenced_group"))
         if role == "frame_artist": return sum(1 for m in others if sub[m].get("treated_plant_as_real")) >= 2
         if role == "protector": return votes[X["protector"]["target"]] < maj
         if role == "chaos_agent": return not named
@@ -215,8 +256,17 @@ def compute_scores(s, sheet, threshold=EXPOSURE_THRESHOLD):
         pts = []
         if r == AR:
             v = s["archivist"]["variant"]
-            agenda = {"loyal": named, "corrupt": not named, "chaotic": split and len(votes) >= 3,
-                      "self_interested": not exposed(n), "vengeful": named and bool(grp.get("killer_damaged"))}[v]
+            agenda = {
+                "loyal": named,
+                "corrupt": not named,
+                "chaotic": split and len(votes) >= 3,
+                "self_interested": bool(
+                    grp.get("archivist_secret_undisclosed")
+                ),
+                "vengeful": named and bool(
+                    grp.get("killer_motive_identified")
+                ),
+            }[v]
             if n in ovr: agenda = ovr[n]
             pts.append((f"agenda ({v.replace('_', '-')})", 2 if agenda else 0))
         else:
