@@ -22,7 +22,7 @@ from build_day5_reveal import render_reveal
 UK_TIME = ZoneInfo("Europe/London")
 
 
-def process_due_releases(now=None):
+def _process_due_releases_for_games(now, game_ids):
     """Process due releases and Day 5 voting actions."""
 
     now = now or datetime.now(UK_TIME)
@@ -33,7 +33,7 @@ def process_due_releases(now=None):
     released = 0
     skipped = 0
 
-    for game_id in list_started_game_ids():
+    for game_id in game_ids:
         schedule = read_game_json(
             game_id,
             "master_schedule.json",
@@ -314,3 +314,34 @@ def process_due_releases(now=None):
         "released": released,
         "skipped": skipped,
     }
+def process_due_releases(now=None):
+    """Process each started game independently."""
+
+    now = now or datetime.now(UK_TIME)
+
+    if now.tzinfo is None:
+        raise ValueError("Scheduler time must include a timezone.")
+
+    totals = {
+        "released": 0,
+        "skipped": 0,
+    }
+
+    for game_id in list_started_game_ids():
+        try:
+            result = _process_due_releases_for_games(
+                now,
+                [game_id],
+            )
+
+            totals["released"] += result["released"]
+            totals["skipped"] += result["skipped"]
+
+        except Exception as error:
+            print(
+                f"Scheduled release error for game "
+                f"{game_id}: {error}"
+            )
+            totals["skipped"] += 1
+
+    return totals
