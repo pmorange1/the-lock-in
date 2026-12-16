@@ -2041,6 +2041,7 @@ if ((el = t.closest("[data-inbox-item]"))) {
     });
   }
   on("btnAccountSignOut", accountSignOut);
+  on("btnAccountFinalVote", submitAccountFinalVote);
   on("btnPasswordChange", submitPasswordChange);
   on("btnPasswordChangeSignOut", accountSignOut);
 
