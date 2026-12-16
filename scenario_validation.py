@@ -41,6 +41,18 @@ def _check(condition, message, errors):
     if not condition:
         errors.append(message)
 
+def _valid_clock_time(value):
+    if not isinstance(value, str):
+        return False
+
+    match = re.fullmatch(r"(\d{2}):(\d{2})", value)
+
+    if not match:
+        return False
+
+    hour, minute = map(int, match.groups())
+    return 0 <= hour <= 23 and 0 <= minute <= 59
+
 
 def _unresolved_tokens(text):
     return sorted(set(UNRESOLVED_TOKEN.findall(text or "")))
@@ -324,8 +336,7 @@ def validate_scenario(
         for entry in door_passes:
             _check(
                 isinstance(entry, dict)
-                and isinstance(entry.get("time"), str)
-                and re.fullmatch(r"\d{2}:\d{2}", entry.get("time", "")) is not None
+                and _valid_clock_time(entry.get("time"))
                 and isinstance(entry.get("people"), int)
                 and not isinstance(entry.get("people"), bool)
                 and entry.get("people", 0) >= 1
@@ -335,6 +346,34 @@ def validate_scenario(
                 "Door 1 contains an invalid pass record.",
                 errors,
             )
+
+        if isinstance(door1_log, list):
+        log_times = [
+            entry["time"]
+            for entry in door1_log
+            if isinstance(entry, dict)
+            and _valid_clock_time(entry.get("time"))
+        ]
+
+        _check(
+            log_times == sorted(log_times),
+            "Door 1 log entries are not in chronological order.",
+            errors,
+        )
+
+    if isinstance(door_passes, list):
+        pass_times = [
+            entry["time"]
+            for entry in door_passes
+            if isinstance(entry, dict)
+            and _valid_clock_time(entry.get("time"))
+        ]
+
+        _check(
+            pass_times == sorted(pass_times),
+            "Door 1 pass records are not in chronological order.",
+            errors,
+        )
 
  
     # ------------------------------------------------------------
