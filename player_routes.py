@@ -742,10 +742,26 @@ def register_player_routes(app, load_json, require_scenario):
                 "This game has not been started."
             )
 
+        
         try:
-            return load_archivist_game_record(upcoming_game_id)
+            record = load_archivist_game_record(
+                upcoming_game_id
+            )
+
+            if game["status"] == "started":
+                from account_store import list_game_release_audit
+
+                record["release_audit"] = (
+                    list_game_release_audit(upcoming_game_id)
+                )
+            else:
+                record["release_audit"] = []
+
+            return record
+
         except (ValueError, OSError) as e:
             raise HTTPException(409, str(e))
+
 
     @app.post("/api/gm/upcoming-games")
     def gm_create_upcoming_game(body: UpcomingGameRequest):
