@@ -1062,19 +1062,31 @@ async function loadFinalScoringControls(gameId, panel, roster) {
     panel.textContent = "";
 
     var fields = [
-      {
-        key: "reconstructed_door2",
-        label: "Door 2 was reconstructed"
-      },
-      {
-        key: "bonus_correct",
-        label: "The scenario bonus was achieved"
-      },
-      {
-        key: "killer_damaged",
-        label: "The Killer damaged someone"
-      }
-    ];
+  {
+    key: "reconstructed_door2",
+    label: "Door 2 was reconstructed"
+  },
+  {
+    key: "bonus_correct",
+    label: "The scenario bonus was achieved"
+  },
+  {
+    key: "witness_clue_used",
+    label: "The genuine Witness clue was meaningfully used"
+  },
+  {
+    key: "archivist_secret_undisclosed",
+    label: "The Archivist's secret remained undisclosed"
+  },
+  {
+    key: "killer_motive_identified",
+    label: "The Killer's correct motive was identified"
+  },
+  {
+    key: "rumour_influenced_group",
+    label: "The rumour demonstrably influenced group suspicions or discussion"
+  }
+];
 
     var inputs = {};
 
@@ -1171,14 +1183,20 @@ async function loadFinalScoringControls(gameId, panel, roster) {
           {
             method: "PUT",
             body: JSON.stringify({
-              group: {
-                reconstructed_door2:
-                  inputs.reconstructed_door2.checked,
-                bonus_correct:
-                  inputs.bonus_correct.checked,
-                killer_damaged:
-                  inputs.killer_damaged.checked
-              },
+            group: {
+              reconstructed_door2:
+                inputs.reconstructed_door2.checked,
+              bonus_correct:
+                inputs.bonus_correct.checked,
+              witness_clue_used:
+                inputs.witness_clue_used.checked,
+              archivist_secret_undisclosed:
+                inputs.archivist_secret_undisclosed.checked,
+              killer_motive_identified:
+                inputs.killer_motive_identified.checked,
+              rumour_influenced_group:
+                inputs.rumour_influenced_group.checked
+            },
               overrides: updatedOverrides
             })
           }
