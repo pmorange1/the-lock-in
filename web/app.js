@@ -1048,7 +1048,8 @@ async function loadUpcomingEnrolments() {
 }
 
 
-async function loadFinalScoringControls(gameId, panel) {
+
+async function loadFinalScoringControls(gameId, panel, roster) {
   panel.textContent = "Loading scoring decisions…";
 
   try {
@@ -1098,6 +1099,50 @@ async function loadFinalScoringControls(gameId, panel) {
       panel.appendChild(label);
     });
 
+    var overrides = state.overrides || {};
+    var playerInputs = {};
+
+    var overrideHeading = document.createElement("h5");
+    overrideHeading.textContent = "Individual player objectives";
+    panel.appendChild(overrideHeading);
+
+    (roster || []).filter(function(player) {
+      return !player.is_archivist;
+    }).forEach(function(player) {
+      var label = document.createElement("label");
+      label.style.display = "block";
+      label.style.margin = "10px 0";
+
+      var name = player.player_name;
+      var select = document.createElement("select");
+      select.style.display = "block";
+      select.style.marginTop = "4px";
+
+      [
+        { value: "automatic", text: "Automatic — use normal scoring" },
+        { value: "true", text: "Force objective achieved" },
+        { value: "false", text: "Force objective not achieved" }
+      ].forEach(function(optionData) {
+        var option = document.createElement("option");
+        option.value = optionData.value;
+        option.textContent = optionData.text;
+        select.appendChild(option);
+      });
+
+      if (overrides[name] === true) {
+        select.value = "true";
+      } else if (overrides[name] === false) {
+        select.value = "false";
+      } else {
+        select.value = "automatic";
+      }
+
+      playerInputs[name] = select;
+      label.appendChild(document.createTextNode(name));
+      label.appendChild(select);
+      panel.appendChild(label);
+    });
+
     var saveButton = document.createElement("button");
     saveButton.type = "button";
     saveButton.className = "btn";
@@ -1111,6 +1156,14 @@ async function loadFinalScoringControls(gameId, panel) {
       status.textContent = "Saving…";
 
       try {
+        var updatedOverrides = {};
+
+        Object.keys(playerInputs).forEach(function(name) {
+          var value = playerInputs[name].value;
+          updatedOverrides[name] =
+            value === "automatic" ? null : value === "true";
+        });
+
         await api(
           "/api/gm/upcoming-games/" +
           encodeURIComponent(gameId) +
@@ -1126,7 +1179,7 @@ async function loadFinalScoringControls(gameId, panel) {
                 killer_damaged:
                   inputs.killer_damaged.checked
               },
-              overrides: {}
+              overrides: updatedOverrides
             })
           }
         );
