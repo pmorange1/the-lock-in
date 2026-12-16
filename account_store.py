@@ -2253,6 +2253,10 @@ def get_game_final_score_state(game_id):
             "bonus_correct": False,
             "claimed_plant_ids": [],
             "killer_damaged": False,
+            "witness_clue_used": False,
+            "archivist_secret_undisclosed": False,
+            "killer_motive_identified": False,
+            "rumour_influenced_group": False,
         }
         overrides = {}
 
@@ -2292,6 +2296,10 @@ def save_game_final_score_state(game_id, group, overrides):
         "bonus_correct",
         "claimed_plant_ids",
         "killer_damaged",
+        "witness_clue_used",
+        "archivist_secret_undisclosed",
+        "killer_motive_identified",
+        "rumour_influenced_group",
     }
 
     if set(group) - allowed_group_keys:
@@ -2301,6 +2309,10 @@ def save_game_final_score_state(game_id, group, overrides):
         "reconstructed_door2",
         "bonus_correct",
         "killer_damaged",
+        "witness_clue_used",
+        "archivist_secret_undisclosed",
+        "killer_motive_identified",
+        "rumour_influenced_group",
     ):
         if key in group and not isinstance(group[key], bool):
             raise ValueError(f"{key} must be true or false.")
@@ -2348,6 +2360,10 @@ def save_game_final_score_state(game_id, group, overrides):
             "bonus_correct": False,
             "claimed_plant_ids": [],
             "killer_damaged": False,
+            "witness_clue_used": False,
+            "archivist_secret_undisclosed": False,
+            "killer_motive_identified": False,
+            "rumour_influenced_group": False,
         }
         current_overrides = {}
 
