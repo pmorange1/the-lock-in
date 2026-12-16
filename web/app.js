@@ -1124,6 +1124,18 @@ async function openArchivistGameView(gameId, container, button) {
     master.textContent = result.master_file || "No master file.";
     container.appendChild(master);
 
+    
+    var scoringHeading = document.createElement("h4");
+    scoringHeading.textContent = "Day 5 final scoring";
+    container.appendChild(scoringHeading);
+
+    var scoringPanel = document.createElement("div");
+    scoringPanel.id = "finalScoringPanel";
+    scoringPanel.textContent =
+      "Final scoring decisions will appear here.";
+    container.appendChild(scoringPanel);
+
+
     button.textContent = "Refresh game view";
   } catch (e) {
     container.textContent = "Could not load game: " + e.message;
