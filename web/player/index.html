@@ -167,6 +167,76 @@
       Submit final vote
     </button>
   </div>
+  <div class="card" id="accountMomentsPanel" hidden>
+    <p class="eyebrow red">INVESTIGATION DECISIONS</p>
+    <h3>Day 3 — Top suspects</h3>
+    <p class="muted small">Name the two players you currently suspect. Your declaration is sealed until the scheduled recap.</p>
+
+    <label>First suspect
+      <select id="accountSuspectA">
+        <option value="">Choose a player</option>
+      </select>
+    </label>
+
+    <label>Second suspect
+      <select id="accountSuspectB">
+        <option value="">Choose a player</option>
+      </select>
+    </label>
+
+    <p id="accountSuspectsStatus" class="muted small"></p>
+    <p id="accountSuspectsError" class="error" hidden></p>
+    <button type="button" class="btn" id="btnAccountSuspects">
+      Seal my suspects
+    </button>
+
+    <hr>
+
+    <h3>Day 4 — Evidence challenge</h3>
+    <p class="muted small">Choose the one piece of public evidence you trust least.</p>
+
+    <label>Evidence
+      <select id="accountChallengeChoice">
+        <option value="">Choose evidence</option>
+      </select>
+    </label>
+
+    <p id="accountChallengeStatus" class="muted small"></p>
+    <p id="accountChallengeError" class="error" hidden></p>
+    <button type="button" class="btn" id="btnAccountChallenge">
+      Seal my challenge vote
+    </button>
+
+    <hr>
+
+    <div id="accountLookoutCommitment" hidden>
+      <h3>Private Lookout decision</h3>
+      <p class="muted small">Choose whether your information remains private or is shared.</p>
+      <select id="accountLookoutCommitmentChoice">
+        <option value="">Choose private or shared</option>
+        <option value="private">Private</option>
+        <option value="shared">Shared</option>
+      </select>
+      <button type="button" class="btn" id="btnAccountLookoutCommitment">
+        Seal Lookout decision
+      </button>
+      <p id="accountLookoutCommitmentStatus" class="muted small"></p>
+    </div>
+
+    <div id="accountDoubleDealerCommitment" hidden>
+      <h3>Private Double-Dealer decision</h3>
+      <p class="muted small">Choose which of your two conflicting objectives to pursue.</p>
+      <select id="accountDoubleDealerCommitmentChoice">
+        <option value="">Choose A or B</option>
+        <option value="a">A</option>
+        <option value="b">B</option>
+      </select>
+      <button type="button" class="btn" id="btnAccountDoubleDealerCommitment">
+        Seal Double-Dealer decision
+      </button>
+      <p id="accountDoubleDealerCommitmentStatus" class="muted small"></p>
+    </div>
+  </div>
 
   <div class="card">
     <p class="eyebrow red">HOUSE MESSAGES</p>
