@@ -1,6 +1,7 @@
 
 """Automatic scheduled releases for isolated Lock-In games."""
 
+from collections import Counter
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
@@ -144,6 +145,130 @@ def process_due_releases(now=None):
                     released += 1
 
                 continue
+
+            elif dynamic in (
+                "suspects_recap",
+                "challenge_open",
+                "challenge_result",
+            ):
+                scenario = read_game_json(
+                    game_id,
+                    "scenario.json",
+                    default=None,
+                )
+
+                if not isinstance(scenario, dict):
+                    raise ValueError(
+                        "The game scenario is unavailable for this release."
+                    )
+
+                state = get_game_soft_pressure_state(game_id)
+
+                if dynamic == "suspects_recap":
+                    declarations = state["suspects"]
+
+                    if not declarations:
+                        message = (
+                            "*TOP SUSPECTS — RECORDED*\n\n"
+                            "No declarations were recorded."
+                        )
+                    else:
+                        tally = Counter(
+                            name
+                            for pair in declarations.values()
+                            for name in pair
+                        )
+                        lines = [
+                            f"• {player}: {pair[0]} and {pair[1]}"
+                            for player, pair in declarations.items()
+                        ]
+                        top = ", ".join(
+                            f"{name} ({count})"
+                            for name, count in tally.most_common(3)
+                        )
+                        message = (
+                            "*TOP SUSPECTS — RECORDED*\n\n"
+                            + "\n".join(lines)
+                            + f"\n\n*Most named:* {top}"
+                            + "\n\n_These are on the record. "
+                            "They come back on Day 5._"
+                        )
+
+                elif dynamic == "challenge_open":
+                    evidence = scenario.get("evidence")
+
+                    if not isinstance(evidence, list):
+                        raise ValueError(
+                            "The game's public evidence list is invalid."
+                        )
+
+                    available = [
+                        item for item in evidence
+                        if isinstance(item, dict)
+                        and isinstance(item.get("day"), int)
+                        and not isinstance(item.get("day"), bool)
+                        and item["day"] <= 4
+                        and isinstance(item.get("no"), int)
+                        and isinstance(item.get("title"), str)
+                    ]
+
+                    if not available:
+                        raise ValueError(
+                            "No eligible public evidence was found."
+                        )
+
+                    evidence_lines = "\n".join(
+                        f"E{item['no']}. {item['title']}"
+                        for item in available
+                    )
+
+                    message = (
+                        "*DAY 4 — EVIDENCE CHALLENGE*\n\n"
+                        "One piece of public evidence may be misleading, "
+                        "planted or unreliable. Vote for the *one* you "
+                        "trust least before *20:30*.\n\n"
+                        + evidence_lines
+                        + "\n\n_The Archivist may comment but does not "
+                        "have to confirm or deny._"
+                    )
+
+                else:
+                    votes = state["challenge"]
+
+                    if not votes:
+                        message = (
+                            "*EVIDENCE CHALLENGE — RESULT*\n\n"
+                            "No votes were recorded."
+                        )
+                    else:
+                        tally = Counter(votes.values())
+                        evidence_titles = {
+                            item["no"]: item["title"]
+                            for item in scenario.get("evidence", [])
+                            if isinstance(item, dict)
+                            and isinstance(item.get("no"), int)
+                            and isinstance(item.get("title"), str)
+                        }
+                        highest = max(tally.values())
+                        winners = [
+                            number
+                            for number, count in tally.items()
+                            if count == highest
+                        ]
+                        lines = [
+                            f"E{number} "
+                            f"{evidence_titles.get(number, 'Unknown evidence')}: "
+                            f"{count} vote(s)"
+                            for number, count in tally.most_common()
+                        ]
+                        message = (
+                            "*EVIDENCE CHALLENGE — RESULT*\n\n"
+                            + "\n".join(lines)
+                            + "\n\n*Most challenged:* "
+                            + ", ".join(f"E{number}" for number in winners)
+                            + ".\n\n_Whether the group was right is "
+                            "revealed on Day 5._"
+                        )
 
             elif dynamic:
                 skipped += 1
