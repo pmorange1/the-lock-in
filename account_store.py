@@ -1994,6 +1994,48 @@ def get_game_final_vote_status(game_id, account_id):
     finally:
         db.close()
 
+def list_game_final_votes(game_id):
+    """Return all submitted ballots belonging to one started game."""
+    init_db()
+
+    db = _connect()
+
+    try:
+        game = db.execute(
+            """
+            SELECT status
+            FROM upcoming_games
+            WHERE id = ?
+            """,
+            (game_id,),
+        ).fetchone()
+
+        if not game or game["status"] != "started":
+            raise ValueError("This game is not active.")
+
+        rows = db.execute(
+            """
+            SELECT account_id, player_name, payload_json, submitted_at
+            FROM game_final_votes
+            WHERE game_id = ?
+            ORDER BY player_name COLLATE NOCASE
+            """,
+            (game_id,),
+        ).fetchall()
+
+        return [
+            {
+                "account_id": row["account_id"],
+                "player_name": row["player_name"],
+                "payload": json.loads(row["payload_json"]),
+                "submitted_at": row["submitted_at"],
+            }
+            for row in rows
+        ]
+
+    finally:
+        db.close()
+
 
 
 
