@@ -39,7 +39,7 @@ def calculate_game_final_scores(game_id):
 
     archivist_role = archivist.get("role")
 
-    if archivist_role not in ids.values():
+    if archivist_role not in ids:
         raise ValueError("The Archivist role is invalid.")
 
     voter_names = []
