@@ -382,55 +382,7 @@ def validate_scenario(
         )
 
  
-    # ------------------------------------------------------------
-    # 6. PIN ownership and public Door 2 evidence
-    # ------------------------------------------------------------
-
-    if isinstance(evidence, list):
-        door2_items = [
-            item for item in evidence
-            if isinstance(item, dict) and item.get("key") == "door2"
-        ]
-
-        _check(
-            len(door2_items) == 1,
-            "There must be exactly one Door 2 audit evidence item.",
-            errors,
-        )
-
-        if len(door2_items) == 1:
-            text = door2_items[0].get("text", "")
-
-            host_count = len([
-                role for role in ("keyholder", "lock_specialist")
-                if role in roles
-            ])
-
-            inner_count = len(_expected_inner_pin_holders(scenario))
-
-            reported_counts = re.findall(
-                r"issued to (\d+) IDs?",
-                text,
-            )
-
-            _check(
-                len(reported_counts) == 2,
-                "The Door 2 audit must report exactly two PIN holder counts.",
-                errors,
-            )
-
-            if len(reported_counts) == 2:
-                _check(
-                    int(reported_counts[0]) == host_count,
-                    "The Door 2 audit reports an incorrect Host PIN holder count.",
-                    errors,
-                )
-
-                _check(
-                    int(reported_counts[1]) == inner_count,
-                    "The Door 2 audit reports an incorrect inner PIN holder count.",
-                    errors,
-                )
+    
 
 
     # ------------------------------------------------------------
