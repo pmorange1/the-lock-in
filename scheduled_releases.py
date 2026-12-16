@@ -126,6 +126,7 @@ def _process_due_releases_for_games(now, game_ids):
                     reveal_text = render_reveal(
                         scenario,
                         soft_pressure_state=get_game_soft_pressure_state(game_id),
+                        planted_items_data=[],
                     )
 
                     payload = {
