@@ -13,6 +13,7 @@ from roles import ROLE, ELIGIBLE_ARCHIVIST
 from dossiers import render_dossier
 from archivist import render_archivist_file
 from variations import METHODS, RELEASE_PLANS, HERRINGS
+from evidence import build_door1, build_evidence
 
 
 CASE_REQUIREMENTS = {
@@ -41,6 +42,7 @@ def _check(condition, message, errors):
     if not condition:
         errors.append(message)
 
+
 def _valid_clock_time(value):
     if not isinstance(value, str):
         return False
@@ -55,7 +57,12 @@ def _valid_clock_time(value):
 
 
 def _unresolved_tokens(text):
-    return sorted(set(UNRESOLVED_TOKEN.findall(text or "")))
+    return sorted(
+        set(
+            match.group(0)
+            for match in UNRESOLVED_TOKEN.finditer(text or "")
+        )
+    )
 
 
 def _expected_inner_pin_holders(scenario):
@@ -66,10 +73,105 @@ def _expected_inner_pin_holders(scenario):
     holders = ["killer"]
     opener = variants.get("opener2")
 
-    if opener and opener != "killer":
+    if opener and opener != "killer" and opener in roles:
         holders.append(opener)
 
     return holders
+
+
+def _validate_reconstructed_door1(scenario, errors):
+    """Rebuild Door 1 records and compare them with stored records."""
+    door1_log = scenario.get("door1_log")
+    door_passes = scenario.get("door_passes")
+
+    if not isinstance(door1_log, list):
+        return
+
+    if not isinstance(door_passes, list):
+        return
+
+    try:
+        expected_log, expected_passes = build_door1(
+            scenario["ids"],
+            scenario["variants"],
+            set(scenario["ids"]),
+        )
+
+        _check(
+            door1_log == expected_log,
+            "Door 1 log entries do not match the scenario's actual access records.",
+            errors,
+        )
+
+        _check(
+            door_passes == expected_passes,
+            "Door 1 pass records do not match the scenario's actual movements.",
+            errors,
+        )
+
+    except Exception as exc:
+        errors.append(
+            f"Door 1 records could not be independently reconstructed: {exc}"
+        )
+
+
+def _validate_reconstructed_evidence(scenario, evidence, errors):
+    """Compare stored public evidence with freshly generated evidence."""
+    if not isinstance(evidence, list):
+        return
+
+    evidence_by_key = {
+        item.get("key"): item
+        for item in evidence
+        if isinstance(item, dict)
+    }
+
+    try:
+        expected_evidence = build_evidence(scenario)
+
+        expected_by_key = {
+            item.get("key"): item
+            for item in expected_evidence
+            if isinstance(item, dict)
+        }
+
+        _check(
+            set(evidence_by_key) == set(expected_by_key),
+            "Stored public evidence does not match the evidence generated from scenario facts.",
+            errors,
+        )
+
+        evidence_fields = (
+            "no",
+            "day",
+            "hour",
+            "title",
+            "text",
+            "summary",
+            "reliability",
+            "truth",
+        )
+
+        for key, expected_item in expected_by_key.items():
+            actual_item = evidence_by_key.get(key)
+
+            if actual_item is None:
+                continue
+
+            for field in evidence_fields:
+                _check(
+                    actual_item.get(field) == expected_item.get(field),
+                    (
+                        f"The {key} evidence {field} does not match "
+                        "the generated scenario facts."
+                    ),
+                    errors,
+                )
+
+    except Exception as exc:
+        errors.append(
+            f"Public evidence could not be independently reconstructed: {exc}"
+        )
 
 
 def validate_scenario(
@@ -107,7 +209,10 @@ def validate_scenario(
     _check(isinstance(bonus, dict), "Scenario bonus is missing or invalid.", errors)
     _check(isinstance(evidence, list), "Evidence must be a list.", errors)
 
-    if not all(isinstance(x, dict) for x in (ids, players, variants, archivist, case, bonus)):
+    if not all(
+        isinstance(x, dict)
+        for x in (ids, players, variants, archivist, case, bonus)
+    ):
         return errors
 
     roles = set(ids)
@@ -117,28 +222,60 @@ def validate_scenario(
     # 1. Role and player structure
     # ------------------------------------------------------------
 
-    _check(5 <= len(roles) <= 8, "A scenario must contain 5 to 8 total players, including the Archivist.", errors)
+    _check(
+        5 <= len(roles) <= 8,
+        "A scenario must contain 5 to 8 total players, including the Archivist.",
+        errors,
+    )
     _check("killer" in roles, "The scenario has no Killer.", errors)
-    _check(set(ids) == set(players), "Role assignments and player records do not contain the same roles.", errors)
+    _check(
+        set(ids) == set(players),
+        "Role assignments and player records do not contain the same roles.",
+        errors,
+    )
     _check(roles <= set(ROLE), "The scenario contains an unknown role.", errors)
 
     all_ids = list(ids.values())
-    _check(len(all_ids) == len(set(all_ids)), "Smart-lock IDs are not unique.", errors)
+    _check(
+        len(all_ids) == len(set(all_ids)),
+        "Smart-lock IDs are not unique.",
+        errors,
+    )
 
     expected_ids = {f"ID #{i}" for i in range(1, len(roles) + 1)}
-    _check(set(all_ids) == expected_ids, "Smart-lock IDs do not form the expected complete sequence.", errors)
+    _check(
+        set(all_ids) == expected_ids,
+        "Smart-lock IDs do not form the expected complete sequence.",
+        errors,
+    )
 
     names = [
         str(player.get("name") or "").strip().casefold()
         for player in players.values()
         if isinstance(player, dict)
     ]
-    _check(len(names) == len(roles), "One or more player records are invalid.", errors)
+    _check(
+        len(names) == len(roles),
+        "One or more player records are invalid.",
+        errors,
+    )
     _check(all(names), "One or more players have no name.", errors)
-    _check(len(names) == len(set(names)), "Player names are not unique.", errors)
+    _check(
+        len(names) == len(set(names)),
+        "Player names are not unique.",
+        errors,
+    )
 
-    _check(scenario.get("total") == len(roles), "Scenario total does not match its role count.", errors)
-    _check(scenario.get("voters") == len(roles) - 1, "Voter count does not exclude the Archivist correctly.", errors)
+    _check(
+        scenario.get("total") == len(roles),
+        "Scenario total does not match its role count.",
+        errors,
+    )
+    _check(
+        scenario.get("voters") == len(roles) - 1,
+        "Voter count does not exclude the Archivist correctly.",
+        errors,
+    )
     _check(
         scenario.get("majority") == (len(roles) - 1) // 2 + 1,
         "The majority threshold is incorrect.",
@@ -151,7 +288,11 @@ def validate_scenario(
 
     archivist_role = archivist.get("role")
 
-    _check(archivist_role in roles, "The Archivist role is not present in the scenario.", errors)
+    _check(
+        archivist_role in roles,
+        "The Archivist role is not present in the scenario.",
+        errors,
+    )
     _check(
         archivist_role in ELIGIBLE_ARCHIVIST,
         "The Archivist has been assigned a role that is not eligible.",
@@ -167,7 +308,11 @@ def validate_scenario(
 
     _check(
         archivist.get("variant") in (
-            "loyal", "corrupt", "chaotic", "self_interested", "vengeful"
+            "loyal",
+            "corrupt",
+            "chaotic",
+            "self_interested",
+            "vengeful",
         ),
         "The Archivist has an invalid agenda.",
         errors,
@@ -179,7 +324,11 @@ def validate_scenario(
 
     requirement = CASE_REQUIREMENTS.get(case_id)
 
-    _check(requirement is not None, f"Unknown case ID: {case_id!r}.", errors)
+    _check(
+        requirement is not None,
+        f"Unknown case ID: {case_id!r}.",
+        errors,
+    )
 
     if requirement:
         required_role = requirement["required_role"]
@@ -204,7 +353,10 @@ def validate_scenario(
             )
             _check(
                 archivist_role != required_role,
-                f"The required {required_role} bonus role cannot be assigned to the Archivist.",
+                (
+                    f"The required {required_role} bonus role "
+                    "cannot be assigned to the Archivist."
+                ),
                 errors,
             )
 
@@ -234,8 +386,10 @@ def validate_scenario(
     )
 
     allowed_openers = {"killer"}
+
     if "skimmer" in roles:
         allowed_openers.add("skimmer")
+
     if "kitty_thief" in roles:
         allowed_openers.add("kitty_thief")
 
@@ -259,7 +413,11 @@ def validate_scenario(
     )
 
     _check(
-        variants.get("exit_mode") in ("tailgate_kitty", "tailgate_skimmer", "wedge"),
+        variants.get("exit_mode") in (
+            "tailgate_kitty",
+            "tailgate_skimmer",
+            "wedge",
+        ),
         "The Killer has an invalid exit method.",
         errors,
     )
@@ -381,6 +539,8 @@ def validate_scenario(
             errors,
         )
 
+    _validate_reconstructed_door1(scenario, errors)
+
     # ------------------------------------------------------------
     # 6. PIN ownership and public Door 2 evidence
     # ------------------------------------------------------------
@@ -468,8 +628,14 @@ def validate_scenario(
         )
 
         required_evidence = {
-            "door1", "door2", "tox", "coaster",
-            "pins", "twist", "wifi", "draft",
+            "door1",
+            "door2",
+            "tox",
+            "coaster",
+            "pins",
+            "twist",
+            "wifi",
+            "draft",
         }
 
         if "kitty_thief" in roles:
@@ -534,7 +700,10 @@ def validate_scenario(
 
             _check(
                 item.get("reliability") in (
-                    "reliable", "ambiguous", "red herring", "planted"
+                    "reliable",
+                    "ambiguous",
+                    "red herring",
+                    "planted",
                 ),
                 f"Evidence {item.get('key')} has an invalid reliability classification.",
                 errors,
@@ -578,12 +747,14 @@ def validate_scenario(
                     errors,
                 )
 
-        # Door 1 evidence must retain its correct explanation.
         check_evidence_truth(
             "door1",
-            "The log is accurate. Untapped passes (a second person on one tap, or a held door) do not show in it.",
+            (
+                "The log is accurate. Untapped passes "
+                "(a second person on one tap, or a held door) "
+                "do not show in it."
+            ),
         )
-
 
         check_evidence_truth(
             "door2",
@@ -595,7 +766,6 @@ def validate_scenario(
             ),
         )
 
-        # Murder method and toxicology.
         murder_method = variants.get("murder_method")
 
         if murder_method in METHODS:
@@ -604,7 +774,6 @@ def validate_scenario(
                 METHODS[murder_method]["tox_summary"],
             )
 
-        # Coaster ownership.
         coaster_owner = variants.get("coaster_owner")
 
         if coaster_owner in ids:
@@ -614,7 +783,6 @@ def validate_scenario(
                 f"({ROLE[coaster_owner]['name']}).",
             )
 
-        # PIN evidence must match the actual opening method.
         check_evidence_truth(
             "pins",
             (
@@ -624,7 +792,6 @@ def validate_scenario(
             ),
         )
 
-        # Wi-Fi evidence must identify the actual owner.
         wifi_owner = variants.get("wifi_owner")
 
         if wifi_owner in ids:
@@ -633,7 +800,6 @@ def validate_scenario(
                 f"The Wi-Fi gap is {ids[wifi_owner]} ({wifi_owner}).",
             )
 
-        # The unsent draft must refer to the actual Killer motive.
         motive = scenario.get("motive")
 
         if isinstance(motive, dict) and isinstance(motive.get("short"), str):
@@ -642,7 +808,6 @@ def validate_scenario(
                 f"The draft points at the Killer's motive ({motive['short']}).",
             )
 
-        # Kitty Thief evidence must match the glove assignment.
         if "kitty_thief" in roles:
             glove_by = variants.get("glove_by")
 
@@ -658,13 +823,11 @@ def validate_scenario(
                 "The envelope was swapped at 22:55.",
             )
 
-        # The scenario's twist must remain a genuine extra clue.
         check_evidence_truth(
             "twist",
             "A true extra clue.",
         )
-        # Red-herring evidence must match its assigned innocent player
-        # and the actual explanation for their suspicious behaviour.
+
         red_herring = scenario.get("red_herring")
 
         if isinstance(red_herring, dict):
@@ -681,6 +844,9 @@ def validate_scenario(
                     "herring",
                     expected_herring_truth,
                 )
+
+        # Rebuild the entire evidence set from the scenario source data.
+        _validate_reconstructed_evidence(scenario, evidence, errors)
 
     _check(
         scenario.get("release_plan") in RELEASE_PLANS,
@@ -704,11 +870,13 @@ def validate_scenario(
                 continue
 
             dossier = render_dossier(role, scenario)
+
             _check(
                 not UNRESOLVED_TOKEN.search(dossier),
                 f"The {role} dossier contains an unresolved case token.",
                 errors,
             )
+
     except Exception as exc:
         errors.append(f"A player dossier could not be rendered: {exc}")
 
@@ -727,10 +895,13 @@ def validate_scenario(
                 "The saved Archivist master file differs from the rendered scenario truth.",
                 errors,
             )
-    except Exception as exc:
-        errors.append(f"The Archivist master file could not be rendered: {exc}")
 
-        # ------------------------------------------------------------
+    except Exception as exc:
+        errors.append(
+            f"The Archivist master file could not be rendered: {exc}"
+        )
+
+    # ------------------------------------------------------------
     # 9. Generated player packets
     # ------------------------------------------------------------
 
@@ -780,7 +951,10 @@ def validate_scenario(
                     _check(
                         isinstance(dossier, str)
                         and not UNRESOLVED_TOKEN.search(dossier),
-                        f"The {role} packet is missing a rendered dossier or contains an unresolved token.",
+                        (
+                            f"The {role} packet is missing a rendered "
+                            "dossier or contains an unresolved token."
+                        ),
                         errors,
                     )
 
@@ -816,7 +990,10 @@ def validate_scenario(
 
                 _check(
                     recipient in investigator_names,
-                    "Private intelligence is addressed to someone outside the investigator roster.",
+                    (
+                        "Private intelligence is addressed to someone "
+                        "outside the investigator roster."
+                    ),
                     errors,
                 )
 
@@ -942,7 +1119,10 @@ def validate_scenario(
             _check(
                 Counter(public_evidence_numbers)
                 == Counter(expected_numbers),
-                "The release schedule does not contain every public evidence item exactly once.",
+                (
+                    "The release schedule does not contain every "
+                    "public evidence item exactly once."
+                ),
                 errors,
             )
 
@@ -967,7 +1147,10 @@ def validate_scenario(
 
                     _check(
                         recipient in investigator_names,
-                        "A private scheduled message is addressed outside the investigator roster.",
+                        (
+                            "A private scheduled message is addressed "
+                            "outside the investigator roster."
+                        ),
                         errors,
                     )
 
@@ -982,7 +1165,10 @@ def validate_scenario(
                     if isinstance(message, str):
                         _check(
                             not UNRESOLVED_TOKEN.search(message),
-                            "A scheduled private message contains an unresolved case token.",
+                            (
+                                "A scheduled private message contains "
+                                "an unresolved case token."
+                            ),
                             errors,
                         )
 
