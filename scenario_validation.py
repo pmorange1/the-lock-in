@@ -542,7 +542,7 @@ def validate_scenario(
     except Exception as exc:
         errors.append(f"The Archivist master file could not be rendered: {exc}")
 
-    # ------------------------------------------------------------
+        # ------------------------------------------------------------
     # 9. Generated player packets
     # ------------------------------------------------------------
 
@@ -554,7 +554,11 @@ def validate_scenario(
         )
 
         if isinstance(packets, list):
-            packet_roles = [p.get("role_key") for p in packets if isinstance(p, dict)]
+            packet_roles = [
+                p.get("role_key")
+                for p in packets
+                if isinstance(p, dict)
+            ]
 
             _check(
                 len(packet_roles) == len(roles)
@@ -569,6 +573,7 @@ def validate_scenario(
                     continue
 
                 role = packet.get("role_key")
+
                 _check(
                     packet.get("smart_lock_id") == ids.get(role),
                     f"The {role} packet has the wrong smart-lock ID.",
@@ -582,18 +587,25 @@ def validate_scenario(
                         errors,
                     )
                 else:
-                    _check(
-                        isinstance(packet.get("dossier"), str)
-                        and not UNRESOLVED_TOKEN.search(packet.get("dossier", "")),
-                        f"The {role} packet is missing a rendered dossier or contains an unresolved token.",
+                    dossier = packet.get("dossier")
 
+                    _check(
+                        isinstance(dossier, str)
+                        and not UNRESOLVED_TOKEN.search(dossier),
+                        f"The {role} packet is missing a rendered dossier or contains an unresolved token.",
+                        errors,
+                    )
 
     # ------------------------------------------------------------
     # 10. Private intelligence recipients
     # ------------------------------------------------------------
 
     if intel_drops is not None:
-        _check(isinstance(intel_drops, list), "Private intelligence drops must be a list.", errors)
+        _check(
+            isinstance(intel_drops, list),
+            "Private intelligence drops must be a list.",
+            errors,
+        )
 
         if isinstance(intel_drops, list):
             investigator_names = {
@@ -610,7 +622,9 @@ def validate_scenario(
                     errors.append("A private intelligence drop is invalid.")
                     continue
 
-                recipient = str(drop.get("recipient_name") or "").strip().casefold()
+                recipient = str(
+                    drop.get("recipient_name") or ""
+                ).strip().casefold()
 
                 _check(
                     recipient in investigator_names,
@@ -621,35 +635,45 @@ def validate_scenario(
                 if recipient in investigator_names:
                     received_counts[recipient] += 1
 
+                message = drop.get("message")
+
                 _check(
-                    bool(drop.get("message")),
-                    "A private intelligence drop has no message.",
+                    isinstance(message, str) and bool(message.strip()),
+                    "A private intelligence drop has no valid message.",
                     errors,
                 )
 
-                _check(
-                    isinstance(drop.get("message"), str)
-                    and not UNRESOLVED_TOKEN.search(drop.get("message", "")),
-                    "Private intelligence contains an unresolved case token.",
-                    errors,
-                )
+                if isinstance(message, str):
+                    _check(
+                        not UNRESOLVED_TOKEN.search(message),
+                        "Private intelligence contains an unresolved case token.",
+                        errors,
+                    )
 
             for name in sorted(investigator_names):
                 _check(
                     received_counts[name] >= 1,
                     f"Investigator {name!r} has no private intelligence.",
                     errors,
-                ) 
+                )
 
     # ------------------------------------------------------------
     # 11. Account assignments
     # ------------------------------------------------------------
 
     if assignments is not None:
-        _check(isinstance(assignments, list), "Player assignments must be a list.", errors)
+        _check(
+            isinstance(assignments, list),
+            "Player assignments must be a list.",
+            errors,
+        )
 
         if isinstance(assignments, list):
-            assigned_roles = [a.get("role_key") for a in assignments if isinstance(a, dict)]
+            assigned_roles = [
+                a.get("role_key")
+                for a in assignments
+                if isinstance(a, dict)
+            ]
 
             _check(
                 len(assigned_roles) == len(roles)
@@ -681,7 +705,11 @@ def validate_scenario(
     # ------------------------------------------------------------
 
     if schedule is not None:
-        _check(isinstance(schedule, list), "The release schedule must be a list.", errors)
+        _check(
+            isinstance(schedule, list),
+            "The release schedule must be a list.",
+            errors,
+        )
 
         if isinstance(schedule, list):
             send_times = [
@@ -691,10 +719,17 @@ def validate_scenario(
             ]
 
             _check(
-                send_times == sorted(send_times),
-                "The release schedule is not sorted by send time.",
+                all(isinstance(value, str) for value in send_times),
+                "One or more scheduled entries have an invalid send time.",
                 errors,
             )
+
+            if all(isinstance(value, str) for value in send_times):
+                _check(
+                    send_times == sorted(send_times),
+                    "The release schedule is not sorted by send time.",
+                    errors,
+                )
 
             public_evidence_numbers = [
                 item.get("evidence_no")
@@ -710,13 +745,15 @@ def validate_scenario(
             ] if isinstance(evidence, list) else []
 
             _check(
-                len(public_evidence_numbers) == len(set(public_evidence_numbers)),
+                len(public_evidence_numbers)
+                == len(set(public_evidence_numbers)),
                 "The release schedule contains duplicate public evidence releases.",
                 errors,
             )
 
             _check(
-                Counter(public_evidence_numbers) == Counter(expected_numbers),
+                Counter(public_evidence_numbers)
+                == Counter(expected_numbers),
                 "The release schedule does not contain every public evidence item exactly once.",
                 errors,
             )
@@ -725,25 +762,40 @@ def validate_scenario(
                 str(players[role].get("name", "")).casefold()
                 for role in roles
                 if role != archivist_role
+                and isinstance(players.get(role), dict)
             }
 
             for item in schedule:
                 if not isinstance(item, dict):
-                    errors.append("The release schedule contains an invalid entry.")
+                    errors.append(
+                        "The release schedule contains an invalid entry."
+                    )
                     continue
 
                 if item.get("target_type") == "dm":
-                    recipient = str(item.get("recipient_name") or "").casefold()
+                    recipient = str(
+                        item.get("recipient_name") or ""
+                    ).casefold()
+
                     _check(
                         recipient in investigator_names,
                         "A private scheduled message is addressed outside the investigator roster.",
                         errors,
                     )
 
+                    message = item.get("message")
+
                     _check(
-                        not UNRESOLVED_TOKEN.search(item.get("message", "")),
-                        "A scheduled private message contains an unresolved case token.",
+                        isinstance(message, str),
+                        "A scheduled private message has invalid content.",
                         errors,
                     )
+
+                    if isinstance(message, str):
+                        _check(
+                            not UNRESOLVED_TOKEN.search(message),
+                            "A scheduled private message contains an unresolved case token.",
+                            errors,
+                        )
 
     return errors
