@@ -297,7 +297,7 @@ for total, case in ((5, cases[0]), (6, cases[1]), (7, cases[2]), (8, cases[3]), 
             lines = "\nPLAYERS[:] = [p for p in PLAYERS if p['name'] == ARCHIVIST_NAME]" + "".join(
                 f"\nPLAYERS.append({{'name': {n!r}, 'phone': '+4477009001{i:02d}'}})" for i, n in enumerate(HUMANS[:total - 1]))
             open(os.path.join(d, "game_config.py"), "a").write(lines + "\n")
-        run = lambda *a: subprocess.run([sys.executable, *a], cwd=d, capture_output=True, text=True, check=True).stdout
+        run = lambda *a: subprocess.run([sys.executable, *a], cwd=d, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, check=True).stdout
         run("start_fresh_game.py", "--seed", "3", "--case", case, "--start-date", "2026-12-07")
         run("wrap_up_day5.py")
         sc = json.load(open(os.path.join(d, "scenario.json"), encoding="utf-8"))
