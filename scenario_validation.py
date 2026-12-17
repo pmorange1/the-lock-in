@@ -1077,11 +1077,14 @@ def validate_scenario(
         if "kitty_thief" in roles:
             glove_by = variants.get("glove_by")
 
-            if glove_by in ids:
-                check_evidence_truth(
-                    "glove",
-                    "reliable" if glove_by == "kitty_thief" else "planted",
-                )
+                if glove_by in ids:
+                    glove_truth = (
+                        f"Gloves are {ids['kitty_thief']}'s; "
+                        f"left by {ids[glove_by]} "
+                        f"({ROLE[glove_by]['name']})."
+                    )
+
+                    check_evidence_truth("glove", glove_truth)
 
             check_evidence_truth(
                 "envelope",
