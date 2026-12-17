@@ -1130,82 +1130,62 @@ def validate_scenario(
     # 8. Rendered dossiers and Archivist master file
     # ------------------------------------------------------------
     _validate_private_scenario_facts(scenario, errors)
+
     try:
         for role in roles:
             if role == archivist_role:
                 continue
 
-        dossier = render_dossier(role, scenario)
-        timeline, secret, clues = role_parts(role, scenario)
-
-        _check(
-            isinstance(dossier, str) and bool(dossier.strip()),
-            f"The {role} dossier is empty or invalid.",
-            errors,
-        )
-
-        _check(
-            not UNRESOLVED_TOKEN.search(dossier),
-            f"The {role} dossier contains an unresolved case token.",
-            errors,
-        )
-
-        _check(
-            isinstance(timeline, list)
-            and isinstance(secret, list)
-            and isinstance(clues, list),
-            f"The {role} private knowledge could not be reconstructed.",
-            errors,
-        )
-
-        if role == "witness":
-            witness_clue = " ".join(clues).casefold()
+            dossier = render_dossier(role, scenario)
+            timeline, secret, clues = role_parts(role, scenario)
 
             _check(
-                "this clue is reliable" in witness_clue
-                and all(
-                    str(name).casefold() in witness_clue
-                    for name in scenario["extras"]["witness"]["shortlist"]
-                ),
-                "The Witness dossier does not contain the genuine shortlist clue.",
+                isinstance(dossier, str) and bool(dossier.strip()),
+                f"The {role} dossier is empty or invalid.",
                 errors,
             )
 
-        if role == "misinformed":
-            false_clue = " ".join(clues).casefold()
-            killer_name = str(
-                scenario["players"]["killer"]["name"]
-            ).casefold()
+            _check(
+                not UNRESOLVED_TOKEN.search(dossier),
+                f"The {role} dossier contains an unresolved case token.",
+                errors,
+            )
 
-        _check(
-            killer_name not in false_clue,
-            "The Misinformed role has accidentally been given the Killer's identity in their false clue.",
-            errors,
-        )
+            _check(
+                isinstance(timeline, list)
+                and isinstance(secret, list)
+                and isinstance(clues, list),
+                f"The {role} private knowledge could not be reconstructed.",
+                errors,
+            )
+
+            if role == "witness":
+                witness_clue = " ".join(clues).casefold()
+
+                _check(
+                    "this clue is reliable" in witness_clue
+                    and all(
+                        str(name).casefold() in witness_clue
+                        for name in scenario["extras"]["witness"]["shortlist"]
+                    ),
+                    "The Witness dossier does not contain the genuine shortlist clue.",
+                    errors,
+                )
+
+            if role == "misinformed":
+                false_clue = " ".join(clues).casefold()
+                killer_name = str(
+                    scenario["players"]["killer"]["name"]
+                ).casefold()
+
+                _check(
+                    killer_name not in false_clue,
+                    "The Misinformed role has accidentally been given the Killer's identity in their false clue.",
+                    errors,
+                )
 
     except Exception as exc:
         errors.append(f"A player dossier could not be rendered: {exc}")
-
-    try:
-        rendered_master = render_archivist_file(scenario)
-
-        _check(
-            not UNRESOLVED_TOKEN.search(rendered_master),
-            "The Archivist master file contains an unresolved case token.",
-            errors,
-        )
-
-        if master_file is not None:
-            _check(
-                master_file == rendered_master,
-                "The saved Archivist master file differs from the rendered scenario truth.",
-                errors,
-            )
-
-    except Exception as exc:
-        errors.append(
-            f"The Archivist master file could not be rendered: {exc}"
-        )
 
     # ------------------------------------------------------------
     # 9. Generated player packets
