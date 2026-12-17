@@ -421,3 +421,89 @@ def check_generation_failure_safety():
 
 check_generation_failure_safety()
 print("ALL CHECKS PASSED")
+
+
+def check_generation_success():
+    enrolments = [
+        {"account_id": f"success-test-account-{i}", "player_name": name}
+        for i, name in enumerate(HUMANS[:4], start=1)
+    ]
+
+    with tempfile.TemporaryDirectory() as tmp:
+        data_root = Path(tmp) / "data"
+        games_root = data_root / "games"
+        target = games_root / "successful-generation-test"
+        target.mkdir(parents=True)
+
+        with patch.object(game_builder, "DATA", data_root), \
+             patch.object(
+                 game_builder,
+                 "ensure_data_dir",
+                 lambda: data_root.mkdir(parents=True, exist_ok=True),
+             ), \
+             patch.object(
+                 game_builder,
+                 "game_dir",
+                 lambda game_id: target,
+             ):
+
+            result = game_builder.build_game(
+                game_id="successful-generation-test",
+                title="Automated successful generation test",
+                case_id=cases[0],
+                start_date="2026-12-07",
+                enrolments=enrolments,
+                archivist_name=g.ARCHIVIST_NAME,
+                archivist_account_id="success-test-archivist",
+            )
+
+        assert result["ok"] is True, result
+        assert result["status"] == "prepared", result
+        assert result["validation_passed"] is True, result
+        assert 1 <= result["generation_attempts"] <= 10
+
+        expected_files = {
+            "scenario.json",
+            "game_packets.json",
+            "day5_solution_key.json",
+            "player_assignments.json",
+            "archivist_master_file.txt",
+            "private_intel_drops.json",
+            "master_schedule.json",
+            "game_manifest.json",
+        }
+
+        actual_files = {p.name for p in target.iterdir() if p.is_file()}
+        assert actual_files == expected_files, actual_files
+
+        manifest = json.loads(
+            (target / "game_manifest.json").read_text(encoding="utf-8")
+        )
+        assert manifest["status"] == "prepared"
+        assert manifest["validation_passed"] is True
+        assert manifest["game_id"] == "successful-generation-test"
+
+        scenario = json.loads(
+            (target / "scenario.json").read_text(encoding="utf-8")
+        )
+        assignments = json.loads(
+            (target / "player_assignments.json").read_text(encoding="utf-8")
+        )
+
+        assert len(scenario["ids"]) == 5
+        assert len(assignments) == 5
+        assert {
+            item["account_id"] for item in assignments
+        } == {
+            *(item["account_id"] for item in enrolments),
+            "success-test-archivist",
+        }
+
+        assert not list(games_root.glob("*.building-*"))
+
+    print("generation success and publication OK")
+
+
+check_generation_success()
+print("ALL CHECKS PASSED")
+
