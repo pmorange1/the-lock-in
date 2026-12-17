@@ -31,10 +31,21 @@ def below_at(s, hhmm):
 
 def pin_holders(s):
     v, pr = s["variants"], s["ids"]
-    second = ("kitty_thief" if v["opener2"] == "kitty_thief" else "skimmer" if "skimmer" in pr
-              else "lock_specialist" if "lock_specialist" in pr else None)
-    return {"host": [r for r in ("keyholder", "lock_specialist") if r in pr], "inner": ["killer"] + ([second] if second else [])}
 
+    opener = v.get("opener2")
+
+    inner_holders = ["killer"]
+
+    if opener and opener != "killer" and opener in pr:
+        inner_holders.append(opener)
+
+    return {
+        "host": [
+            role for role in ("keyholder", "lock_specialist")
+            if role in pr
+        ],
+        "inner": inner_holders,
+    }
 
 def nest_counts(s):
     people = {r for t in range(_m("23:10"), _m("23:15")) for r in below_at(s, f"{t // 60:02d}:{t % 60:02d}")}
