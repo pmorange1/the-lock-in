@@ -423,6 +423,46 @@ async function loadPlayerAccounts() {
 }
 
 
+async function loadArchivistAccountOptions() {
+  var select = $("upcomingGameArchivistAccount");
+  if (!select) return;
+
+  select.innerHTML =
+    '<option value="">Loading registered accounts…</option>';
+
+  try {
+    var result = await api("/api/gm/player-accounts");
+    var accounts = (result.accounts || []).filter(function(account) {
+      return account.is_active;
+    });
+
+    select.innerHTML =
+      '<option value="">Select a registered account</option>';
+
+    if (!accounts.length) {
+      select.innerHTML =
+        '<option value="">No active accounts available</option>';
+      return;
+    }
+
+    accounts.forEach(function(account) {
+      var option = document.createElement("option");
+      option.value = account.id;
+      option.textContent = account.email;
+      select.appendChild(option);
+    });
+  } catch (error) {
+    select.innerHTML =
+      '<option value="">Could not load accounts</option>';
+
+    var status = $("upcomingGameStatus");
+    if (status) {
+      status.textContent =
+        "Could not load Archivist accounts: " + error.message;
+    }
+  }
+}
+
 /* =====================================================
    GM HOUSE CHAT — READ-ONLY LIVE MONITOR
 ===================================================== */
@@ -831,9 +871,11 @@ async function createUpcomingGame() {
   var caseId = $("upcomingGameCase").value;
   var startDate = $("upcomingGameDate").value;
   var archivistName = $("upcomingGameArchivist").value.trim();
+  var archivistAccountId = $("upcomingGameArchivistAccount").value;
 
-  if (!title || !caseId || !startDate || !archivistName) {
-    status.textContent = "Please complete all four fields.";
+  if (!title || !caseId || !startDate || !archivistName || !archivistAccountId) {
+    status.textContent =
+      "Please complete all fields and select a registered Archivist account.";
     return;
   }
 
@@ -847,7 +889,8 @@ async function createUpcomingGame() {
         title: title,
         case_id: caseId,
         start_date: startDate,
-        archivist_name: archivistName
+        archivist_name: archivistName,
+        archivist_account_id: archivistAccountId
       })
     });
 
@@ -855,6 +898,7 @@ async function createUpcomingGame() {
     $("upcomingGameTitle").value = "";
     $("upcomingGameDate").value = "";
     $("upcomingGameArchivist").value = "";
+    $("upcomingGameArchivistAccount").value = "";
 
   } catch (e) {
     status.textContent = "Could not publish: " + e.message;
@@ -1357,6 +1401,7 @@ async function openArchivistGameView(gameId, container, button) {
   }
 }
 function init(){
+  loadArchivistAccountOptions();
   document.querySelectorAll(".nav-item").forEach(function(b){b.addEventListener("click",function(){view(b.dataset.view);});});
   document.querySelectorAll(".bottom-nav button").forEach(function(b){b.addEventListener("click",function(){view(b.dataset.view);});});
   document.querySelectorAll("[data-jump]").forEach(function(b){b.addEventListener("click",function(){view(b.getAttribute("data-jump"));});});
