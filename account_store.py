@@ -217,12 +217,11 @@ def init_db():
                 ADD COLUMN final_reveal_published INTEGER NOT NULL DEFAULT 0
             """)
 
-        if "archivist_name" not in game_columns:
+        if "archivist_account_id" not in game_columns:
             db.execute("""
                 ALTER TABLE upcoming_games
-                ADD COLUMN archivist_name TEXT NOT NULL DEFAULT ''
+                ADD COLUMN archivist_account_id TEXT
             """)
-
         if "generation_lock_token" not in game_columns:
             db.execute("""
                 ALTER TABLE upcoming_games
