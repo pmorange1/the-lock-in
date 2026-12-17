@@ -12,7 +12,7 @@ from collections import Counter
 from roles import ROLE, ELIGIBLE_ARCHIVIST
 from dossiers import render_dossier
 from archivist import render_archivist_file
-from variations import METHODS, RELEASE_PLANS
+from variations import METHODS, RELEASE_PLANS, method_of
 
 
 CASE_REQUIREMENTS = {
@@ -556,6 +556,119 @@ def validate_scenario(
             set(evidence_numbers) == set(range(1, len(evidence) + 1)),
             "Evidence release numbers do not form a complete sequence.",
             errors,
+        )
+
+        # ------------------------------------------------------------
+        # Evidence truth must match the underlying scenario
+        # ------------------------------------------------------------
+
+        evidence_by_key = {
+            item.get("key"): item
+            for item in evidence
+            if isinstance(item, dict)
+        }
+
+        def check_evidence_truth(key, expected):
+            item = evidence_by_key.get(key)
+
+            if item is not None:
+                _check(
+                    item.get("truth") == expected,
+                    f"The {key} evidence truth contradicts the scenario.",
+                    errors,
+                )
+
+        # Door 1 evidence must retain its correct explanation.
+        check_evidence_truth(
+            "door1",
+            "The log is accurate. Untapped passes (a second person on one tap, or a held door) do not show in it.",
+        )
+
+        # Door 2 PIN ownership and opening method.
+        host_holders = [
+            role for role in ("keyholder", "lock_specialist")
+            if role in roles
+        ]
+
+        inner_holders = _expected_inner_pin_holders(scenario)
+
+        check_evidence_truth(
+            "door2",
+            "Door 2 method this run: "
+            + (
+                "both PINs at 23:14"
+                if variants.get("door2_method") == "pin"
+                else "the latch was left ajar from the 23:10 opening"
+            ),
+        )
+
+        # Murder method and toxicology.
+        murder_method = variants.get("murder_method")
+
+        if murder_method in METHODS:
+            check_evidence_truth(
+                "tox",
+                METHODS[murder_method]["tox_summary"],
+            )
+
+        # Coaster ownership.
+        coaster_owner = variants.get("coaster_owner")
+
+        if coaster_owner in ids:
+            check_evidence_truth(
+                "coaster",
+                f"The coaster belongs to {ids[coaster_owner]} "
+                f"({ROLE[coaster_owner]['name']}).",
+            )
+
+        # PIN evidence must match the actual opening method.
+        check_evidence_truth(
+            "pins",
+            (
+                "Both PINs came together at 23:14."
+                if variants.get("door2_method") == "pin"
+                else "The latch was left ajar by the 23:10 opening."
+            ),
+        )
+
+        # Wi-Fi evidence must identify the actual owner.
+        wifi_owner = variants.get("wifi_owner")
+
+        if wifi_owner in ids:
+            check_evidence_truth(
+                "wifi",
+                f"The Wi-Fi gap is {ids[wifi_owner]} ({wifi_owner}).",
+            )
+
+        # The unsent draft must refer to the actual Killer motive.
+        motive = scenario.get("motive")
+
+        if isinstance(motive, dict) and isinstance(motive.get("short"), str):
+            check_evidence_truth(
+                "draft",
+                f"The draft points at the Killer's motive ({motive['short']}).",
+            )
+
+        # Kitty Thief evidence must match the glove assignment.
+        if "kitty_thief" in roles:
+            glove_by = variants.get("glove_by")
+
+            if glove_by in ids:
+                check_evidence_truth(
+                    "glove",
+                    f"Gloves are {ids['kitty_thief']}; left by "
+                    f"{ids[glove_by]} ({ROLE[glove_by]['name']}).",
+                )
+
+            check_evidence_truth(
+                "envelope",
+                "The envelope was swapped at 22:55.",
+            )
+
+        # The scenario's twist must remain a genuine extra clue.
+        check_evidence_truth(
+            "twist",
+            "A true extra clue.",
         )
 
     _check(
