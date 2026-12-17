@@ -455,7 +455,11 @@ def validate_scenario(
     # ------------------------------------------------------------
 
     if isinstance(evidence, list):
-        keys = [item.get("key") for item in evidence if isinstance(item, dict)]
+        keys = [
+            item.get("key")
+            for item in evidence
+            if isinstance(item, dict)
+        ]
 
         _check(
             len(keys) == len(set(keys)),
@@ -471,11 +475,24 @@ def validate_scenario(
         if "kitty_thief" in roles:
             required_evidence.update({"glove", "envelope"})
 
+        if scenario.get("red_herring"):
+            required_evidence.add("herring")
+
         _check(
             required_evidence <= set(keys),
             "One or more required evidence items are missing.",
             errors,
         )
+
+        allowed_evidence = required_evidence | {"herring"}
+
+        _check(
+            set(keys) <= allowed_evidence,
+            "Evidence contains an unexpected item.",
+            errors,
+        )
+
+        evidence_numbers = []
 
         for item in evidence:
             if not isinstance(item, dict):
@@ -483,16 +500,63 @@ def validate_scenario(
                 continue
 
             _check(
-                isinstance(item.get("day"), int) and 2 <= item["day"] <= 4,
+                isinstance(item.get("day"), int)
+                and not isinstance(item.get("day"), bool)
+                and 2 <= item["day"] <= 4,
                 f"Evidence {item.get('key')} has an invalid release day.",
                 errors,
             )
+
             _check(
-                isinstance(item.get("hour"), str)
-                and re.fullmatch(r"\d{2}:\d{2}", item["hour"]) is not None,
+                _valid_clock_time(item.get("hour")),
                 f"Evidence {item.get('key')} has an invalid release time.",
                 errors,
             )
+
+            number = item.get("no")
+
+            _check(
+                isinstance(number, int) and not isinstance(number, bool),
+                f"Evidence {item.get('key')} has an invalid release number.",
+                errors,
+            )
+
+            if isinstance(number, int) and not isinstance(number, bool):
+                evidence_numbers.append(number)
+
+            for field in ("title", "text", "summary", "truth"):
+                _check(
+                    isinstance(item.get(field), str)
+                    and bool(item[field].strip()),
+                    f"Evidence {item.get('key')} has missing or invalid {field}.",
+                    errors,
+                )
+
+            _check(
+                item.get("reliability") in (
+                    "reliable", "ambiguous", "red herring", "planted"
+                ),
+                f"Evidence {item.get('key')} has an invalid reliability classification.",
+                errors,
+            )
+
+        _check(
+            len(evidence_numbers) == len(evidence),
+            "One or more evidence items have no valid release number.",
+            errors,
+        )
+
+        _check(
+            len(evidence_numbers) == len(set(evidence_numbers)),
+            "Evidence release numbers are duplicated.",
+            errors,
+        )
+
+        _check(
+            set(evidence_numbers) == set(range(1, len(evidence) + 1)),
+            "Evidence release numbers do not form a complete sequence.",
+            errors,
+        )
 
     _check(
         scenario.get("release_plan") in RELEASE_PLANS,
