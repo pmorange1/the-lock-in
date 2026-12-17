@@ -10,7 +10,7 @@ import re
 from collections import Counter
 
 from roles import ROLE, ELIGIBLE_ARCHIVIST
-from dossiers import render_dossier
+from dossiers import render_dossier, role_parts
 from archivist import render_archivist_file
 from variations import METHODS, RELEASE_PLANS, HERRINGS
 from evidence import build_door1, build_evidence
@@ -172,6 +172,272 @@ def _validate_reconstructed_evidence(scenario, evidence, errors):
         errors.append(
             f"Public evidence could not be independently reconstructed: {exc}"
         )
+
+
+def _validate_private_scenario_facts(scenario, errors):
+    """Validate private role relationships against the generated scenario."""
+
+    ids = scenario["ids"]
+    players = scenario["players"]
+    extras = scenario.get("extras", {})
+    archivist_role = scenario["archivist"]["role"]
+    killer_role = "killer"
+
+    name_to_role = {
+        str(player.get("name") or "").strip(): role
+        for role, player in players.items()
+        if isinstance(player, dict)
+    }
+
+    # The Killer must know another role's genuine secret.
+    killer_extra = extras.get("killer", {})
+    knows = killer_extra.get("knows")
+
+    _check(
+        knows in ids and knows != killer_role,
+        "The Killer's private knowledge target is invalid.",
+        errors,
+    )
+
+    # Targets must be real players and cannot be the role holder,
+    # the Killer or the Archivist.
+    for role in ("blackmailer", "protector", "double_dealer"):
+        if role not in ids:
+            continue
+
+        target = extras.get(role, {}).get("target")
+        target_role = name_to_role.get(str(target or "").strip())
+
+        _check(
+            target_role is not None
+            and target_role not in (role, killer_role, archivist_role),
+            f"The {role} has an invalid private target.",
+            errors,
+        )
+
+    # The Witness must receive a genuine two-person shortlist
+    # containing the Killer and one other eligible investigator.
+    if "witness" in ids:
+        shortlist = extras.get("witness", {}).get("shortlist", [])
+
+        valid_shortlist = (
+            isinstance(shortlist, list)
+            and len(shortlist) == 2
+            and len(set(shortlist)) == 2
+        )
+
+        _check(
+            valid_shortlist,
+            "The Witness shortlist must contain exactly two different names.",
+            errors,
+        )
+
+        if valid_shortlist:
+            shortlist_roles = {
+                name_to_role.get(str(name).strip())
+                for name in shortlist
+            }
+
+            _check(
+                killer_role in shortlist_roles
+                and None not in shortlist_roles
+                and archivist_role not in shortlist_roles
+                and "witness" not in shortlist_roles,
+                "The Witness shortlist does not contain the Killer and one eligible alternative.",
+                errors,
+            )
+
+    # The Misinformed role must receive a false shortlist
+    # that does not accidentally include the Killer.
+    if "misinformed" in ids:
+        shortlist = extras.get("misinformed", {}).get("shortlist", [])
+
+        valid_shortlist = (
+            isinstance(shortlist, list)
+            and len(shortlist) == 2
+            and len(set(shortlist)) == 2
+        )
+
+        _check(
+            valid_shortlist,
+            "The Misinformed shortlist must contain exactly two different names.",
+            errors,
+        )
+
+        if valid_shortlist:
+            shortlist_roles = {
+                name_to_role.get(str(name).strip())
+                for name in shortlist
+            }
+
+            _check(
+                None not in shortlist_roles
+                and killer_role not in shortlist_roles
+                and archivist_role not in shortlist_roles
+                and "misinformed" not in shortlist_roles,
+                "The Misinformed shortlist contains an invalid or true Killer identification.",
+                errors,
+            )
+
+    # Record Keeper pairs must identify two different real players
+    # with the correct smart-lock IDs.
+    if "record_keeper" in ids:
+        pairs = extras.get("record_keeper", {}).get("pairs", [])
+
+        valid_pairs = isinstance(pairs, list) and len(pairs) == 2
+
+        _check(
+            valid_pairs,
+            "The Record Keeper must have exactly two private identity matches.",
+            errors,
+        )
+
+        if valid_pairs:
+            pair_roles = []
+
+            for pair in pairs:
+                if not isinstance(pair, (list, tuple)) or len(pair) != 2:
+                    errors.append(
+                        "The Record Keeper contains an invalid identity match."
+                    )
+                    continue
+
+                smart_id, name = pair
+                matched_role = next(
+                    (
+                        role for role, assigned_id in ids.items()
+                        if assigned_id == smart_id
+                    ),
+                    None,
+                )
+
+                _check(
+                    matched_role is not None
+                    and matched_role != "record_keeper"
+                    and players.get(matched_role, {}).get("name") == name,
+                    "A Record Keeper identity match does not match the actual player assignment.",
+                    errors,
+                )
+
+                if matched_role is not None:
+                    pair_roles.append(matched_role)
+
+            _check(
+                len(pair_roles) == 2
+                and len(set(pair_roles)) == 2,
+                "The Record Keeper identity matches are not two distinct players.",
+                errors,
+            )
+
+    # The Fraud Partner shortlist must contain the Killer and
+    # one other eligible investigator.
+    if "fraud_partner" in ids:
+        shortlist = extras.get("fraud_partner", {}).get("shortlist", [])
+
+        valid_shortlist = (
+            isinstance(shortlist, list)
+            and len(shortlist) == 2
+            and len(set(shortlist)) == 2
+        )
+
+        _check(
+            valid_shortlist,
+            "The Fraud Partner shortlist must contain exactly two different names.",
+            errors,
+        )
+
+        if valid_shortlist:
+            shortlist_roles = {
+                name_to_role.get(str(name).strip())
+                for name in shortlist
+            }
+
+            _check(
+                killer_role in shortlist_roles
+                and None not in shortlist_roles
+                and archivist_role not in shortlist_roles
+                and "fraud_partner" not in shortlist_roles,
+                "The Fraud Partner shortlist does not contain the Killer and one eligible alternative.",
+                errors,
+            )
+
+    # Door 2 access, Killer entry and exit must agree with
+    # the actual roles and generated movement plan.
+    variants = scenario["variants"]
+
+    opener = variants.get("opener2")
+    has_lock_specialist = "lock_specialist" in ids
+    has_skimmer = "skimmer" in ids
+    has_kitty = "kitty_thief" in ids
+
+    expected_openers = (
+        {"killer"}
+        | ({"skimmer"} if has_skimmer else set())
+        | ({"kitty_thief"} if has_kitty else set())
+    )
+
+    if has_lock_specialist:
+        _check(
+            opener in expected_openers,
+            "Door 2 opener does not match the available roles.",
+            errors,
+        )
+    else:
+        _check(
+            opener is None,
+            "Door 2 has an opener despite there being no Lock Specialist.",
+            errors,
+        )
+
+    scout = opener == "killer"
+
+    if scout:
+        expected_entry_time = "23:07"
+    elif has_lock_specialist or not has_skimmer:
+        expected_entry_time = "23:12"
+    else:
+        expected_entry_time = "23:13"
+
+    _check(
+        variants.get("entry_time") == expected_entry_time,
+        "The Killer's entry time conflicts with the Door 2 opener and Door 1 cue.",
+        errors,
+    )
+
+    expected_self_wedge = not has_lock_specialist and not has_skimmer
+
+    _check(
+        variants.get("self_wedge") is expected_self_wedge,
+        "The Killer's self-wedge status conflicts with the available Door 1 cue roles.",
+        errors,
+    )
+
+    expected_entry_method = (
+        "coaster"
+        if variants.get("coaster_owner") == "killer"
+        else "hand_catch"
+    )
+
+    _check(
+        variants.get("entry_method") == expected_entry_method,
+        "The Killer's entry method conflicts with the coaster ownership.",
+        errors,
+    )
+
+    expected_exit_mode = (
+        "tailgate_kitty"
+        if has_kitty
+        else "wedge"
+        if expected_entry_method == "coaster"
+        else "tailgate_skimmer"
+    )
+
+    _check(
+        variants.get("exit_mode") == expected_exit_mode,
+        "The Killer's exit method conflicts with the available exit route.",
+        errors,
+    )
+
 
 
 def validate_scenario(
@@ -863,19 +1129,59 @@ def validate_scenario(
     # ------------------------------------------------------------
     # 8. Rendered dossiers and Archivist master file
     # ------------------------------------------------------------
-
+    _validate_private_scenario_facts(scenario, errors)
     try:
         for role in roles:
             if role == archivist_role:
                 continue
 
-            dossier = render_dossier(role, scenario)
+        dossier = render_dossier(role, scenario)
+        timeline, secret, clues = role_parts(role, scenario)
+
+        _check(
+            isinstance(dossier, str) and bool(dossier.strip()),
+            f"The {role} dossier is empty or invalid.",
+            errors,
+        )
+
+        _check(
+            not UNRESOLVED_TOKEN.search(dossier),
+            f"The {role} dossier contains an unresolved case token.",
+            errors,
+        )
+
+        _check(
+            isinstance(timeline, list)
+            and isinstance(secret, list)
+            and isinstance(clues, list),
+            f"The {role} private knowledge could not be reconstructed.",
+            errors,
+        )
+
+        if role == "witness":
+            witness_clue = " ".join(clues).casefold()
 
             _check(
-                not UNRESOLVED_TOKEN.search(dossier),
-                f"The {role} dossier contains an unresolved case token.",
+                "this clue is reliable" in witness_clue
+                and all(
+                    str(name).casefold() in witness_clue
+                    for name in scenario["extras"]["witness"]["shortlist"]
+                ),
+                "The Witness dossier does not contain the genuine shortlist clue.",
                 errors,
             )
+
+        if role == "misinformed":
+            false_clue = " ".join(clues).casefold()
+            killer_name = str(
+                scenario["players"]["killer"]["name"]
+            ).casefold()
+
+        _check(
+            killer_name not in false_clue,
+            "The Misinformed role has accidentally been given the Killer's identity in their false clue.",
+            errors,
+        )
 
     except Exception as exc:
         errors.append(f"A player dossier could not be rendered: {exc}")
@@ -932,6 +1238,17 @@ def validate_scenario(
                     continue
 
                 role = packet.get("role_key")
+                    if role in roles and role != archivist_role:
+                        expected_dossier = render_dossier(role, scenario)
+
+                        _check(
+                            packet.get("dossier") == expected_dossier,
+                            (
+                                f"The {role} packet dossier does not exactly "
+                                "match the scenario's generated private dossier."
+                            ),
+                            errors,
+                        )
 
                 _check(
                     packet.get("smart_lock_id") == ids.get(role),
