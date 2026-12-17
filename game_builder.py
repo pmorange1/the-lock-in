@@ -7,6 +7,7 @@ player_access.json, or reset_game_run().
 
 from __future__ import annotations
 
+
 import json
 import random
 import secrets
@@ -23,6 +24,7 @@ from archivist import render_archivist_file
 from skin import sk
 from generate_blind_intel import build_blind_intel_drops
 from build_master_schedule import merge_schedule
+from scenario_validation import validate_scenario
 
 
 def _write_json(folder: Path, filename: str, data):
@@ -98,6 +100,10 @@ def build_game(
 
     if any(not account_id for account_id in account_ids):
         raise ValueError("Every enrolment must have an account ID.")
+
+        
+    if not str(archivist_account_id or "").strip():
+        raise ValueError("The Archivist must have an account ID.")
 
     if len(set(account_ids)) != len(account_ids):
         raise ValueError("An account appears more than once in the roster.")
