@@ -13,9 +13,12 @@ async function api(path,opts){
   var headers=Object.assign({"Content-Type":"application/json"},opts.headers||{});
   var r=await fetch(path,Object.assign({},opts,{headers:headers}));
   var j;try{j=await r.json();}catch(e){j={detail:"Bad response"};}
-  if(!r.ok) throw new Error(j.detail||j.message||("Error "+r.status));
-  return j;
-}
+  if (!r.ok) {
+    var detail = j.detail || j.message || ("Error " + r.status);
+    throw new Error(
+      typeof detail === "string" ? detail : JSON.stringify(detail)
+    );
+  }
 
 function view(name){
   document.querySelectorAll(".view").forEach(function(v){
