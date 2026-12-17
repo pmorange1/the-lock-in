@@ -1238,17 +1238,17 @@ def validate_scenario(
                     continue
 
                 role = packet.get("role_key")
-                    if role in roles and role != archivist_role:
-                        expected_dossier = render_dossier(role, scenario)
+                if role in roles and role != archivist_role:
+                    expected_dossier = render_dossier(role, scenario)
 
-                        _check(
-                            packet.get("dossier") == expected_dossier,
-                            (
-                                f"The {role} packet dossier does not exactly "
-                                "match the scenario's generated private dossier."
-                            ),
-                            errors,
-                        )
+                    _check(
+                        packet.get("dossier") == expected_dossier,
+                        (
+                            f"The {role} packet dossier does not exactly "
+                            "match the scenario's generated private dossier."
+                        ),
+                        errors,
+                    )
 
                 _check(
                     packet.get("smart_lock_id") == ids.get(role),
