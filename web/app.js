@@ -19,6 +19,8 @@ async function api(path,opts){
       typeof detail === "string" ? detail : JSON.stringify(detail)
     );
   }
+    return j;
+}
 
 function view(name){
   document.querySelectorAll(".view").forEach(function(v){
