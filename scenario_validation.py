@@ -1080,8 +1080,7 @@ def validate_scenario(
             if glove_by in ids:
                 check_evidence_truth(
                     "glove",
-                    f"Gloves are {ids['kitty_thief']}; left by "
-                    f"{ids[glove_by]} ({ROLE[glove_by]['name']}).",
+                    "reliable" if glove_by == "kitty_thief" else "planted",
                 )
 
             check_evidence_truth(
