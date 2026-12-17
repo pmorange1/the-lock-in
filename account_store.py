@@ -877,42 +877,87 @@ def list_all_accounts():
     finally:
         db.close()
 
-def create_upcoming_game(title, case_id, start_date, archivist_name):
-    """Create a game that players can enrol in."""
+def create_upcoming_game(
+    title,
+    case_id,
+    start_date,
+    archivist_name,
+    archivist_account_id,
+):
+    """Create a game and bind it to a registered Archivist account."""
     init_db()
 
     title = (title or "").strip()
     case_id = (case_id or "").strip()
     start_date = (start_date or "").strip()
     archivist_name = (archivist_name or "").strip()
+    archivist_account_id = (archivist_account_id or "").strip()
 
-    if not title or not case_id or not start_date or not archivist_name:
+    if (
+        not title
+        or not case_id
+        or not start_date
+        or not archivist_name
+        or not archivist_account_id
+    ):
         raise ValueError(
-            "Game title, case, start date and Archivist name are required."
+            "Game title, case, start date, Archivist name "
+            "and registered Archivist account are required."
         )
 
     if len(archivist_name) > 40:
-        raise ValueError("Archivist name must be 40 characters or fewer.")
+        raise ValueError(
+            "Archivist name must be 40 characters or fewer."
+        )
 
     game_id = str(uuid.uuid4())
     now = _now()
 
     db = _connect()
+
     try:
+        account = db.execute(
+            """
+            SELECT id, is_active
+            FROM player_accounts
+            WHERE id = ?
+            """,
+            (archivist_account_id,),
+        ).fetchone()
+
+        if not account or not account["is_active"]:
+            raise ValueError(
+                "Select an active registered account for the Archivist."
+            )
+
         db.execute(
             """
             INSERT INTO upcoming_games
             (
-                id, title, case_id, start_date, archivist_name,
-                status, created_at, updated_at
+                id,
+                title,
+                case_id,
+                start_date,
+                archivist_name,
+                archivist_account_id,
+                status,
+                created_at,
+                updated_at
             )
-            VALUES (?, ?, ?, ?, ?, 'open', ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, 'open', ?, ?)
             """,
             (
-                game_id, title, case_id, start_date,
-                archivist_name, now, now
+                game_id,
+                title,
+                case_id,
+                start_date,
+                archivist_name,
+                archivist_account_id,
+                now,
+                now,
             ),
         )
+
         db.commit()
 
         return {
@@ -925,6 +970,7 @@ def create_upcoming_game(title, case_id, start_date, archivist_name):
             "created_at": now,
             "updated_at": now,
         }
+
     finally:
         db.close()
 
@@ -970,7 +1016,7 @@ def enrol_account_in_upcoming_game(upcoming_game_id, account_id, player_name):
     try:
         game = db.execute(
             """
-            SELECT id, status
+            SELECT id, status, archivist_account_id
             FROM upcoming_games
             WHERE id = ?
             """,
@@ -994,6 +1040,11 @@ def enrol_account_in_upcoming_game(upcoming_game_id, account_id, player_name):
 
         if existing:
             raise ValueError("You have already joined this game.")
+
+        if game["archivist_account_id"] == account_id:
+            raise ValueError(
+                "The Archivist cannot also enrol as an investigator."
+            )
 
         enrolment_id = str(uuid.uuid4())
         created_at = _now()
@@ -1139,7 +1190,8 @@ def reserve_upcoming_game_start(upcoming_game_id):
         game = db.execute(
             """
             SELECT id, title, case_id, start_date,
-                   archivist_name, status, started_at
+                   archivist_name, archivist_account_id,
+                   status, started_at
             FROM upcoming_games
             WHERE id = ?
             """,
@@ -1148,6 +1200,26 @@ def reserve_upcoming_game_start(upcoming_game_id):
 
         if not game:
             raise ValueError("Upcoming game could not be found.")
+
+        if not game["archivist_account_id"]:
+            raise ValueError(
+                "This game has no registered Archivist account assigned. "
+                "It cannot be started until that identity is configured."
+            )
+
+        archivist_account = db.execute(
+            """
+            SELECT id, is_active
+            FROM player_accounts
+            WHERE id = ?
+            """,
+            (game["archivist_account_id"],),
+        ).fetchone()
+
+        if not archivist_account or not archivist_account["is_active"]:
+            raise ValueError(
+                "The assigned Archivist account is unavailable or inactive."
+            )
 
         if game["status"] != "closed":
             raise ValueError("Close enrolment before starting this game.")
@@ -1215,6 +1287,7 @@ def reserve_upcoming_game_start(upcoming_game_id):
             "case_id": game["case_id"],
             "start_date": game["start_date"],
             "archivist_name": game["archivist_name"],
+            "archivist_account_id": game["archivist_account_id"],
             "status": "starting",
             "player_count": player_count,
             "total_with_archivist": player_count + 1,
@@ -1360,7 +1433,8 @@ def get_starting_upcoming_game(upcoming_game_id):
         game = db.execute(
             """
             SELECT id, title, case_id, start_date,
-                   archivist_name, status, started_at
+                   archivist_name, archivist_account_id,
+                   status, started_at
             FROM upcoming_games
             WHERE id = ?
             """,
@@ -1369,6 +1443,26 @@ def get_starting_upcoming_game(upcoming_game_id):
 
         if not game:
             raise ValueError("Upcoming game could not be found.")
+
+        if not game["archivist_account_id"]:
+            raise ValueError(
+                "This game has no registered Archivist account assigned. "
+                "It cannot be started until that identity is configured."
+            )
+
+        archivist_account = db.execute(
+            """
+            SELECT id, is_active
+            FROM player_accounts
+            WHERE id = ?
+            """,
+            (game["archivist_account_id"],),
+        ).fetchone()
+
+        if not archivist_account or not archivist_account["is_active"]:
+            raise ValueError(
+                "The assigned Archivist account is unavailable or inactive."
+            )
 
         if game["status"] != "starting" or game["started_at"]:
             raise ValueError(
@@ -1399,6 +1493,7 @@ def get_starting_upcoming_game(upcoming_game_id):
             "case_id": game["case_id"],
             "start_date": game["start_date"],
             "archivist_name": game["archivist_name"],
+            "archivist_account_id": game["archivist_account_id"],
             "status": "starting",
             "player_count": player_count,
             "total_with_archivist": player_count + 1,
