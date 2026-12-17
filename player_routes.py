@@ -26,6 +26,7 @@ class UpcomingGameRequest(BaseModel):
     case_id: str
     start_date: str
     archivist_name: str
+    archivist_account_id: str
 
 class UpcomingGameEnrolmentRequest(BaseModel):
     upcoming_game_id: str
@@ -622,6 +623,7 @@ def register_player_routes(app, load_json, require_scenario):
                         start_date=start_data["start_date"],
                         enrolments=start_data["enrolments"],
                         archivist_name=start_data["archivist_name"],
+                        archivist_account_id=start_data["archivist_account_id"],
                     )
 
                 except Exception:
@@ -790,6 +792,7 @@ def register_player_routes(app, load_json, require_scenario):
                 body.case_id,
                 body.start_date,
                 body.archivist_name,
+                body.archivist_account_id,
             )
         except ValueError as e:
             raise HTTPException(400, str(e))
