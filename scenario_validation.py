@@ -584,7 +584,6 @@ def validate_scenario(
             "The log is accurate. Untapped passes (a second person on one tap, or a held door) do not show in it.",
         )
 
-        inner_holders = _expected_inner_pin_holders(scenario)
 
         check_evidence_truth(
             "door2",
