@@ -280,7 +280,7 @@ print(f"  clock offsets used: {len(seen['clock_offset'])} of {len(CLOCK_OFFSETS)
 assert seen["murder_method"] == set(METHODS) and seen["release_plan"] == set(RELEASE_PLANS) and seen["herring_kind"] == set(HERRINGS)
 assert seen["clock_offset"] == set(CLOCK_OFFSETS) and len(seen["herring_role"]) >= 12
 assert len(seen["roles"]) == 17, sorted(seen["roles"])
-assert len(seen["archivist_role"]) >= 7, sorted(seen["archivist_role"])
+assert len(seen["archivist_role"]) == len(ELIGIBLE_ARCHIVIST), sorted(seen["archivist_role"])
 assert len(seen["motive"]) == 5
 print(f"  Archivist held {len(seen['archivist_role'])} different roles; {len(seen['motive'])} motives used")
 print(f"  every one of the 17 roles appeared: {len(seen['roles'])}")
