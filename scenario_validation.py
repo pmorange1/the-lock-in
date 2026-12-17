@@ -12,7 +12,7 @@ from collections import Counter
 from roles import ROLE, ELIGIBLE_ARCHIVIST
 from dossiers import render_dossier
 from archivist import render_archivist_file
-from variations import METHODS, RELEASE_PLANS, method_of
+from variations import METHODS, RELEASE_PLANS, HERRINGS
 
 
 CASE_REQUIREMENTS = {
@@ -584,12 +584,6 @@ def validate_scenario(
             "The log is accurate. Untapped passes (a second person on one tap, or a held door) do not show in it.",
         )
 
-        # Door 2 PIN ownership and opening method.
-        host_holders = [
-            role for role in ("keyholder", "lock_specialist")
-            if role in roles
-        ]
-
         inner_holders = _expected_inner_pin_holders(scenario)
 
         check_evidence_truth(
@@ -670,6 +664,24 @@ def validate_scenario(
             "twist",
             "A true extra clue.",
         )
+        # Red-herring evidence must match its assigned innocent player
+        # and the actual explanation for their suspicious behaviour.
+        red_herring = scenario.get("red_herring")
+
+        if isinstance(red_herring, dict):
+            herring_role = red_herring.get("role")
+            herring_kind = red_herring.get("kind")
+
+            if herring_role in ids and herring_kind in HERRINGS:
+                expected_herring_truth = (
+                    f"{ids[herring_role]} "
+                    f"{HERRINGS[herring_kind]['why']}. Innocent."
+                )
+
+                check_evidence_truth(
+                    "herring",
+                    expected_herring_truth,
+                )
 
     _check(
         scenario.get("release_plan") in RELEASE_PLANS,
