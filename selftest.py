@@ -324,5 +324,5 @@ for total, case in ((5, cases[0]), (6, cases[1]), (7, cases[2]), (8, cases[3]), 
         assert "FINAL SCORES" in run("score.py", "calc")
         run("build_day5_reveal.py")
         assert "Day 4 Evidence Challenge" in open(os.path.join(d, "day5_reveal_message.txt"), encoding="utf-8").read()
-        assert "Case OK." in run("case_tools.py", "check", case)
+        assert "RESULT: PASSED." in run("case_tools.py", "check", case)
 print("ALL CHECKS PASSED")
