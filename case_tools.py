@@ -364,7 +364,8 @@ def preview(cid):
 
 if __name__ == "__main__":
     if len(sys.argv) == 2 and sys.argv[1] == "check-all":
-        check_all()
+        if not check_all():
+            sys.exit(1)
 
     elif (
         len(sys.argv) == 3
