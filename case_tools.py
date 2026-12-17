@@ -330,9 +330,9 @@ def check_all():
 
     if template_failed:
         print("\nAt least one case has a template problem.")
-        return
+        return False
 
-    _check_generated_scenarios(CASES)
+    return _check_generated_scenarios(CASES)
 
 
 def preview(cid):
