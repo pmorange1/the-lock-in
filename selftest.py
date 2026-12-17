@@ -9,11 +9,14 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from pathlib import Path
+from unittest.mock import patch
 from collections import Counter, defaultdict
 from datetime import datetime
 
 import game_config as g
 import abilities
+import game_builder
 from abilities import ABILITIES, use_ability
 from archivist import render_archivist_file
 from build_day5_reveal import render_reveal
@@ -326,4 +329,95 @@ for total, case in ((5, cases[0]), (6, cases[1]), (7, cases[2]), (8, cases[3]), 
         assert "Day 4 Evidence Challenge" in open(os.path.join(d, "day5_reveal_message.txt"), encoding="utf-8").read()
         case_output = run("case_tools.py", "check", case)
         assert "RESULT: PASSED." in case_output, case_output
+print("ALL CHECKS PASSED")
+
+def check_generation_failure_safety():
+    enrolments = [
+        {"account_id": f"test-account-{i}", "player_name": name}
+        for i, name in enumerate(HUMANS[:4], start=1)
+    ]
+    original_enrolments = [dict(item) for item in enrolments]
+
+    with tempfile.TemporaryDirectory() as tmp:
+        data_root = Path(tmp) / "data"
+        games_root = data_root / "games"
+        target = games_root / "forced-failure-test"
+        target.mkdir(parents=True)
+
+        with patch.object(game_builder, "DATA", data_root), \
+             patch.object(
+                 game_builder,
+                 "ensure_data_dir",
+                 lambda: data_root.mkdir(parents=True, exist_ok=True),
+             ), \
+             patch.object(
+                 game_builder,
+                 "game_dir",
+                 lambda game_id: target,
+             ), \
+             patch.object(
+                 game_builder,
+                 "validate_scenario",
+                 return_value=["Forced test validation failure."],
+             ) as validator:
+
+            try:
+                game_builder.build_game(
+                    game_id="forced-failure-test",
+                    title="Automated fail-safe test",
+                    case_id=cases[0],
+                    start_date="2026-12-07",
+                    enrolments=enrolments,
+                    archivist_name=g.ARCHIVIST_NAME,
+                    archivist_account_id="test-archivist-account",
+                )
+                raise AssertionError(
+                    "Generation unexpectedly succeeded after failed validation."
+                )
+            except RuntimeError as exc:
+                assert "10 attempts" in str(exc), str(exc)
+                assert "Forced test validation failure." in str(exc)
+
+            assert validator.call_count == 10, validator.call_count
+            assert list(target.iterdir()) == [], list(target.iterdir())
+            assert sorted(p.name for p in games_root.iterdir()) == [
+                "forced-failure-test"
+            ]
+            assert enrolments == original_enrolments
+
+    with tempfile.TemporaryDirectory() as tmp:
+        target = Path(tmp) / "protected-game"
+        target.mkdir()
+        sentinel = target / "keep-this-file.txt"
+        sentinel.write_text("Existing game must remain untouched.")
+
+        with patch.object(
+            game_builder,
+            "game_dir",
+            lambda game_id: target,
+        ):
+            try:
+                game_builder.build_game(
+                    game_id="protected-game",
+                    title="Existing game protection test",
+                    case_id=cases[0],
+                    start_date="2026-12-07",
+                    enrolments=enrolments,
+                    archivist_name=g.ARCHIVIST_NAME,
+                    archivist_account_id="test-archivist-account",
+                )
+                raise AssertionError(
+                    "Builder accepted an existing game directory."
+                )
+            except ValueError as exc:
+                assert "already contains files" in str(exc)
+
+        assert sentinel.read_text() == (
+            "Existing game must remain untouched."
+        )
+
+    print("generation failure safety OK")
+
+
+check_generation_failure_safety()
 print("ALL CHECKS PASSED")
