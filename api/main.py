@@ -92,6 +92,19 @@ async def stop_scheduled_release_worker():
 class GMLoginRequest(BaseModel):
     password: str
 
+class OwnerLoginRequest(BaseModel):
+    email: str
+    password: str
+
+
+class OwnerPasswordChangeRequest(BaseModel):
+    password_change_token: str
+    new_password: str
+
+
+OWNER_SESSION_COOKIE = "lockin_owner_session"
+OWNER_SESSION_SECONDS = 60 * 60 * 24 * 30
+
 
 GM_SESSION_COOKIE = "lockin_gm_session"
 GM_SESSION_SECONDS = 60 * 60 * 12
@@ -151,6 +164,114 @@ def valid_gm_session(token):
     except (ValueError, TypeError):
         return False
 
+def valid_owner_session(token):
+    if not token:
+        return False
+
+    try:
+        from account_store import (
+            parse_account_token,
+            is_owner_account,
+        )
+
+        account = parse_account_token(token)
+        return is_owner_account(account["id"])
+
+    except (ValueError, KeyError, TypeError):
+        return False
+
+
+def set_owner_session_cookie(response, token):
+    response.set_cookie(
+        key=OWNER_SESSION_COOKIE,
+        value=token,
+        max_age=OWNER_SESSION_SECONDS,
+        httponly=True,
+        secure=True,
+        samesite="strict",
+        path="/",
+    )
+
+
+@app.post("/api/gm/auth/owner-login")
+def owner_login(body: OwnerLoginRequest):
+    from account_store import (
+        authenticate_account,
+        issue_account_token,
+        issue_password_change_token,
+        is_owner_account,
+    )
+
+    account = authenticate_account(body.email, body.password)
+
+    if not account:
+        raise HTTPException(
+            status_code=401,
+            detail="Email address or password is incorrect.",
+        )
+
+    if not is_owner_account(account["id"]):
+        raise HTTPException(
+            status_code=403,
+            detail="This account does not have Owner access.",
+        )
+
+    if account.get("must_change_password"):
+        return {
+            "ok": True,
+            "must_change_password": True,
+            "password_change_token": issue_password_change_token(
+                account["id"]
+            ),
+        }
+
+    token = issue_account_token(
+        account["id"],
+        ttl_s=OWNER_SESSION_SECONDS,
+    )
+
+    response = JSONResponse({"ok": True})
+    set_owner_session_cookie(response, token)
+    return response
+
+
+@app.post("/api/gm/auth/owner-change-password")
+def owner_change_password(body: OwnerPasswordChangeRequest):
+    from account_store import (
+        parse_password_change_token,
+        change_account_password,
+        is_owner_account,
+        issue_account_token,
+    )
+
+    try:
+        account_id = parse_password_change_token(
+            body.password_change_token
+        )
+
+        if not is_owner_account(account_id):
+            raise HTTPException(
+                status_code=403,
+                detail="This account does not have Owner access.",
+            )
+
+        change_account_password(
+            account_id,
+            body.new_password,
+        )
+
+        token = issue_account_token(
+            account_id,
+            ttl_s=OWNER_SESSION_SECONDS,
+        )
+
+    except ValueError as error:
+        raise HTTPException(400, str(error))
+
+    response = JSONResponse({"ok": True})
+    set_owner_session_cookie(response, token)
+    return response
+
 
 @app.post("/api/gm/auth/login")
 def gm_login(body: GMLoginRequest):
@@ -194,8 +315,13 @@ def gm_login(body: GMLoginRequest):
 
 @app.get("/api/gm/auth/me")
 def gm_auth_status(request: Request):
-    authenticated = valid_gm_session(
-        request.cookies.get(GM_SESSION_COOKIE)
+    authenticated = (
+        valid_gm_session(
+            request.cookies.get(GM_SESSION_COOKIE)
+        )
+        or valid_owner_session(
+            request.cookies.get(OWNER_SESSION_COOKIE)
+        )
     )
 
     return {"authenticated": authenticated}
@@ -206,11 +332,11 @@ def gm_logout():
     response = JSONResponse({"ok": True})
 
     response.delete_cookie(
-        key=GM_SESSION_COOKIE,
+        key=OWNER_SESSION_COOKIE,
         path="/",
         httponly=True,
         secure=True,
-        samesite="strict"
+        samesite="strict",
     )
 
     return response
@@ -224,7 +350,9 @@ async def protect_gm_endpoints(request: Request, call_next):
     auth_routes = {
         "/api/gm/auth/login",
         "/api/gm/auth/me",
-        "/api/gm/auth/logout"
+        "/api/gm/auth/logout",
+        "/api/gm/auth/owner-login",
+        "/api/gm/auth/owner-change-password"
     }
 
     # GM-only data and management endpoints.
@@ -240,9 +368,13 @@ async def protect_gm_endpoints(request: Request, call_next):
     )
 
     if protected and path not in auth_routes:
-        token = request.cookies.get(GM_SESSION_COOKIE)
+        gm_token = request.cookies.get(GM_SESSION_COOKIE)
+        owner_token = request.cookies.get(OWNER_SESSION_COOKIE)
 
-        if not valid_gm_session(token):
+        if not (
+            valid_gm_session(gm_token)
+            or valid_owner_session(owner_token)
+        ):
             return JSONResponse(
                 {"detail": "GM login required."},
                 status_code=401
