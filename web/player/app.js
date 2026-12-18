@@ -735,6 +735,7 @@ async function submitAccountCommitment(key, value, errorId) {
     accountPanel(true);
       await loadUpcomingGames();
       await loadActiveGame();
+      await loadAccountArchivistGames();
 
     var memberships = result.memberships || [];
     var activeMembership = memberships.find(function (m) {
@@ -801,6 +802,7 @@ async function submitPasswordChange() {
 
     accountMessage("passwordChangeStatus", "");
     accountPanel(true);
+    await loadAccountArchivistGames();
     accountMessage("accountJoinStatus", "Password updated. Your account is secure.");
   } catch (e) {
     accountMessage("passwordChangeStatus", "");
@@ -936,6 +938,134 @@ async function accountJoinGame() {
   } catch (e) {
     accountMessage("accountJoinStatus", "");
     accountMessage("accountJoinErr", e.message || "Could not link this character.");
+  } finally {
+    if (button) button.disabled = false;
+  }
+}
+
+async function loadAccountArchivistGames() {
+  var panel = $("accountArchivistPanel");
+  var list = $("accountArchivistGames");
+  var detail = $("accountArchivistDetail");
+
+  if (!panel || !list || !ACCOUNT_TOKEN) return;
+
+  panel.hidden = false;
+  list.textContent = "Loading your assigned games…";
+  if (detail) {
+    detail.hidden = true;
+    detail.innerHTML = "";
+  }
+
+  try {
+    var result = await accountRequest(
+      "/api/account/archivist-games",
+      null
+    );
+    var games = result.games || [];
+
+    list.innerHTML = "";
+
+    if (!games.length) {
+      list.textContent = "No games are currently assigned to your Archivist account.";
+      return;
+    }
+
+    games.forEach(function (game) {
+      var card = document.createElement("div");
+      card.className = "upcoming-game-card";
+
+      var title = document.createElement("h4");
+      title.textContent = game.title || "Untitled game";
+      card.appendChild(title);
+
+      var date = document.createElement("p");
+      date.className = "muted small";
+      date.textContent = "Start date: " + (game.start_date || "Not set");
+      card.appendChild(date);
+
+      var status = document.createElement("p");
+      status.className = "muted small";
+      status.textContent = "Status: " + (game.status || "Unknown");
+      card.appendChild(status);
+
+      if (game.status === "starting" || game.status === "started") {
+        var button = document.createElement("button");
+        button.type = "button";
+        button.className = "btn";
+        button.textContent = "Open Archivist file";
+        button.addEventListener("click", function () {
+          openAccountArchivistGame(game.id, button);
+        });
+        card.appendChild(button);
+      } else {
+        var waiting = document.createElement("p");
+        waiting.className = "muted small";
+        waiting.textContent = "The Archivist file becomes available when the game starts.";
+        card.appendChild(waiting);
+      }
+
+      list.appendChild(card);
+    });
+  } catch (e) {
+    list.textContent = e.message || "Could not load your Archivist games.";
+  }
+}
+
+async function openAccountArchivistGame(gameId, button) {
+  var detail = $("accountArchivistDetail");
+  if (!detail || !gameId) return;
+
+  if (button) button.disabled = true;
+
+  detail.hidden = false;
+  detail.innerHTML = "";
+  detail.textContent = "Opening your secure Archivist file…";
+
+  try {
+    var record = await accountRequest(
+      "/api/account/archivist-games/" + encodeURIComponent(gameId),
+      null
+    );
+
+    detail.innerHTML = "";
+
+    var heading = document.createElement("h3");
+    heading.textContent = (record.game && record.game.title)
+      ? record.game.title
+      : "Archivist game file";
+    detail.appendChild(heading);
+
+    function addFileSection(title, value, initiallyOpen) {
+      var section = document.createElement("details");
+      section.className = "archivist-file-section";
+      section.open = !!initiallyOpen;
+
+      var summary = document.createElement("summary");
+      summary.textContent = title;
+      section.appendChild(summary);
+
+      var content = document.createElement("pre");
+      content.textContent = typeof value === "string"
+        ? value
+        : JSON.stringify(value == null ? [] : value, null, 2);
+      section.appendChild(content);
+
+      detail.appendChild(section);
+    }
+
+    addFileSection("Player roster", record.roster || [], true);
+    addFileSection("Master schedule", record.schedule || [], false);
+    addFileSection("Archivist master file", record.master_file || "", false);
+    addFileSection("Release history", record.release_audit || [], false);
+    addFileSection("Game verification", record.verification || {}, false);
+
+  } catch (e) {
+    detail.innerHTML = "";
+    var error = document.createElement("p");
+    error.className = "error";
+    error.textContent = e.message || "Could not open the Archivist file.";
+    detail.appendChild(error);
   } finally {
     if (button) button.disabled = false;
   }
@@ -2442,6 +2572,7 @@ async function boot() {
       accountPanel(true);
         await loadUpcomingGames();
         await loadActiveGame();
+        await loadAccountArchivistGames();
 
       var memberships = account.memberships || [];
       var activeMembership = memberships.find(function (m) {
