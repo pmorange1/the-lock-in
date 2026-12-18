@@ -286,3 +286,38 @@ body.is-join #appShell,body.is-join #view-app{display:none}
 .release-message{padding:var(--sp-3) 0;border-top:1px solid var(--paper-line);font:400 .97rem/1.5 var(--font-read)}
 .release-message:first-child{border-top:0}
 .upcoming-game-card h4{font-size:1.35rem;margin:0 0 6px}
+
+/* ---------- Archivist account screen ---------------------------------- */
+.archivist-account-panel{
+  margin:var(--sp-5) 0;
+  padding:var(--sp-3);
+  background:var(--paper-2);
+  border:1px solid var(--paper-line);
+  border-radius:var(--r-card);
+}
+.archivist-account-panel h3{
+  margin:4px 0 12px;
+}
+.archivist-file-section{
+  margin:var(--sp-3) 0;
+  padding:var(--sp-3);
+  background:var(--paper);
+  border:1px solid var(--paper-line);
+  border-radius:var(--r-sm);
+}
+.archivist-file-section summary{
+  font-weight:600;
+  color:var(--ink);
+  cursor:pointer;
+}
+.archivist-file-section pre{
+  margin:var(--sp-3) 0 0;
+  padding:var(--sp-3);
+  overflow-x:auto;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  color:var(--ink);
+  background:var(--paper-2);
+  border-radius:var(--r-sm);
+  font:400 .82rem/1.5 var(--font-mono);
+}
