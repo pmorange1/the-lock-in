@@ -1247,6 +1247,54 @@ def close_upcoming_game_enrolment(upcoming_game_id):
     finally:
         db.close()
 
+def cancel_started_upcoming_game(upcoming_game_id):
+    """Permanently cancel a started game without deleting its records."""
+    init_db()
+
+    upcoming_game_id = (upcoming_game_id or "").strip()
+    if not upcoming_game_id:
+        raise ValueError("Game ID is required.")
+
+    db = _connect()
+    try:
+        db.execute("BEGIN IMMEDIATE")
+
+        game = db.execute(
+            """
+            SELECT id, status
+            FROM upcoming_games
+            WHERE id = ?
+            """,
+            (upcoming_game_id,),
+        ).fetchone()
+
+        if not game:
+            raise ValueError("Upcoming game could not be found.")
+
+        if game["status"] != "started":
+            raise ValueError(
+                "Only a currently started game can be ended this way."
+            )
+
+        now = _now()
+        cursor = db.execute(
+            """
+            UPDATE upcoming_games
+            SET status = 'cancelled', updated_at = ?
+            WHERE id = ? AND status = 'started'
+            """,
+            (now, upcoming_game_id),
+        )
+
+        if cursor.rowcount != 1:
+            db.rollback()
+            raise ValueError("The game is no longer active.")
+
+        db.commit()
+        return {"ok": True, "status": "cancelled"}
+    finally:
+        db.close()
+
 
 def reserve_upcoming_game_start(upcoming_game_id):
     """Reserve a closed game while its files are being generated."""
