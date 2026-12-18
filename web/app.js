@@ -364,37 +364,58 @@ async function loadInvites(){
 async function loadRoster(){try{var r=await api("/api/roster");if($("rosterArchivist")&&r.archivist_name!=null)$("rosterArchivist").value=r.archivist_name||"";if($("rosterList"))$("rosterList").innerHTML=(r.players||[]).map(function(p){return '<div class="panel" style="margin:.35rem 0;padding:.55rem;display:flex;justify-content:space-between;gap:.5rem;align-items:center"><span><b>'+esc(p.name)+'</b></span><button class="btn secondary" data-roster-remove="'+esc(p.name)+'">Remove</button></div>';}).join("")||'<p class="muted small">No players.</p>';}catch(e){}}
   
 
+
 async function loadPlayerAccounts() {
   var list = $("playerAccountsList");
   if (!list) return;
 
-  list.innerHTML = '<p class="muted">Loading registered players…</p>';
+  list.innerHTML = '<p class="muted">Loading registered accounts…</p>';
 
   try {
     var result = await api("/api/gm/player-accounts");
 
-    if ($("accountTotal")) $("accountTotal").textContent = result.total || 0;
-    if ($("accountActive")) $("accountActive").textContent = result.active || 0;
+    if ($("accountTotal")) {
+      $("accountTotal").textContent = result.total || 0;
+    }
+
+    if ($("accountActive")) {
+      $("accountActive").textContent = result.active || 0;
+    }
 
     var accounts = result.accounts || [];
 
     if (!accounts.length) {
-      list.innerHTML = '<p class="muted">No player accounts registered yet.</p>';
+      list.innerHTML = '<p class="muted">No permanent accounts registered yet.</p>';
       return;
     }
 
     list.innerHTML = accounts.map(function(account) {
       var memberships = account.memberships || [];
+      var gameAccess = account.game_access || [];
 
-      var games = memberships.length
-        ? memberships.map(function(game) {
-            return '<div class="player-account-game">' +
-              '<strong>' + esc(game.player_name) + '</strong>' +
-              '<span>' + esc(game.room_code) + '</span>' +
-              '<small>' + esc(game.status) + '</small>' +
-              '</div>';
-          }).join("")
-        : '<p class="muted small">Not linked to a game yet.</p>';
+      var legacyGames = memberships.map(function(game) {
+        return '<div class="player-account-game">' +
+          '<strong>' + esc(game.player_name || "Player") + '</strong>' +
+          '<span>Legacy room: ' + esc(game.room_code || "Unknown") + '</span>' +
+          '<small>' + esc(game.status || "Unknown") + '</small>' +
+          '</div>';
+      }).join("");
+
+      var newGames = gameAccess.map(function(game) {
+        return '<div class="player-account-game">' +
+          '<strong>' + esc(game.player_name || "Unnamed") + '</strong>' +
+          '<span>' + esc(game.game_title || "Untitled game") +
+            ' · ' + esc(game.game_role || "Game member") + '</span>' +
+          '<small>' + esc(game.start_date || "") +
+            ' · ' + esc(game.status || "Unknown") + '</small>' +
+          '</div>';
+      }).join("");
+
+      var games = legacyGames + newGames;
+
+      if (!games) {
+        games = '<p class="muted small">Not assigned to a game yet.</p>';
+      }
 
       var date = account.created_at
         ? new Date(account.created_at).toLocaleDateString()
@@ -411,12 +432,14 @@ async function loadPlayerAccounts() {
           '</span>' +
         '</div>' +
         '<div class="player-account-games">' +
-          '<p class="eyebrow">GAME HISTORY</p>' +
+          '<p class="eyebrow">GAME HISTORY AND ASSIGNMENTS</p>' +
           games +
         '</div>' +
         '<div class="button-row" style="margin-top:1rem">' +
-          '<button class="btn secondary" data-reset-account="' + esc(account.id) + '">Reset password</button>' +
-          '<button class="btn secondary" data-delete-account="' + esc(account.id) + '">Delete account</button>' +
+          '<button class="btn secondary" data-reset-account="' +
+            esc(account.id) + '">Reset password</button>' +
+          '<button class="btn secondary" data-delete-account="' +
+            esc(account.id) + '">Delete account</button>' +
         '</div>' +
       '</article>';
     }).join("");
@@ -424,7 +447,7 @@ async function loadPlayerAccounts() {
   } catch (error) {
     list.innerHTML =
       '<p class="error">' +
-      esc(error.message || "Could not load player accounts.") +
+      esc(error.message || "Could not load registered accounts.") +
       '</p>';
   }
 }
