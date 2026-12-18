@@ -1040,6 +1040,35 @@ def list_upcoming_games():
     finally:
         db.close()
 
+
+def list_account_archivist_games(account_id):
+    """List games assigned to one registered Archivist account."""
+    init_db()
+
+    db = _connect()
+    try:
+        rows = db.execute(
+            """
+            SELECT
+                id,
+                title,
+                case_id,
+                start_date,
+                archivist_name,
+                status
+            FROM upcoming_games
+            WHERE archivist_account_id = ?
+            ORDER BY start_date ASC, created_at ASC
+            """,
+            (account_id,),
+        ).fetchall()
+
+        return [dict(row) for row in rows]
+
+    finally:
+        db.close()
+
+
 def enrol_account_in_upcoming_game(upcoming_game_id, account_id, player_name):
     """Enrol an account in an open upcoming game."""
     init_db()
