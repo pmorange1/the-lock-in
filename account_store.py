@@ -52,6 +52,14 @@ def init_db():
             is_active INTEGER NOT NULL DEFAULT 1
         );
 
+        CREATE TABLE IF NOT EXISTS owner_accounts (
+            account_id TEXT PRIMARY KEY,
+            granted_at TEXT NOT NULL,
+            FOREIGN KEY(account_id)
+                REFERENCES player_accounts(id)
+                ON DELETE CASCADE
+        );
+
         CREATE TABLE IF NOT EXISTS room_memberships (
             id TEXT PRIMARY KEY,
             account_id TEXT NOT NULL,
@@ -163,6 +171,19 @@ def init_db():
         CREATE UNIQUE INDEX IF NOT EXISTS idx_membership_room_player
         ON room_memberships(room_code, lower(player_name));
         """)
+
+        # Grant Owner access to the designated existing account.
+        db.execute(
+            """
+            INSERT OR IGNORE INTO owner_accounts
+            (account_id, granted_at)
+            SELECT id, ?
+            FROM player_accounts
+            WHERE email_normalized = ?
+              AND is_active = 1
+            """,
+            (_now(), "phillip.orange23@gmail.com"),
+        )
 
         # Safely add security fields to existing account databases.
         columns = {
@@ -381,7 +402,6 @@ def authenticate_account(email, password):
     finally:
         db.close()
 
-
 def get_account(account_id):
     init_db()
 
@@ -396,6 +416,27 @@ def get_account(account_id):
         ).fetchone()
 
         return _public_account(row)
+    finally:
+        db.close()
+
+def is_owner_account(account_id):
+    """Check whether an active account has permanent Owner access."""
+    init_db()
+
+    db = _connect()
+    try:
+        row = db.execute(
+            """
+            SELECT 1
+            FROM owner_accounts o
+            JOIN player_accounts a ON a.id = o.account_id
+            WHERE o.account_id = ?
+              AND a.is_active = 1
+            """,
+            (account_id,),
+        ).fetchone()
+
+        return row is not None
     finally:
         db.close()
 
