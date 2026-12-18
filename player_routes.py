@@ -815,6 +815,75 @@ def register_player_routes(app, load_json, require_scenario):
         }
 
     
+    @app.get("/api/account/archivist-games")
+    def account_archivist_games(
+        authorization: Optional[str] = Header(default=None),
+    ):
+        account = require_account(authorization)
+
+        from account_store import list_account_archivist_games
+
+        games = list_account_archivist_games(account["id"])
+
+        return {
+            "ok": True,
+            "games": games,
+        }
+
+
+    @app.get("/api/account/archivist-games/{game_id}")
+    def account_archivist_game_view(
+        game_id: str,
+        authorization: Optional[str] = Header(default=None),
+    ):
+        account = require_account(authorization)
+
+        from account_store import list_account_archivist_games
+        from game_store import load_archivist_game_record
+
+        assigned_games = list_account_archivist_games(
+            account["id"]
+        )
+
+        game = next(
+            (
+                item for item in assigned_games
+                if item["id"] == game_id
+            ),
+            None,
+        )
+
+        if not game:
+            raise HTTPException(
+                403,
+                "This game is not assigned to your Archivist account."
+            )
+
+        if game["status"] not in ("starting", "started"):
+            raise HTTPException(
+                409,
+                "This game has not started yet."
+            )
+
+        try:
+            record = load_archivist_game_record(game_id)
+
+            if game["status"] == "started":
+                from account_store import list_game_release_audit
+
+                record["release_audit"] = (
+                    list_game_release_audit(game_id)
+                )
+            else:
+                record["release_audit"] = []
+
+            return record
+
+        except (ValueError, OSError) as error:
+            raise HTTPException(409, str(error))
+
+
+    
     @app.get("/api/account/active-game")
     def account_active_game(
         authorization: Optional[str] = Header(default=None),
