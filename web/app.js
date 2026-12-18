@@ -46,6 +46,8 @@ function view(name){
 
   if (name === "players") loadPlayerAccounts();
 
+  if (window.GMTools && typeof window.GMTools.onView === "function") window.GMTools.onView(name);
+
   if (name === "setup") {
     try { loadInvites(); } catch(e) {}
     try { loadRoster(); } catch(e) {}
@@ -1447,7 +1449,7 @@ function init(){
     sendArchivistAnswer(form);
   });
 }
-  if($("openMasterBtn"))$("openMasterBtn").addEventListener("click",function(){var el=$("masterInline");if(el&&DATA){el.hidden=false;el.textContent=DATA.master_file||"No master file.";}openMaster();});
+  if($("openMasterBtn"))$("openMasterBtn").addEventListener("click",function(){var el=$("masterInline");if(!DATA)return toast("Start a case first.");if(!el)return openMaster();el.hidden=!el.hidden;el.textContent=DATA.master_file||"No master file.";this.textContent=el.hidden?"Open master file":"Hide master file";});
   document.body.addEventListener("click",handleItems);
   if($("dayPills"))$("dayPills").addEventListener("click",function(e){var b=e.target.closest("[data-day]");if(!b||b.disabled)return;currentDay=Number(b.dataset.day);renderToday();});
   if($("btnNewGame"))$("btnNewGame").addEventListener("click",startGame);
@@ -1617,5 +1619,8 @@ if (document.readyState === "loading") {
 } else {
   wireGMLogin();
 }
+
+// Shared helpers for gm_tools.js (loaded after this file).
+window.LockinGM = { api: api, esc: esc, toast: toast, copy: copy, loadData: loadData };
 
 })();

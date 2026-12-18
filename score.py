@@ -136,7 +136,7 @@ def player_final_status(s, player_name: str) -> dict:
         "player": match,
         "role": role,
         "needs_lookout_path": role == "lookout",
-        "bonus_text": (s.get("bonus") or {}).get("text", ""),
+        "bonus_text": sk((s.get("bonus") or {}).get("text", ""), s),
         "majority": s.get("majority"),
         "voters": s.get("voters"),
         "submission": sub,
@@ -169,7 +169,7 @@ def gm_final_overview(s) -> dict:
     return {
         "majority": s.get("majority"),
         "voters": s.get("voters"),
-        "bonus_text": (s.get("bonus") or {}).get("text", ""),
+        "bonus_text": sk((s.get("bonus") or {}).get("text", ""), s),
         "players": rows,
         "received": sum(1 for r in rows if r["submitted"]),
         "locked": voting_locked(sheet),
@@ -290,6 +290,52 @@ def scoreboard(s, res, meta):
     for n, d in rows:
         L.append(f"*{n}* ({ROLE[d['role']]['name']}): *{d['total']}*  " + ", ".join(f"{k} +{p}" for k, p in d["points"] if p))
     return sk("\n".join(L), s)
+
+
+GROUP_FLAGS = {
+    "reconstructed_door2": "The group worked out how Door 2 was opened",
+    "witness_clue_used": "The Witness's clue was used by the group",
+    "killer_motive_identified": "The group identified the Killer's motive",
+    "rumour_influenced_group": "A rumour changed what the group believed",
+    "archivist_secret_undisclosed": "The Archivist's own secret stayed undisclosed",
+    "bonus_correct": "The group identified the switched glass (scenario bonus)",
+}
+
+
+def gm_score_sheet(s) -> dict:
+    """Everything the GM needs to confirm before final scores (score.py init, in the app)."""
+    sheet = ensure_sheet(s)
+    group = sheet.get("group") or {}
+    flags = [k for k in GROUP_FLAGS if k != "bonus_correct" or (s.get("bonus") or {}).get("key") == "vessel_switched"]
+    return {
+        "flags": [{"key": k, "label": sk(GROUP_FLAGS[k], s), "value": bool(group.get(k))} for k in flags],
+        "bonus_text": sk((s.get("bonus") or {}).get("text", ""), s),
+        "locked": voting_locked(sheet),
+        "received": sum(1 for v in (sheet.get("submissions") or {}).values() if (v or {}).get("vote")),
+        "voters": s.get("voters"),
+    }
+
+
+def set_group_flags(s, flags: dict) -> dict:
+    sheet = ensure_sheet(s)
+    group = sheet.setdefault("group", {})
+    for k, v in (flags or {}).items():
+        if k in GROUP_FLAGS:
+            group[k] = bool(v)
+    Path("final_sheet.json").write_text(json.dumps(sheet, indent=2), encoding="utf-8")
+    return gm_score_sheet(s)
+
+
+def calc_final_scores(s) -> dict:
+    """score.py calc, in the app: compute, save final_scores.txt and return rows + the WhatsApp-ready board."""
+    sheet = ensure_sheet(s)
+    res, meta = compute_scores(s, sheet)
+    text = scoreboard(s, res, meta)
+    Path("final_scores.txt").write_text(text, encoding="utf-8")
+    rows = [{"name": n, "role": ROLE[d["role"]]["name"], "total": d["total"],
+             "points": [{"label": k, "points": p} for k, p in d["points"]]}
+            for n, d in sorted(res.items(), key=lambda kv: -kv[1]["total"])]
+    return {"rows": rows, "text": text, "named": meta["named"], "votes": meta["votes"], "bonus": meta["bonus"]}
 
 
 if __name__ == "__main__":

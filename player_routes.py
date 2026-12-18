@@ -1660,7 +1660,7 @@ def register_player_routes(app, load_json, require_scenario):
             "player": player["player_name"],
             "role": role,
             "needs_lookout_path": role == "lookout",
-            "bonus_text": (scenario.get("bonus") or {}).get("text", ""),
+            "bonus_text": __import__("skin").sk((scenario.get("bonus") or {}).get("text", ""), scenario),
             "majority": scenario.get("majority"),
             "voters": scenario.get("voters"),
             "cast": [

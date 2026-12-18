@@ -1,0 +1,73 @@
+/* ==========================================================================
+   The Lock-In — design tokens (shared by the GM desk and the player app)
+   Load order in both apps:  tokens → base → components → app (gm.css / player.css)
+
+   One rule drives every surface:
+     NIGHT  = navigation and chrome (page, header, tab bar, dashboard tiles)
+     PAPER  = anything you read or fill in (cards, panels, sheets, forms)
+   Components never hard-code colours; they read the "context" variables
+   below, which flip automatically inside a paper surface (see .paper in
+   components.css). That is what keeps contrast right on both backgrounds.
+   ========================================================================== */
+:root{
+  /* palette */
+  --night:#14110f;          /* page */
+  --night-2:#1d1815;        /* chrome */
+  --night-3:#27201b;        /* raised dark (tiles, segmented controls) */
+  --night-line:rgba(232,210,170,.14);
+  --bone:#f1e6d4;           /* text on night  — 14:1 on --night */
+  --bone-2:#bcac98;         /* muted on night —  8:1 */
+
+  --paper:#f4ead9;          /* documents */
+  --paper-2:#eadcc3;        /* inset paper / hover */
+  --paper-3:#fffaf1;        /* fields on paper */
+  --paper-line:rgba(70,45,25,.18);
+  --ink:#231a16;            /* text on paper  — 14:1 on --paper */
+  --ink-2:#64544a;          /* muted on paper —  6:1 */
+
+  --gold:#c9a66b;           /* brass: accents on night */
+  --gold-deep:#7f6029;      /* brass on paper — 4.9:1 */
+  --oxblood:#a8322b;        /* red on paper — 5.9:1 */
+  --oxblood-bright:#e0675d; /* red on night — 5.3:1 */
+  --sage:#4f7a4a;           /* "done / solid" on paper */
+  --sage-bright:#8fbd82;    /* "done / solid" on night */
+  --amber:#9a6412;          /* "unclear / warning" on paper */
+  --amber-bright:#e2b25c;
+
+  /* type */
+  --font-display:"Cormorant Garamond",Georgia,serif;  /* titles */
+  --font-read:"Source Serif 4",Georgia,serif;         /* long reading */
+  --font-ui:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,Menlo,monospace; /* labels, IDs, times */
+
+  --fs-xs:.68rem; --fs-sm:.84rem; --fs-md:1rem; --fs-lg:1.2rem;
+  --fs-h3:1.25rem; --fs-h2:1.6rem; --fs-h1:2.15rem;
+
+  /* space, shape, depth */
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:20px; --sp-6:28px; --sp-7:40px;
+  --r-sm:8px; --r-ctl:11px; --r-card:14px; --r-lg:18px; --r-pill:999px;
+  --shadow-night:0 1px 0 rgba(255,255,255,.04) inset,0 10px 26px rgba(0,0,0,.28);
+  --shadow-paper:0 1px 0 rgba(255,255,255,.6) inset,0 8px 22px rgba(0,0,0,.22);
+  --tabbar-h:64px;
+  --header-h:58px;
+  --content-max:46rem;
+
+  /* context (night by default; .paper flips these) */
+  --fg:var(--bone);
+  --fg-2:var(--bone-2);
+  --line:var(--night-line);
+  --accent:var(--gold);
+  --accent-red:var(--oxblood-bright);
+  --ok:var(--sage-bright);
+  --warn:var(--amber-bright);
+  --field-bg:#110e0c;
+  --field-line:rgba(232,210,170,.26);
+  --field-fg:var(--bone);
+  --btn-bg:linear-gradient(180deg,#dcbd84,var(--gold) 55%,#b38d50);
+  --btn-fg:#21170f;
+  --btn-line:#9c7a40;
+  --btn2-fg:var(--bone);
+  --btn2-line:rgba(232,210,170,.32);
+  --btn2-bg:rgba(255,255,255,.03);
+  color-scheme:dark;
+}

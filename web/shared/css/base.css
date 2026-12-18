@@ -1,0 +1,49 @@
+/* ==========================================================================
+   Base: reset, page, typography, utilities. No component styling here.
+   ========================================================================== */
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;background:var(--night)}
+body{
+  margin:0;min-height:100vh;min-height:100dvh;
+  font:400 var(--fs-md)/1.5 var(--font-ui);
+  color:var(--fg);
+  background:
+    radial-gradient(120% 60% at 50% -10%,rgba(168,50,43,.16),transparent 60%),
+    linear-gradient(180deg,#1b1613 0%,var(--night) 45%,#181311 100%) fixed var(--night);
+  -webkit-font-smoothing:antialiased;
+  -webkit-tap-highlight-color:transparent;
+}
+[hidden]{display:none!important}
+img{max-width:100%;display:block}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+::selection{background:rgba(201,166,107,.35)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+h1,h2,h3,h4{font-variant-numeric:lining-nums;margin:0 0 var(--sp-2);font-family:var(--font-display);font-weight:600;line-height:1.12;letter-spacing:.005em;color:var(--fg)}
+h1{font-size:var(--fs-h1)}
+h2{font-size:var(--fs-h2)}
+h3{font-size:var(--fs-h3)}
+p{margin:0 0 var(--sp-3)}
+a{color:var(--accent)}
+hr{border:0;border-top:1px solid var(--line);margin:var(--sp-5) 0}
+pre{white-space:pre-wrap;word-break:break-word}
+
+/* utilities */
+.serif{font-family:var(--font-display)}
+.muted{color:var(--fg-2)}
+.small{font-size:var(--fs-sm)}
+.eyebrow{margin:0 0 var(--sp-1);font:500 var(--fs-xs)/1.4 var(--font-mono);letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
+.eyebrow.red,.red{color:var(--accent-red)}
+.ok{color:var(--ok)}
+.warn{color:var(--warn)}
+.error{color:var(--accent-red);font-size:var(--fs-sm)}
+.empty{color:var(--fg-2);font-style:italic}
+.row{display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap}
+.row.gap{gap:var(--sp-3)}
+.row-between{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3)}
+.stack{display:grid;gap:var(--sp-3)}
+.lead{color:var(--fg-2);font-size:1.02rem}
+
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.serif,b,strong{font-variant-numeric:lining-nums}

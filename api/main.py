@@ -466,8 +466,13 @@ def current_game():
 @app.get("/api/games/current/dossier/{player_name}")
 def dossier(player_name: str):
     from dossiers import render_dossier
+    from skin import sk
     s = require_scenario()
-    return {"text": render_dossier(player_name, s)}
+    role = next((r for r, p in (s.get("players") or {}).items()
+                 if p.get("name", "").lower() == (player_name or "").strip().lower()), None)
+    if role is None:
+        raise HTTPException(404, f"{player_name!r} is not on this cast.")
+    return {"player": s["players"][role]["name"], "role": role, "text": sk(render_dossier(role, s), s)}
 
 
 @app.get("/api/games/current/master")
@@ -482,8 +487,16 @@ def archivist_file():
 
 @app.get("/api/games/current/evidence")
 def evidence():
+    from skin import sk
     s = require_scenario()
-    return s.get("evidence") or []
+    out = []
+    for e in s.get("evidence") or []:
+        e = dict(e)
+        for k in ("title", "text", "summary", "truth"):
+            if isinstance(e.get(k), str):
+                e[k] = sk(e[k], s)
+        out.append(e)
+    return out
 
 
 @app.get("/api/games/current/schedule")
@@ -668,7 +681,8 @@ def ability_status(player_name: str):
             "player": player_name,
             "role": role,
             "abilities": [
-                {"key": ab["key"], "name": ab["name"], "limit": ab["limit"], "used": used, "blurb": sk(ab["blurb"], s)}
+                {"key": ab["key"], "name": ab["name"], "limit": ab["limit"], "used": used,
+                 "blurb": sk(ab["blurb"], s), "arg": ab.get("arg") or ""}
                 for ab, used in rows
             ],
         }
@@ -689,12 +703,28 @@ def ability_use(body: AbilityUseRequest):
 
 @app.post("/api/games/current/day5/reveal")
 def build_reveal():
+    """Preview the Day 5 reveal without touching the schedule."""
     try:
-        from build_day5_reveal import build_reveal_text
-        text = build_reveal_text(require_scenario())
-        return {"reveal_preview": text}
+        from build_day5_reveal import render_reveal
+        return {"reveal_preview": render_reveal(require_scenario())}
     except Exception as e:
         raise HTTPException(400, str(e))
+
+
+@app.post("/api/games/current/day5/wrap-up")
+def wrap_up_reveal():
+    """GM equivalent of `python wrap_up_day5.py`: write the reveal and queue it for 21:00 on Day 5."""
+    require_scenario()
+    try:
+        from build_day5_reveal import build_day5_reveal
+        text = build_day5_reveal(append_to_schedule=True)
+    except Exception as e:
+        raise HTTPException(400, str(e))
+    try:
+        try_build_web_data()
+    except Exception:
+        pass
+    return {"ok": True, "reveal": text, "message": "Reveal written and queued for 21:00 on Day 5."}
 
 
 @app.get("/api/roster")
@@ -870,11 +900,8 @@ register_player_routes(app, load_json, require_scenario)
 from location_images import register_location_routes
 register_location_routes(app)
 
-try:
-    from lock_routes import register_lock_routes
-    register_lock_routes(app, require_scenario)
-except Exception:
-    pass
+from lock_routes import register_lock_routes
+register_lock_routes(app, require_scenario)
 
 
 @app.get("/data.json")
@@ -911,14 +938,6 @@ def app_js():
     path = WEB / "app.js"
     if path.exists():
         return FileResponse(path, media_type="application/javascript")
-    raise HTTPException(404)
-
-
-@app.get("/styles.css")
-def styles_css():
-    path = WEB / "styles.css"
-    if path.exists():
-        return FileResponse(path, media_type="text/css")
     raise HTTPException(404)
 
 

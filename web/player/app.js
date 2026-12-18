@@ -99,11 +99,6 @@ async function accountRequest(path, payload) {
 
       var title = document.createElement("h4");
       title.textContent = game.title;
-      title.style.color = "var(--ink)";
-      title.style.fontFamily = "var(--serif)";
-      title.style.fontSize = "1.35rem";
-      title.style.fontWeight = "600";
-      title.style.margin = "0 0 .5rem";
 
       var date = document.createElement("p");
       date.className = "muted small";
@@ -2380,7 +2375,7 @@ function loadBrand() {
   probeImage("/player/images/brand/logo-wordmark").then(function (url) {
     if (!url) return;
     root.classList.add("has-wordmark-art");
-    document.querySelectorAll(".lockin-wordmark").forEach(function (im) { im.src = url; im.style.display = ""; });
+    document.querySelectorAll(".lockin-wordmark").forEach(function (im) { im.src = url; im.hidden = false; });
   });
   probeImage("/player/images/brand/logo-seal").then(function (url) {
     if (!url) return;
