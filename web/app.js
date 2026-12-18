@@ -1112,6 +1112,44 @@ async function loadUpcomingEnrolments() {
 
         card.appendChild(viewButton);
         card.appendChild(gameView);
+
+        var endGameButton = document.createElement("button");
+        endGameButton.type = "button";
+        endGameButton.className = "btn secondary";
+        endGameButton.textContent = "End game permanently";
+
+        endGameButton.addEventListener("click", async function(gameId, gameTitle, button, statusText) {
+          var message =
+            "PERMANENTLY END \"" + gameTitle + "\"?\n\n" +
+            "Players will lose access and no further scheduled releases will be made. " +
+            "All accounts, enrolments, files and history will be preserved. " +
+            "This cannot be undone.";
+
+          if (!confirm(message)) return;
+
+          button.disabled = true;
+          button.textContent = "Ending game…";
+
+          try {
+            await api(
+              "/api/gm/upcoming-games/" +
+              encodeURIComponent(gameId) +
+              "/cancel",
+              {
+                method: "POST",
+                body: "{}"
+              }
+            );
+
+            await loadUpcomingEnrolments();
+          } catch (e) {
+            button.disabled = false;
+            button.textContent = "End game permanently";
+            statusText.textContent = "Could not end game: " + e.message;
+          }
+        }.bind(null, game.id, game.title, endGameButton, status));
+
+        card.appendChild(endGameButton);
       }
 
       list.appendChild(card);
