@@ -840,8 +840,9 @@ def parse_password_change_token(token):
     finally:
         db.close()
 
+
 def list_all_accounts():
-    """Return registered accounts and their game memberships.
+    """Return registered accounts and all legacy and new game assignments.
     Never expose password hashes, salts or authentication tokens.
     """
     init_db()
@@ -857,25 +858,70 @@ def list_all_accounts():
         result = []
 
         for account in accounts:
+            account_id = account["id"]
+
             memberships = db.execute("""
                 SELECT room_code, player_name, status, created_at
                 FROM room_memberships
                 WHERE account_id = ?
                 ORDER BY created_at DESC
-            """, (account["id"],)).fetchall()
+            """, (account_id,)).fetchall()
+
+            investigator_games = db.execute("""
+                SELECT
+                    g.id AS game_id,
+                    g.title AS game_title,
+                    g.start_date,
+                    g.status,
+                    e.player_name,
+                    'Investigator' AS game_role
+                FROM upcoming_game_enrolments e
+                JOIN upcoming_games g
+                  ON g.id = e.upcoming_game_id
+                WHERE e.account_id = ?
+            """, (account_id,)).fetchall()
+
+            archivist_games = db.execute("""
+                SELECT
+                    id AS game_id,
+                    title AS game_title,
+                    start_date,
+                    status,
+                    archivist_name AS player_name,
+                    'Archivist' AS game_role
+                FROM upcoming_games
+                WHERE archivist_account_id = ?
+            """, (account_id,)).fetchall()
+
+            game_access = [
+                dict(game)
+                for game in investigator_games
+            ] + [
+                dict(game)
+                for game in archivist_games
+            ]
+
+            game_access.sort(
+                key=lambda game: (
+                    game.get("start_date") or "",
+                    game.get("game_title") or "",
+                )
+            )
 
             result.append({
-                "id": account["id"],
+                "id": account_id,
                 "email": account["email"],
                 "created_at": account["created_at"],
                 "is_active": bool(account["is_active"]),
-                "memberships": [dict(m) for m in memberships]
+                "memberships": [dict(m) for m in memberships],
+                "game_access": game_access,
             })
 
         return result
 
     finally:
         db.close()
+
 
 def create_upcoming_game(
     title,
