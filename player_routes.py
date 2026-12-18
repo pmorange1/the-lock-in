@@ -529,6 +529,15 @@ def register_player_routes(app, load_json, require_scenario):
 
         return result
 
+    @app.post("/api/gm/upcoming-games/{upcoming_game_id}/cancel")
+    def gm_cancel_started_upcoming_game(upcoming_game_id: str):
+        from account_store import cancel_started_upcoming_game
+
+        try:
+            return cancel_started_upcoming_game(upcoming_game_id)
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+
     
     @app.post("/api/gm/upcoming-games/{upcoming_game_id}/start")
     
