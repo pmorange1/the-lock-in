@@ -30,7 +30,7 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           node --check web/app.js
-          node --check web/gm_vote_locks.js
+          node --check web/gm_tools.js
           node --check web/player/app.js
 
       - name: Engine self-test
