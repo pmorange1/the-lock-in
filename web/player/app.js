@@ -2217,7 +2217,23 @@ async function loadHouseAnnouncements() {
   HOUSE_ANNOUNCEMENTS_LOADING = true;
 
   try {
-    var result = await api("/api/me/announcements");
+    var result;
+
+    if (ACCOUNT_TOKEN && ACCOUNT_GAME_ID) {
+      result = await accountRequest(
+        "/api/account/games/" +
+        encodeURIComponent(ACCOUNT_GAME_ID) +
+        "/announcements",
+        null
+      );
+    } else if (TOKEN) {
+      result = await api("/api/me/announcements");
+    } else {
+      host.innerHTML =
+        '<p class="muted">Sign in and open a game to see official notices.</p>';
+      return;
+    }
+
     var announcements = result.announcements || [];
 
     if (!announcements.length) {
@@ -2225,7 +2241,10 @@ async function loadHouseAnnouncements() {
         '<p class="muted">There are no official notices at present.</p>';
     } else {
       host.innerHTML = announcements.map(function (a) {
-        var date = new Date(Number(a.created_at) * 1000);
+        var date = new Date(a.created_at);
+        if (typeof a.created_at === "number") {
+          date = new Date(a.created_at * 1000);
+        }
 
         var timestamp = isNaN(date.getTime())
           ? ""
