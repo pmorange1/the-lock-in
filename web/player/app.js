@@ -1474,6 +1474,21 @@ function collectInboxItems(today, evidence) {
     });
   });
 
+// Private ability replies and anonymous tips.
+  (today.private_items || []).forEach(function (message) {
+    if (!message.id) return;
+
+    items.push({
+      id: "private:" + message.id,
+      type: "message",
+      sourceId: String(message.id),
+      title: message.title || "Private message",
+      preview: message.preview || message.text || "",
+      text: message.text || message.preview || "",
+      day: message.day || today.current_day || DAY
+    });
+  });
+
   // House exhibits, private drops and player discoveries.
   (evidence || []).forEach(function (item) {
     var source = evSource(item);
