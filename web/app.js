@@ -2008,6 +2008,19 @@ if (document.readyState === "loading") {
 }
 
 // Shared helpers for gm_tools.js (loaded after this file).
-window.LockinGM = { api: api, esc: esc, toast: toast, copy: copy, loadData: loadData };
+window.LockinGM = {
+  api: api,
+  esc: esc,
+  toast: toast,
+  copy: copy,
+  loadData: loadData,
+  loadOwnerGames: loadOwnerGames,
+  getActiveGame: function() {
+    return ACTIVE_GAME;
+  },
+  activeGameReady: function() {
+    return ACTIVE_GAME_READY;
+  }
+};
 
 })();
