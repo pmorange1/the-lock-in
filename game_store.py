@@ -59,6 +59,41 @@ def read_game_json(
 
     return json.loads(path.read_text(encoding="utf-8"))
 
+def load_account_game_scenario(game_id: str, account_id: str):
+    """Load a game's private scenario for an enrolled investigator only."""
+
+    account_id = str(account_id or "").strip()
+
+    if not account_id:
+        raise ValueError("A valid player account is required.")
+
+    manifest = read_game_json(game_id, "game_manifest.json")
+
+    if not isinstance(manifest, dict) or manifest.get("game_id") != str(game_id):
+        raise ValueError("The game manifest is invalid.")
+
+    assignments = read_game_json(game_id, "player_assignments.json")
+
+    if not isinstance(assignments, list):
+        raise ValueError("The game assignments are unavailable.")
+
+    matching = [
+        assignment for assignment in assignments
+        if isinstance(assignment, dict)
+        and str(assignment.get("account_id") or "").strip() == account_id
+        and not assignment.get("is_archivist")
+    ]
+
+    if len(matching) != 1:
+        raise ValueError("This account has no investigator assignment in this game.")
+
+    scenario = read_game_json(game_id, "scenario.json")
+
+    if not isinstance(scenario, dict):
+        raise ValueError("The game scenario is unavailable.")
+
+    return scenario
+
 
 def write_game_json(
     game_id: str,
