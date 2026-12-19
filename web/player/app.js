@@ -1862,12 +1862,19 @@ function formatPlainDossier(raw) {
       return;
     }
 
-    var heading = value.match(
+    // Recognise the asterisk-wrapped headings in generated dossiers.
+    var headingText = value
+      .replace(/^\*+/, "")
+      .replace(/\*+$/, "")
+      .replace(/:\*+/, ":");
+
+    var heading = headingText.match(
       /^(YOUR SECRET ROLE|YOUR PRIVATE SMART-LOCK ID|IN ONE LINE|WHAT YOU WANT|WHAT YOU KNOW|WHAT YOU DID(?: THAT NIGHT)?|YOUR SECRET|YOUR POWERS|HOW YOU SCORE):\s*(.*)$/i
     );
 
     if (heading) {
       flushBullets();
+
       html += '<div class="dossier-block">' +
         '<p class="eyebrow red">' + esc(heading[1]) + '</p>' +
         (heading[2]
