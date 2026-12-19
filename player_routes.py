@@ -1663,7 +1663,6 @@ def register_player_routes(app, load_json, require_scenario):
         )
 
         return {"ok": True}
-
     @app.get("/api/account/games/{game_id}/dossier")
     def account_game_dossier(
         game_id: str,
@@ -1674,29 +1673,137 @@ def register_player_routes(app, load_json, require_scenario):
             authorization,
         )
 
-        from roles import ROLE
+        from game_store import read_game_json
+        from abilities import ability_lines
+        from dossiers import (
+            SCORE_KILLER,
+            SCORE_LINE,
+            render_dossier,
+            role_parts,
+            secret_text,
+        )
+        from roles import CATEGORY, ROLE
+        from skin import sk
 
         player = access["player"]
         role_key = player["role_key"]
         is_killer = bool(player.get("is_killer"))
 
-        role_meta = ROLE.get(role_key, {})
+        scenario = read_game_json(
+            game_id,
+            "scenario.json",
+            {},
+        )
 
-        return {
-            "ok": True,
-            "game_id": game_id,
-            "name": player["player_name"],
+        role_meta = ROLE.get(role_key, {})
+        timeline, secret_bullets, clue_bullets = role_parts(
+            role_key,
+            scenario,
+        )
+
+        try:
+            raw_secret = secret_text(role_key, scenario)
+        except Exception:
+            raw_secret = ""
+
+        try:
+            abilities = ability_lines(role_key) or []
+        except Exception:
+            abilities = []
+
+        def clean_bullets(items):
+            return [
+                sk(item.lstrip("•").strip(), scenario)
+                for item in (items or [])
+                if item and item.strip()
+            ]
+
+        score_raw = (
+            SCORE_KILLER if role_key == "killer" else SCORE_LINE
+        ).replace("*HOW YOU SCORE:*", "").strip()
+
+        scoring = []
+
+        for chunk in score_raw.split("|"):
+            item = chunk.strip().rstrip(".")
+            if not item:
+                continue
+
+            parts = item.split(" ", 1)
+
+            if len(parts) == 2 and parts[0].startswith(("+", "-")):
+                scoring.append({
+                    "pts": parts[0],
+                    "label": parts[1].strip(),
+                })
+            else:
+                scoring.append({
+                    "pts": "PTS",
+                    "label": item,
+                })
+
+        archivist_name = (
+            (scenario.get("archivist") or {}).get("name")
+            or "The Archivist"
+        )
+
+        archivist_note = sk(
+            f"{archivist_name} (the Archivist) holds the full file "
+            "but may be loyal, corrupt, chaotic, self-interested or "
+            "vengeful. Treat their word as testimony, not evidence.",
+            scenario,
+        )
+
+        structured = {
             "role_key": role_key,
             "role_name": (
                 "The Killer"
                 if is_killer
                 else role_meta.get("name", role_key)
             ),
+            "category": (
+                "killer"
+                if is_killer
+                else CATEGORY.get(role_key, "")
+            ),
+            "is_killer": is_killer,
+            "lock_id": player.get("smart_lock_id"),
+            "oneline": sk(role_meta.get("oneline", "") or "", scenario),
+            "objective": sk(role_meta.get("objective", "") or "", scenario),
+            "knows": clean_bullets(clue_bullets)
+                or ["Nothing beyond what you saw."],
+            "did": clean_bullets(timeline),
+            "secret": (
+                [sk(raw_secret, scenario)]
+                if raw_secret
+                else clean_bullets(secret_bullets)
+            ),
+            "abilities": [
+                sk(str(item).lstrip("•").strip(), scenario)
+                for item in abilities
+            ],
+            "archivist_note": archivist_note,
+            "scoring": scoring,
+        }
+
+        return {
+            "ok": True,
+            "game_id": game_id,
+            "name": player["player_name"],
+            "role_key": role_key,
+            "role_name": structured["role_name"],
+            "category": structured["category"],
             "is_killer": is_killer,
             "text": player["dossier"],
-            "dossier": {
-                "lock_id": player.get("smart_lock_id"),
-            },
+            "oneline": structured["oneline"],
+            "objective": structured["objective"],
+            "knows": structured["knows"],
+            "did": structured["did"],
+            "secret": structured["secret"],
+            "abilities": structured["abilities"],
+            "archivist_note": structured["archivist_note"],
+            "scoring": structured["scoring"],
+            "dossier": structured,
         }
 
     @app.get("/api/account/games/{game_id}/today")
