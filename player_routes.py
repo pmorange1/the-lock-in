@@ -2108,8 +2108,17 @@ def register_player_routes(app, load_json, require_scenario):
             "date": info["date"],
             "total_days": info["total_days"],
             "public_items": public[:12],
-            "private_items": [],
-            "private_count": 0,
+            "private_items": [
+                {
+                    "id": item["id"],
+                    "day": item["day"],
+                    "title": item["title"],
+                    "preview": item["text"][:180],
+                    "text": item["text"],
+                }
+                for item in ability_private
+            ],
+            "private_count": len(ability_private),
             "case_briefing": briefing,
             "moments_hint": (
                 "Day 3: top two suspects · Day 4: evidence challenge · Day 5: final vote"
