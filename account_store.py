@@ -3315,6 +3315,117 @@ def list_game_announcements(game_id, limit=30):
     finally:
         db.close()
 
+def list_game_evidence_notes(game_id, account_id):
+    """List private evidence assessments for one account in one game."""
+    init_db()
+
+    db = _connect()
+    try:
+        access = db.execute(
+            """
+            SELECT g.status
+            FROM upcoming_games g
+            JOIN upcoming_game_enrolments e
+              ON e.upcoming_game_id = g.id
+            WHERE g.id = ? AND e.account_id = ?
+            """,
+            (game_id, account_id),
+        ).fetchone()
+
+        if not access or access["status"] != "started":
+            raise ValueError("This game is not available.")
+
+        rows = db.execute(
+            """
+            SELECT evidence_key, status, note
+            FROM game_evidence_notes
+            WHERE game_id = ? AND account_id = ?
+            """,
+            (game_id, account_id),
+        ).fetchall()
+
+        return {
+            row["evidence_key"]: {
+                "status": row["status"],
+                "note": row["note"],
+            }
+            for row in rows
+        }
+
+    finally:
+        db.close()
+
+
+def save_game_evidence_note(
+    game_id, account_id, evidence_key, status, note
+):
+    """Save one private evidence assessment for one account and game."""
+    init_db()
+
+    if status not in ("unmarked", "trusted", "uncertain", "disputed"):
+        raise ValueError("Invalid evidence assessment.")
+
+    evidence_key = str(evidence_key or "").strip()
+    if not evidence_key or len(evidence_key) > 200:
+        raise ValueError("Invalid evidence item.")
+
+    if not isinstance(note, str):
+        raise ValueError("Evidence note must be text.")
+
+    note = note[:2000]
+
+    db = _connect()
+    try:
+        db.execute("BEGIN IMMEDIATE")
+
+        access = db.execute(
+            """
+            SELECT g.status
+            FROM upcoming_games g
+            JOIN upcoming_game_enrolments e
+              ON e.upcoming_game_id = g.id
+            WHERE g.id = ? AND e.account_id = ?
+            """,
+            (game_id, account_id),
+        ).fetchone()
+
+        if not access or access["status"] != "started":
+            raise ValueError("This game is not available.")
+
+        db.execute(
+            """
+            INSERT INTO game_evidence_notes
+                (game_id, account_id, evidence_key,
+                 status, note, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?)
+            ON CONFLICT(game_id, account_id, evidence_key)
+            DO UPDATE SET
+                status = excluded.status,
+                note = excluded.note,
+                updated_at = excluded.updated_at
+            """,
+            (
+                game_id,
+                account_id,
+                evidence_key,
+                status,
+                note,
+                _now(),
+            ),
+        )
+
+        db.commit()
+        return {"ok": True}
+
+    except Exception:
+        db.rollback()
+        raise
+
+    finally:
+        db.close()
+
+
+
 
 
 
