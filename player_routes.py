@@ -790,6 +790,42 @@ def register_player_routes(app, load_json, require_scenario):
         except (ValueError, OSError) as e:
             raise HTTPException(409, str(e))
 
+    @app.get("/api/gm/upcoming-games/{upcoming_game_id}/ability-history")
+    def gm_upcoming_game_ability_history(upcoming_game_id: str):
+        from account_store import (
+            list_upcoming_games,
+            list_game_ability_events,
+        )
+
+        game = next(
+            (
+                item for item in list_upcoming_games()
+                if item["id"] == upcoming_game_id
+            ),
+            None,
+        )
+
+        if not game:
+            raise HTTPException(404, "Game not found.")
+
+        if game["status"] not in ("started", "completed"):
+            raise HTTPException(
+                409,
+                "This game has not started."
+            )
+
+        try:
+            events = list_game_ability_events(upcoming_game_id)
+        except ValueError as error:
+            raise HTTPException(409, str(error))
+
+        return {
+            "ok": True,
+            "game_id": upcoming_game_id,
+            "events": events,
+            "count": len(events),
+        }
+
     @app.get("/api/gm/upcoming-games/{upcoming_game_id}/announcements")
     def gm_list_upcoming_game_announcements(upcoming_game_id: str):
         from account_store import (
