@@ -3113,6 +3113,40 @@ def list_game_house_chat(game_id, account_id, limit=100):
     finally:
         db.close()
 
+def list_game_house_chat_for_gm(game_id, limit=100):
+    """List House Chat messages for the GM of one started game."""
+    init_db()
+
+    db = _connect()
+    try:
+        game = db.execute(
+            """
+            SELECT status
+            FROM upcoming_games
+            WHERE id = ?
+            """,
+            (game_id,),
+        ).fetchone()
+
+        if not game or game["status"] != "started":
+            raise ValueError("This game is not active.")
+
+        rows = db.execute(
+            """
+            SELECT id, player_name, message, created_at
+            FROM game_house_chat
+            WHERE game_id = ?
+            ORDER BY id DESC
+            LIMIT ?
+            """,
+            (game_id, max(1, min(int(limit), 100))),
+        ).fetchall()
+
+        return [dict(row) for row in reversed(rows)]
+
+    finally:
+        db.close()
+
 
 def post_game_house_chat(game_id, account_id, player_name, message):
     """Post a message under the authenticated account in one game."""
