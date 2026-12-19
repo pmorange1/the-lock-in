@@ -493,3 +493,86 @@ def use_game_ability(
 
         return result
 
+
+def feed_game(game_id, account_id, player_name):
+    """Return public and account-private ability results for one game."""
+    from account_store import list_game_ability_events
+    from game_store import read_game_json
+
+    assignments = read_game_json(
+        game_id,
+        "player_assignments.json",
+        [],
+    )
+
+    if not isinstance(assignments, list):
+        raise ValueError("Game assignments are unavailable.")
+
+    account_by_name = {
+        str(item.get("player_name") or "").casefold(): str(
+            item.get("account_id") or ""
+        )
+        for item in assignments
+        if isinstance(item, dict)
+    }
+
+    public = []
+    private = []
+    events = list_game_ability_events(game_id)
+
+    for row in events:
+        event = row.get("event") or {}
+        date_key = str(event.get("date") or "")
+        _, separator, day_text = date_key.partition(":day")
+
+        if not separator or not day_text.isdigit():
+            continue
+
+        item = {
+            "id": f"game_ability_{row['id']}",
+            "day": int(day_text),
+        }
+
+        planted = event.get("planted")
+        if planted and planted.get("text"):
+            public.append({
+                **item,
+                "title": "Evidence addendum",
+                "text": planted["text"],
+            })
+        elif event.get("public"):
+            public.append({
+                **item,
+                "title": "Case update",
+                "text": event["public"],
+            })
+
+        if (
+            row.get("account_id") == account_id
+            and (event.get("reply") or "").strip()
+        ):
+            private.append({
+                **item,
+                "title": event.get("name") or "Your power",
+                "text": event["reply"],
+            })
+
+        for index, tip in enumerate(event.get("tips") or []):
+            recipient = account_by_name.get(
+                str(tip.get("name") or "").casefold()
+            )
+
+            if recipient == account_id and tip.get("message"):
+                private.append({
+                    **item,
+                    "id": f"{item['id']}_tip_{index}",
+                    "title": "Anonymous tip",
+                    "text": tip["message"],
+                })
+
+    public.reverse()
+    private.reverse()
+
+    return public, private
+
+
