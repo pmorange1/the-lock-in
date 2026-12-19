@@ -128,7 +128,7 @@ function handleItems(e){
     if(!pid){ toast("Missing message id"); return; }
     if(released[pid]||sent[pid]){ toast("Already posted."); renderToday(); return; }
     t.disabled=true;
-    api("/api/gm/messages/"+encodeURIComponent(pid)+"/release",{method:"POST",body:"{}"}).then(function(res){
+    api("/api/gm/active-game/schedule/"+encodeURIComponent(pid)+"/release",{method:"POST",body:"{}"}).then(function(res){
       released[pid]=1; sent[pid]=1;
       (res && res.ids || []).forEach(function(id){ released[id]=1; sent[id]=1; });
       try{localStorage.setItem("lockin_sent",JSON.stringify(Object.keys(sent)));}catch(x){}
