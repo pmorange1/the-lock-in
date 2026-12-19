@@ -1998,6 +1998,13 @@ async function loadEvidence() {
         "/public-evidence",
         null
       );
+
+      notes = await accountRequest(
+        "/api/account/games/" +
+        encodeURIComponent(ACCOUNT_GAME_ID) +
+        "/evidence-notes",
+        null
+      );
     } else {
       var res = await Promise.all([
         api("/api/public/evidence"),
@@ -2047,7 +2054,19 @@ async function saveEvidenceNote() {
   var body = { evidence_key: evKey(OPEN_EV), status: pressed ? pressed.getAttribute("data-ev-status") : "unmarked", note: ($("evidencePrivateNote") || {}).value || "" };
   var btn = $("btnSaveEvidenceNote"); if (btn) btn.disabled = true;
   try {
-    await api("/api/me/evidence-notes", { method: "POST", body: JSON.stringify(body) });
+    if (ACCOUNT_TOKEN && ACCOUNT_GAME_ID) {
+      await accountRequest(
+        "/api/account/games/" +
+          encodeURIComponent(ACCOUNT_GAME_ID) +
+          "/evidence-notes",
+        body
+      );
+    } else {
+      await api("/api/me/evidence-notes", {
+        method: "POST",
+        body: JSON.stringify(body)
+      });
+    }
     EV_NOTES[body.evidence_key] = { status: body.status, note: body.note };
     setText("evidenceNoteStatus", "Saved. Only you can see this.");
     toast("Assessment saved");
