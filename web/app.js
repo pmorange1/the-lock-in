@@ -1,6 +1,8 @@
 (function(){
 "use strict";
 var DATA=null, cases=[], currentDay=1, selectedAbility=null, selectedPlayer="", sent={}, released={};
+var OWNER_GAMES = [];
+var ACTIVE_GAME = null;
 var houseChatTimer = null;
 var houseChatLoading = false;
 var houseChatFirstLoad = true;
@@ -20,6 +22,22 @@ async function api(path,opts){
     );
   }
     return j;
+}
+
+async function loadOwnerGames() {
+  var result = await api("/api/gm/upcoming-games");
+  OWNER_GAMES = result.games || [];
+
+  ACTIVE_GAME =
+    OWNER_GAMES.find(function(game) {
+      return game.status === "started";
+    }) ||
+    OWNER_GAMES.find(function(game) {
+      return game.status === "open";
+    }) ||
+    null;
+
+  return ACTIVE_GAME;
 }
 
 function view(name){
