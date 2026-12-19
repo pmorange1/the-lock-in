@@ -349,21 +349,6 @@ def gm_logout():
     return response
 
 
-@app.post("/api/gm/auth/logout")
-def gm_logout():
-    response = JSONResponse({"ok": True})
-
-    response.delete_cookie(
-        key=OWNER_SESSION_COOKIE,
-        path="/",
-        httponly=True,
-        secure=True,
-        samesite="strict",
-    )
-
-    return response
-
-
 @app.middleware("http")
 async def protect_gm_endpoints(request: Request, call_next):
     path = request.url.path
