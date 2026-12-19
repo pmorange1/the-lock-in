@@ -928,6 +928,63 @@ def register_player_routes(app, load_json, require_scenario):
             "games": games,
         }
 
+    @app.get("/api/gm/active-game")
+    def gm_get_active_game(request: Request):
+        from account_store import (
+            parse_account_token,
+            is_owner_account,
+            list_account_archivist_games,
+        )
+        from game_store import load_archivist_game_record
+
+        token = request.cookies.get("lockin_owner_session")
+        if not token:
+            raise HTTPException(401, "Owner login required.")
+
+        try:
+            account = parse_account_token(token)
+        except (ValueError, KeyError, TypeError):
+            raise HTTPException(401, "Invalid owner session.")
+
+        if not is_owner_account(account["id"]):
+            raise HTTPException(403, "Owner access required.")
+
+        games = list_account_archivist_games(account["id"])
+        active_games = [
+            game for game in games
+            if game["status"] == "started"
+        ]
+
+        if len(active_games) > 1:
+            raise HTTPException(
+                409,
+                "More than one active game was found."
+            )
+
+        if not active_games:
+            return {
+                "ok": True,
+                "game": None,
+            }
+
+        game = active_games[0]
+
+        try:
+            record = load_archivist_game_record(game["id"])
+
+            from account_store import list_game_release_audit
+            record["release_audit"] = list_game_release_audit(
+                game["id"]
+            )
+
+            return {
+                "ok": True,
+                **record,
+            }
+
+        except (ValueError, OSError) as error:
+            raise HTTPException(409, str(error))
+
 
     @app.post("/api/gm/upcoming-games")
     def gm_create_upcoming_game(body: UpcomingGameRequest):
