@@ -173,6 +173,9 @@ body.is-join #appShell,body.is-join #view-app{display:none}
 #tab-dossier .panel-head{
   margin-top:var(--sp-5);
 }
+#tab-dossier{
+  padding-bottom:48px;
+}
 .dossier-list{margin:0;padding-left:1.15rem;display:grid;gap:8px}
 .score-list{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .score-list li{display:flex;gap:10px;align-items:baseline;padding:8px 10px;background:var(--paper-2);border-radius:var(--r-sm)}
