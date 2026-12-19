@@ -1912,7 +1912,16 @@ async function loadDossier() {
     var x = d.dossier || {};
     setText("dossierRole", [d.role_name, x.lock_id ? "Smart-lock " + x.lock_id : ""].filter(Boolean).join(" \u00b7 "));
     if (!d.oneline && !(d.knows || []).length) {
-      host.innerHTML = dSection("Your private file", "EYES ONLY", fmt(d.text || "Your file has not been released yet."), true);
+      host.innerHTML = dSection(
+        "Your private file",
+        "EYES ONLY",
+        '<div class="dossier-plain">' +
+          formatPlainDossier(
+            d.text || "Your file has not been released yet."
+          ) +
+        '</div>',
+        true
+      );
       return;
     }
     var html = '<div class="card dossier-lede' + (d.is_killer ? " is-killer" : "") + '">' +
