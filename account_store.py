@@ -154,6 +154,89 @@ def init_db():
                 ON DELETE CASCADE
         );
 
+        
+        CREATE TABLE IF NOT EXISTS game_house_chat (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            game_id TEXT NOT NULL,
+            account_id TEXT NOT NULL,
+            player_name TEXT NOT NULL,
+            message TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            FOREIGN KEY(game_id)
+                REFERENCES upcoming_games(id)
+                ON DELETE CASCADE,
+            FOREIGN KEY(account_id)
+                REFERENCES player_accounts(id)
+                ON DELETE CASCADE
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_game_house_chat_history
+        ON game_house_chat(game_id, id);
+
+        CREATE TABLE IF NOT EXISTS game_announcements (
+            game_id TEXT NOT NULL,
+            announcement_id TEXT NOT NULL,
+            payload_json TEXT NOT NULL,
+            published_at TEXT NOT NULL,
+            PRIMARY KEY(game_id, announcement_id),
+            FOREIGN KEY(game_id)
+                REFERENCES upcoming_games(id)
+                ON DELETE CASCADE
+        );
+
+        CREATE TABLE IF NOT EXISTS game_evidence_notes (
+            game_id TEXT NOT NULL,
+            account_id TEXT NOT NULL,
+            evidence_key TEXT NOT NULL,
+            status TEXT NOT NULL,
+            note TEXT NOT NULL DEFAULT '',
+            updated_at TEXT NOT NULL,
+            PRIMARY KEY(game_id, account_id, evidence_key),
+            FOREIGN KEY(game_id)
+                REFERENCES upcoming_games(id)
+                ON DELETE CASCADE,
+            FOREIGN KEY(account_id)
+                REFERENCES player_accounts(id)
+                ON DELETE CASCADE
+        );
+
+        CREATE TABLE IF NOT EXISTS game_ability_events (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            game_id TEXT NOT NULL,
+            account_id TEXT NOT NULL,
+            player_name TEXT NOT NULL,
+            event_json TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            FOREIGN KEY(game_id)
+                REFERENCES upcoming_games(id)
+                ON DELETE CASCADE,
+            FOREIGN KEY(account_id)
+                REFERENCES player_accounts(id)
+                ON DELETE CASCADE
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_game_ability_events_history
+        ON game_ability_events(game_id, id);
+
+        CREATE TABLE IF NOT EXISTS game_office_hours (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            game_id TEXT NOT NULL,
+            account_id TEXT NOT NULL,
+            player_name TEXT NOT NULL,
+            payload_json TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            FOREIGN KEY(game_id)
+                REFERENCES upcoming_games(id)
+                ON DELETE CASCADE,
+            FOREIGN KEY(account_id)
+                REFERENCES player_accounts(id)
+                ON DELETE CASCADE
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_game_office_hours_history
+        ON game_office_hours(game_id, account_id, id);
+
+
         CREATE INDEX IF NOT EXISTS idx_game_releases_account
         ON game_scheduled_releases(game_id, account_id, released_at);
 
