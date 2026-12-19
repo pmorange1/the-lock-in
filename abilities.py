@@ -349,3 +349,147 @@ def _use_ability(s, player_name, key, arg=None, day=None, preview=False, rng=Non
 
     return res
 
+def status_for_game(s, player_name, account_id, game_id, day=None):
+    """Return ability status using only this account's history in this game."""
+    from account_store import list_game_ability_events
+
+    day = day or str(date.today())
+    role = next(
+        (
+            r for r, p in s["players"].items()
+            if p["name"].lower() == player_name.lower()
+        ),
+        None,
+    )
+
+    if role is None or role == s["archivist"]["role"]:
+        raise ValueError(f"{player_name!r} is not an investigator.")
+
+    if role not in ABILITIES:
+        raise ValueError(
+            f"{s['players'][role]['name']} has no abilities."
+        )
+
+    history = list_game_ability_events(game_id, account_id)
+    rows = []
+
+    for ability in ABILITIES[role]:
+        uses = [
+            item["event"]
+            for item in history
+            if item.get("event", {}).get("player", "").casefold()
+            == player_name.casefold()
+            and item.get("event", {}).get("key") == ability["key"]
+        ]
+
+        used = (
+            bool(uses)
+            if ability["limit"] == "game"
+            else any(item.get("date") == day for item in uses)
+        )
+        rows.append((ability, used))
+
+    return role, rows
+
+
+def use_game_ability(
+    s,
+    player_name,
+    account_id,
+    game_id,
+    key,
+    arg=None,
+    day=None,
+    preview=False,
+    rng=None,
+):
+    """Use an ability with history isolated to one game and account."""
+    from account_store import (
+        list_game_ability_events,
+        save_game_ability_event,
+    )
+
+    with _USE_LOCK:
+        rng = rng or random.SystemRandom()
+        day = day or str(date.today())
+
+        role, rows = status_for_game(
+            s, player_name, account_id, game_id, day
+        )
+
+        match = [
+            (ability, used)
+            for ability, used in rows
+            if ability["key"] == key
+        ]
+
+        if not match:
+            raise ValueError(
+                f"{s['players'][role]['name']} has no ability '{key}'."
+            )
+
+        ability, used = match[0]
+
+        if used:
+            raise ValueError(
+                f"'{ability['name']}' is already used "
+                f"({'today' if ability['limit'] == 'day' else 'this game'})."
+            )
+
+        history = list_game_ability_events(game_id, account_id)
+        state = {"used_leads": {}}
+
+        for item in history:
+            previous = item.get("event", {})
+            saved_leads = previous.get("used_leads")
+            if isinstance(saved_leads, dict):
+                state["used_leads"] = saved_leads
+
+        result = H[ability["fn"]](
+            s, role, arg, rng, state
+        )
+
+        for field in ("reply", "public"):
+            if result.get(field):
+                result[field] = sk(result[field], s)
+
+        if result.get("planted"):
+            result["planted"]["text"] = sk(
+                result["planted"]["text"], s
+            )
+
+        result["tips"] = [
+            (name, phone, sk(message, s))
+            for name, phone, message in result.get("tips", [])
+        ]
+
+        result["player"] = s["players"][role]["name"]
+        result["phone"] = s["players"][role]["phone"]
+
+        if not preview and result.get("spent", True):
+            event = {
+                "date": day,
+                "player": result["player"],
+                "key": key,
+                "arg": arg or "",
+                "name": ability["name"],
+                "reply": result.get("reply"),
+                "public": result.get("public"),
+                "planted": result.get("planted"),
+                "gm_note": result.get("gm_note"),
+                "tips": [
+                    {"name": name, "message": message}
+                    for name, _phone, message in result.get("tips", [])
+                ],
+                "used_leads": state.get("used_leads", {}),
+            }
+
+            save_game_ability_event(
+                game_id,
+                account_id,
+                result["player"],
+                event,
+            )
+
+        return result
+
