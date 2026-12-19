@@ -985,6 +985,111 @@ def register_player_routes(app, load_json, require_scenario):
         except (ValueError, OSError) as error:
             raise HTTPException(409, str(error))
 
+    @app.post("/api/gm/active-game/schedule/{schedule_id}/release"
+    def gm_release_active_game_schedule_item(
+        schedule_id: str,
+        request: Request,
+    ):
+        from account_store import (
+            parse_account_token,
+            is_owner_account,
+            list_account_archivist_games,
+            record_game_scheduled_release,
+        )
+        from game_store import read_game_json
+
+        token = request.cookies.get("lockin_owner_session")
+
+        if not token:
+            raise HTTPException(401, "Owner login required.")
+
+        try:
+            account = parse_account_token(token)
+        except (ValueError, KeyError, TypeError):
+            raise HTTPException(401, "Invalid owner session.")
+
+        if not is_owner_account(account["id"]):
+            raise HTTPException(403, "Owner access required.")
+
+        games = list_account_archivist_games(account["id"])
+        active_games = [
+            game for game in games
+            if game["status"] == "started"
+        ]
+
+        if len(active_games) != 1:
+            raise HTTPException(
+                409,
+                "Exactly one active game is required."
+            )
+
+        game_id = active_games[0]["id"]
+
+        schedule = read_game_json(
+            game_id,
+            "master_schedule.json",
+            [],
+        )
+
+        item = next(
+            (
+                entry for entry in schedule
+                if isinstance(entry, dict)
+                and entry.get("id") == schedule_id
+            ),
+            None,
+        )
+
+        if not item:
+            raise HTTPException(404, "Scheduled message not found.")
+
+        if item.get("dynamic"):
+            raise HTTPException(
+                409,
+                "This message is generated automatically and cannot "
+                "be manually released."
+            )
+
+        target_type = item.get("target_type")
+        message = item.get("message")
+
+        if target_type not in ("group", "dm"):
+            raise HTTPException(400, "Invalid message recipient.")
+
+        if not isinstance(message, str) or not message.strip():
+            raise HTTPException(400, "Message content is unavailable.")
+
+        recipient_account_id = (
+            str(item.get("account_id") or "").strip()
+            if target_type == "dm"
+            else None
+        )
+
+        payload = {"message": message}
+
+        if item.get("evidence_no") is not None:
+            payload["evidence_no"] = item["evidence_no"]
+
+        try:
+            result = record_game_scheduled_release(
+                game_id=game_id,
+                schedule_id=schedule_id,
+                send_at=item.get("send_at"),
+                target_type=target_type,
+                payload=payload,
+                account_id=recipient_account_id,
+                release_source="manual",
+            )
+        except ValueError as error:
+            raise HTTPException(409, str(error))
+
+        return {
+            "ok": True,
+            "game_id": game_id,
+            "schedule_id": schedule_id,
+            "inserted": result["inserted"],
+        }
+
 
     @app.post("/api/gm/upcoming-games")
     def gm_create_upcoming_game(body: UpcomingGameRequest):
