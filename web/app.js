@@ -26,21 +26,12 @@ async function api(path,opts){
 }
 
 async function loadOwnerGames() {
-  var result = await api("/api/gm/upcoming-games");
-  OWNER_GAMES = result.games || [];
+  var result = await api("/api/gm/active-game");
 
-  ACTIVE_GAME =
-    OWNER_GAMES.find(function(game) {
-      return game.status === "started";
-    }) ||
-    OWNER_GAMES.find(function(game) {
-      return game.status === "open";
-    }) ||
-    null;
+  ACTIVE_GAME = result && result.game ? result : null;
 
   return ACTIVE_GAME;
 }
-
 function view(name){
   document.querySelectorAll(".view").forEach(function(v){
     v.hidden = true;
