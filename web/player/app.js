@@ -2286,7 +2286,13 @@ async function loadAsk() {
   var btn = $("btnOfficeHours");
   if (ME && ME.is_archivist) { setText("ohRemaining", ""); setHtml("ohHistory", '<div class="card muted">The Archivist answers questions in the GM Companion.</div>'); if (btn) btn.disabled = true; return; }
   try {
-    var r = await api("/api/me/office-hours");
+    if (!ACCOUNT_GAME_ID || !ACCOUNT_TOKEN) {
+      throw new Error("Your active game is not available yet.");
+    }
+    var r = await accountRequest(
+      "/api/account/games/" + encodeURIComponent(ACCOUNT_GAME_ID) + "/office-hours",
+      null
+    );
     setText("ohRemaining", r.remaining + " of " + r.max + " left today");
     if (btn) btn.disabled = r.remaining <= 0;
     var hist = (r.history || []).slice().reverse();
@@ -2302,7 +2308,10 @@ async function sendQuestion() {
   if (!q) { toast("Write a question first"); return; }
   var btn = $("btnOfficeHours"); if (btn) btn.disabled = true;
   try {
-    var r = await api("/api/me/office-hours", { method: "POST", body: JSON.stringify({ question: q }) });
+    var r = await accountRequest(
+      "/api/account/games/" + encodeURIComponent(ACCOUNT_GAME_ID) + "/office-hours",
+      { question: q }
+    );
     setText("ohStatus", (r && (r.reply || r.message)) || "Sent to the Archivist.");
     if ($("ohQuestion")) $("ohQuestion").value = "";
     toast("Question sent");
