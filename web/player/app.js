@@ -2183,14 +2183,21 @@ async function runAbility(preview) {
   try {
     var arg = ((argInput || {}).value || "").trim();
 
-    var res = await api("/api/me/abilities/use", {
-      method: "POST",
-      body: JSON.stringify({
-        key: abilityKey,
-        arg: arg || null,
-        preview: !!preview
-      })
-    });
+    var abilityPayload = {
+      key: abilityKey,
+      arg: arg || null,
+      preview: !!preview
+    };
+
+    var res = ACCOUNT_GAME_ID
+      ? await accountRequest(
+          "/api/account/games/" + encodeURIComponent(ACCOUNT_GAME_ID) + "/abilities/use",
+          abilityPayload
+        )
+      : await api("/api/me/abilities/use", {
+          method: "POST",
+          body: JSON.stringify(abilityPayload)
+        });
 
     if (!res || res.ok !== true) {
       throw new Error("The server did not confirm this ability.");
