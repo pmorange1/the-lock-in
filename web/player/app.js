@@ -1502,8 +1502,16 @@ async function refreshInbox() {
 
   try {
     var results = await Promise.all([
-      api("/api/public/today"),
-      api("/api/public/evidence")
+      api(
+        ACCOUNT_GAME_ID
+          ? "/api/account/games/" + encodeURIComponent(ACCOUNT_GAME_ID) + "/today"
+          : "/api/public/today"
+      ),
+      api(
+        ACCOUNT_GAME_ID
+          ? "/api/account/games/" + encodeURIComponent(ACCOUNT_GAME_ID) + "/public-evidence"
+          : "/api/public/evidence"
+      )
     ]);
 
     var today = results[0] || {};
