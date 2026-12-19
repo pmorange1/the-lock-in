@@ -1256,7 +1256,7 @@ function logout(msg) {
 
 async function loadMe() {
   
-  if (ACCOUNT_TOKEN && ACCOUNT_GAME_ID) 
+  if (ACCOUNT_TOKEN && ACCOUNT_GAME_ID) { 
     var gamePath = "/api/account/games/" +
       encodeURIComponent(ACCOUNT_GAME_ID);
 
@@ -1290,7 +1290,18 @@ async function loadMe() {
 
   if (!ME.is_archivist) {
     try {
-      var dossier = await api("/api/me/dossier");
+      var dossier;
+
+      if (ACCOUNT_TOKEN && ACCOUNT_GAME_ID) {
+        dossier = await accountRequest(
+          "/api/account/games/" +
+            encodeURIComponent(ACCOUNT_GAME_ID) +
+            "/dossier",
+          null
+        );
+      } else {
+        dossier = await api("/api/me/dossier");
+      }
       assignedRole = dossier.role_name || (dossier.dossier && dossier.dossier.role_name) || "";
     } catch (e) {
       console.warn("Could not load assigned role:", e);
