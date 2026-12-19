@@ -1449,6 +1449,119 @@ async function openArchivistGameView(gameId, container, button) {
     master.textContent = result.master_file || "No master file.";
     container.appendChild(master);
 
+    var announcementsHeading = document.createElement("h4");
+    announcementsHeading.textContent = "Official House announcements";
+    container.appendChild(announcementsHeading);
+
+    var announcementForm = document.createElement("form");
+
+    var announcementInput = document.createElement("textarea");
+    announcementInput.rows = 3;
+    announcementInput.maxLength = 1000;
+    announcementInput.required = true;
+    announcementInput.placeholder = "Write an official announcement to this game's players…";
+    announcementInput.style.display = "block";
+    announcementInput.style.width = "100%";
+
+    var publishButton = document.createElement("button");
+    publishButton.type = "submit";
+    publishButton.className = "btn";
+    publishButton.textContent = "Publish announcement";
+
+    var announcementStatus = document.createElement("p");
+    announcementStatus.className = "muted small";
+
+    var announcementList = document.createElement("div");
+
+    announcementForm.appendChild(announcementInput);
+    announcementForm.appendChild(publishButton);
+    announcementForm.appendChild(announcementStatus);
+    container.appendChild(announcementForm);
+    container.appendChild(announcementList);
+
+    async function refreshGameAnnouncements() {
+      announcementList.textContent = "Loading announcements…";
+
+      try {
+        var data = await api(
+          "/api/gm/upcoming-games/" +
+          encodeURIComponent(gameId) +
+          "/announcements"
+        );
+
+        var announcements = data.announcements || [];
+        announcementList.textContent = "";
+
+        if (!announcements.length) {
+          announcementList.textContent = "No announcements published yet.";
+          return;
+        }
+
+        announcements.forEach(function(item) {
+          var entry = document.createElement("article");
+          entry.className = "panel";
+          entry.style.margin = "8px 0";
+          entry.style.padding = "10px";
+
+          var author = document.createElement("strong");
+          author.textContent = item.author || "THE HOUSE";
+
+          var date = document.createElement("small");
+          date.className = "muted";
+          date.style.display = "block";
+          date.textContent = item.created_at
+            ? new Date(item.created_at).toLocaleString()
+            : "Time unavailable";
+
+          var message = document.createElement("p");
+          message.textContent = item.message || "";
+
+          entry.appendChild(author);
+          entry.appendChild(date);
+          entry.appendChild(message);
+          announcementList.appendChild(entry);
+        });
+      } catch (error) {
+        announcementList.textContent =
+          "Could not load announcements: " + error.message;
+      }
+    }
+
+    announcementForm.addEventListener("submit", async function(event) {
+      event.preventDefault();
+
+      var message = announcementInput.value.trim();
+
+      if (!message) return;
+
+      publishButton.disabled = true;
+      announcementStatus.textContent = "Publishing…";
+
+      try {
+        await api(
+          "/api/gm/upcoming-games/" +
+          encodeURIComponent(gameId) +
+          "/announcements",
+          {
+            method: "POST",
+            body: JSON.stringify({ message: message })
+          }
+        );
+
+        announcementInput.value = "";
+        announcementStatus.textContent = "Announcement published.";
+        await refreshGameAnnouncements();
+
+      } catch (error) {
+        announcementStatus.textContent =
+          "Could not publish: " + error.message;
+      } finally {
+        publishButton.disabled = false;
+      }
+    });
+
+    refreshGameAnnouncements();
+
     
     var scoringHeading = document.createElement("h4");
     scoringHeading.textContent = "Day 5 final scoring";
