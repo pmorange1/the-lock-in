@@ -3,6 +3,7 @@
 var DATA=null, cases=[], currentDay=1, selectedAbility=null, selectedPlayer="", sent={}, released={};
 var OWNER_GAMES = [];
 var ACTIVE_GAME = null;
+var ACTIVE_GAME_READY = Promise.resolve(null);
 var houseChatTimer = null;
 var houseChatLoading = false;
 var houseChatFirstLoad = true;
@@ -1703,6 +1704,10 @@ async function openArchivistGameView(gameId, container, button) {
   }
 }
 function init(){
+  ACTIVE_GAME_READY = loadOwnerGames();
+  ACTIVE_GAME_READY.catch(function(e) {
+    toast("Could not load active game: " + e.message);
+  });
   loadArchivistAccountOptions();
   document.querySelectorAll(".nav-item").forEach(function(b){b.addEventListener("click",function(){view(b.dataset.view);});});
   document.querySelectorAll(".bottom-nav button").forEach(function(b){b.addEventListener("click",function(){view(b.dataset.view);});});
