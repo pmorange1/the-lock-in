@@ -1596,11 +1596,36 @@ function showGMDashboard() {
   }
 }
 
+var passwordChangeToken = null;
+
 function lockGMDashboard() {
   document.body.classList.add("gm-locked");
 
-  var password = $("gmPassword");
-  if (password) password.value = "";
+  passwordChangeToken = null;
+
+  ["gmEmail", "gmPassword", "ownerNewPassword"].forEach(function(id) {
+    var field = $(id);
+    if (field) {
+      field.value = "";
+      field.disabled = false;
+    }
+  });
+
+  var changePanel = $("ownerPasswordChange");
+  if (changePanel) changePanel.hidden = true;
+
+  var loginButton = $("gmLoginButton");
+  if (loginButton) {
+    loginButton.hidden = false;
+    loginButton.disabled = false;
+    loginButton.textContent = "Sign in";
+  }
+
+  var changeButton = $("ownerPasswordChangeButton");
+  if (changeButton) {
+    changeButton.disabled = false;
+    changeButton.textContent = "Save new password";
+  }
 
   var error = $("gmLoginError");
   if (error) error.textContent = "";
@@ -1631,6 +1656,7 @@ function wireGMLogin() {
 
       var button = $("gmLoginButton");
       var error = $("gmLoginError");
+      var email = $("gmEmail").value.trim();
       var password = $("gmPassword").value;
 
       error.textContent = "";
@@ -1638,10 +1664,27 @@ function wireGMLogin() {
       button.textContent = "Checking…";
 
       try {
-        await api("/api/gm/auth/login", {
+        var result = await api("/api/gm/auth/owner-login", {
           method: "POST",
-          body: JSON.stringify({ password: password })
+          body: JSON.stringify({
+            email: email,
+            password: password
+          })
         });
+
+        if (result.must_change_password) {
+          passwordChangeToken = result.password_change_token;
+
+          $("gmEmail").disabled = true;
+          $("gmPassword").disabled = true;
+          $("gmPassword").value = "";
+          $("ownerPasswordChange").hidden = false;
+
+          button.hidden = true;
+          $("ownerNewPassword").focus();
+          error.textContent = "Please choose a new password to continue.";
+          return;
+        }
 
         $("gmPassword").value = "";
         showGMDashboard();
@@ -1650,7 +1693,51 @@ function wireGMLogin() {
         error.textContent = err.message || "Login failed.";
       } finally {
         button.disabled = false;
-        button.textContent = "Unlock dashboard";
+        if (!button.hidden) button.textContent = "Sign in";
+      }
+    });
+  }
+
+  var changeButton = $("ownerPasswordChangeButton");
+
+  if (changeButton) {
+    changeButton.addEventListener("click", async function() {
+      var error = $("gmLoginError");
+      var newPassword = $("ownerNewPassword").value;
+
+      error.textContent = "";
+
+      if (!passwordChangeToken) {
+        error.textContent = "Please sign in again.";
+        return;
+      }
+
+      if (newPassword.length < 10) {
+        error.textContent = "Your new password must be at least 10 characters.";
+        return;
+      }
+
+      changeButton.disabled = true;
+      changeButton.textContent = "Saving…";
+
+      try {
+        await api("/api/gm/auth/owner-change-password", {
+          method: "POST",
+          body: JSON.stringify({
+            password_change_token: passwordChangeToken,
+            new_password: newPassword
+          })
+        });
+
+        passwordChangeToken = null;
+        $("ownerNewPassword").value = "";
+        showGMDashboard();
+
+      } catch (err) {
+        error.textContent = err.message || "Unable to save the new password.";
+      } finally {
+        changeButton.disabled = false;
+        changeButton.textContent = "Save new password";
       }
     });
   }
