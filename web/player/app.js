@@ -200,6 +200,26 @@ async function loadActiveGame() {
 
     panel.hidden = false;
     ACCOUNT_GAME_ID = result.game_id;
+    var openButton = $("btnOpenPlayerGame");
+
+    if (openButton) {
+      openButton.onclick = async function () {
+        openButton.disabled = true;
+
+        try {
+          await loadMe();
+          showApp();
+          tab("home");
+        } catch (e) {
+          accountMessage(
+            "accountJoinErr",
+            e.message || "Could not open your game."
+          );
+        } finally {
+          openButton.disabled = false;
+        }
+      };
+    }
     await loadAccountGameReleases(result.game_id);
     await loadAccountFinalVote(result.game_id);
     await loadAccountMoments(result.game_id);
