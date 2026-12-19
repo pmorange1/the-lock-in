@@ -92,7 +92,8 @@ def check_scenario(s, total, case):
         assert taps[I[r]] == exp.get(r, 0), (r, taps[I[r]], v)
     keys = {e["key"] for e in s["evidence"]}
     assert (("glove" in keys) and ("envelope" in keys)) == ("kitty_thief" in pr)
-    assert len(s["evidence"]) == (11 if "kitty_thief" in pr else 9) and "draft" in keys and "herring" in keys
+    pool = 3 if (s.get("features") or {}).get("clue_pool") else 0  # the rotating clue pool is opt-in
+    assert len(s["evidence"]) == (11 if "kitty_thief" in pr else 9) + pool and "draft" in keys and "herring" in keys
     d2 = next(e for e in s["evidence"] if e["key"] == "door2")["text"]
     assert ("Router" in d2) == ("router" in pr)
     texts = [render_dossier(r, s) for r in I if r != ar]
@@ -505,5 +506,93 @@ def check_generation_success():
 
 
 check_generation_success()
+
+
+def check_optional_features():
+    """Challenges and the rotating clue pool: opt-in, never change the core draw, and stay within their caps."""
+    import challenges as C
+    from evidence import below_at, WIFI_WINDOWS
+    from clue_pool import PICK
+    seen_pool = Counter()
+    for total in (5, 6, 7, 8):
+        for case in cases:
+            for seed in range(30):
+                rs = lambda: random.Random(seed * 11 + total)
+                base = build_scenario(players_for(total), g.ARCHIVIST_NAME, rs(), case_id=case)
+                on = build_scenario(players_for(total), g.ARCHIVIST_NAME, rs(), case_id=case,
+                                    forced={"features": {"challenges": True, "clue_pool": True}})
+                # Same seed, same game: switching extras on never changes who did what.
+                for k in ("ids", "variants", "motive", "archivist", "red_herring", "release_plan"):
+                    assert base[k] == on[k], (k, case, total, seed)
+                assert base["features"] == {} and on["features"] == {"challenges": True, "clue_pool": True}
+                assert [e["key"] for e in base["evidence"]] == [e["key"] for e in on["evidence"] if e.get("pool") is None]
+                check_scenario(on, total, case)
+                extra = [e for e in on["evidence"] if e.get("pool")]
+                assert len(extra) == PICK, extra
+                nos = [e["no"] for e in on["evidence"] if e["day"] <= 4]
+                assert nos == list(range(1, len(nos) + 1)), nos
+                for e in extra:
+                    seen_pool[e["key"]] += 1
+                    for t in (e["text"], e["summary"], e["truth"]):
+                        assert not BAD.search(sk(t, on)), (case, e["key"], sk(t, on))
+                    if e["key"] == "bartab":
+                        who = next(r for r, i in on["ids"].items() if str(i) in e["text"])
+                        assert who not in ("killer", on["archivist"]["role"], (on.get("red_herring") or {}).get("role"))
+                        assert who not in WIFI_WINDOWS and who not in below_at(on, "23:12"), who
+                    if e["key"] == "campower":
+                        assert ("lost power" in e["text"]) == ("router" not in on["ids"])
+    assert set(seen_pool) == {"motion", "campower", "calllog", "bartab", "giftphotos"}, seen_pool
+
+    # Challenges: caps, no Shield for the Killer, one claim per day, per-game Shields.
+    s = build_scenario(players_for(6), g.ARCHIVIST_NAME, random.Random(5), case_id="wedding",
+                       forced={"features": {"challenges": True}})
+    off = build_scenario(players_for(6), g.ARCHIVIST_NAME, random.Random(5), case_id="wedding")
+    AR, P = s["archivist"]["role"], s["players"]
+    inv = [r for r in s["ids"] if r != AR]
+    names = {r: P[r]["name"] for r in inv}
+    try:
+        C.status(off, names[inv[0]], "TEST-001", 1)
+        raise AssertionError("challenges ran in a game without them")
+    except ValueError:
+        pass
+    assert C.status(s, names[inv[0]], "TEST-001", 1)["daily"]["name"] == "The Guestbook"  # per-pack wording
+    other = lambda r: names[next(x for x in inv if x != r)]
+    for r in inv:
+        n = names[r]
+        got = []
+        for day in range(1, 6):
+            d = C.status(s, n, "TEST-001", day)["daily"]
+            body = {"text": "I saw a light under the cellar door.", "target": other(r),
+                    "target2": names[[x for x in inv if x != r][1]]}
+            res = C.do(s, n, "TEST-001", day, "daily", body, rng=random.Random(day))
+            assert not BAD.search(res["reply"]), res
+            got.append(res["benefit"])
+            try:
+                C.do(s, n, "TEST-001", day, "daily", body)
+                raise AssertionError("challenge claimed twice")
+            except ValueError:
+                pass
+        real = [b for b in got if b]
+        assert len(real) <= C.CAP and real.count("insight") <= C.INSIGHT_CAP, (r, got)
+        if r == "killer":
+            assert "shield" not in got and C.shields_for(n, "TEST-001") == 0
+    # Shields are scoped to one game and need a code.
+    some = next(names[r] for r in inv if C.shields_for(names[r], "TEST-001"))
+    assert C.shields_for(some, "OTHER-999") == 0 and C.shields_for(some, "") == 0
+    # Player text is kept verbatim: no token filling, no clock shift.
+    n = names[inv[0]]
+    st = abilities._load()
+    public = [u["public"] for u in st["uses"] if u.get("challenge") and u.get("public") and u["player"] == n]
+    assert any("I saw a light under the cellar door." in t for t in public), public
+    # A Shield cancels one naming of its holder's secret, and only that.
+    from score import _shields
+    sh = _shields(s, "TEST-001")
+    assert sh and all(v >= 0 for v in sh.values()) and _shields(off, "TEST-001") == {}
+    if abilities.LOG_PATH.exists():
+        abilities.LOG_PATH.unlink()
+    print("optional features OK")
+
+
+check_optional_features()
 print("ALL CHECKS PASSED")
 

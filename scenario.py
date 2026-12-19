@@ -11,6 +11,8 @@ import variations
 ARCHIVIST_VARIANTS = ["loyal", "corrupt", "chaotic", "self_interested", "vengeful"]
 FALLBACK_BONUS = {"key": "door2_method", "requires": [],
                   "text": "+1 if the group correctly explains how the Killer got through Door 2."}
+# Opt-in extras chosen when a case is started. Off by default, so existing and new games behave as before.
+FEATURES = ("challenges", "clue_pool")
 VARIATION_KEYS = {"murder_method", "clock_offset", "release_plan", "red_herring"}
 KNOWS = ["skimmer", "kitty_thief", "blackmailer", "fraud_partner", "keyholder", "router", "lock_specialist"]
 
@@ -55,7 +57,8 @@ def _plan(rng, pr, forced):
 
 def build_scenario(players, archivist_name, rng=None, archivist_variant=None, forced=None, case_id="cotswolds"):
     rng = rng or random.SystemRandom()
-    forced = forced or {}
+    forced = dict(forced or {})
+    features = {k: bool(v) for k, v in (forced.pop("features", None) or {}).items() if k in FEATURES}
     total = len(players)
     archivist = next((p for p in players if p["name"] == archivist_name), None)
     humans = [p for p in players if p["name"] != archivist_name]
@@ -122,5 +125,6 @@ def build_scenario(players, archivist_name, rng=None, archivist_variant=None, fo
     s["case"] = {**s["case"], "clock_offset": offset}
     s["release_plan"] = plan
     s["red_herring"] = rh
+    s["features"] = features
     s["evidence"] = build_evidence(s)
     return s

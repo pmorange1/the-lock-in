@@ -2351,6 +2351,36 @@ def register_player_routes(app, load_json, require_scenario):
         names = humans(s)
         return {"players": names}
 
+    def _chal_ctx(authorization):
+        from game_day import day_info
+        n = day_info(load_json("master_schedule.json") or [])["current_day"]
+        return require_player(authorization), require_scenario(), n
+
+    @app.get("/api/me/challenges")
+    def me_challenges(authorization: Optional[str] = Header(default=None)):
+        import challenges
+        p, s, n = _chal_ctx(authorization)
+        if not challenges.enabled(s):
+            return {"enabled": False}
+        try:
+            return challenges.status(s, p["name"], p["case_code"], n)
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+
+    @app.post("/api/me/challenges/{kind}")
+    async def me_challenge_do(kind: str, request: Request, authorization: Optional[str] = Header(default=None)):
+        import challenges
+        p, s, n = _chal_ctx(authorization)
+        if kind not in ("daily", "signature"):
+            raise HTTPException(404, "Unknown challenge.")
+        try:
+            body = await request.json()
+            if not isinstance(body, dict):
+                raise ValueError("Send the challenge answer as a form.")
+            return challenges.do(s, p["name"], p["case_code"], n, kind, body)
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+
     @app.get("/api/me/abilities")
     def me_abilities(authorization: Optional[str] = Header(default=None)):
         try:

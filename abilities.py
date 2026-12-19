@@ -271,7 +271,7 @@ def status_for(s, player_name, day=None):
     rows = []
     for a in ABILITIES[role]:
         n = [u for u in st["uses"] if u["player"] == s["players"][role]["name"] and u["key"] == a["key"]]
-        used = bool(n) if a["limit"] == "game" else any(u["date"] == day for u in n)
+        used = bool(n) if a["limit"] == "game" else any(u["date"] == day and not u.get("refunded") for u in n)
         rows.append((a, used))
     return role, rows
 

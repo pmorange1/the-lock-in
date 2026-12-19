@@ -169,6 +169,8 @@ async function startGame() {
 
     var ag = $("agendaSelect").value;
     if (ag) payload.archivist_variant = ag;
+    payload.challenges = !!($("optChallenges") && $("optChallenges").checked);
+    payload.clue_pool = !!($("optCluePool") && $("optCluePool").checked);
 
     if ($("startDate").value) {
       payload.start_date = $("startDate").value;

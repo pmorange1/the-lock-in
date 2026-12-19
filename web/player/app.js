@@ -1725,6 +1725,7 @@ async function loadHome() {
       5: "Decide who you believe is the Killer and submit your final vote."
     };
 
+    loadChallenge();
     var own = d.role_guidance;
     setText("dailyActionTitle", own ? own.title : (titles[DAY] || titles[1]));
     setText("dailyActionText", own ? own.text : (actions[DAY] || actions[1]));
@@ -2593,4 +2594,64 @@ async function boot() {
 }
 
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
+/* Daily challenge card on the Today screen (only for games started with challenges switched on) */
+var CH_BENEFIT = {
+  insight: "Reward: a private lead",
+  extra_use: "Reward: one daily power refreshed",
+  shield: "Reward: a Shield for your secret"
+};
+async function loadChallenge() {
+  var host = $("challengeCards");
+  if (!host) return;
+  var c;
+  try { c = await api("/api/me/challenges"); } catch (e) { host.hidden = true; host.innerHTML = ""; return; }
+  if (!c || !c.enabled) { host.hidden = true; host.innerHTML = ""; return; }
+  var names = [];
+  try {
+    var p = await api("/api/me/players");
+    var me = String((ME && ME.name) || "").toLowerCase();
+    names = (p.players || []).map(function (x) { return typeof x === "string" ? x : x.name; })
+      .filter(function (n) { return n && n.toLowerCase() !== me; });
+  } catch (e) { /* the picker falls back to empty */ }
+  var opts = '<option value="">Choose a guest\u2026</option>' + names.map(function (n) {
+    return '<option value="' + esc(n) + '">' + esc(n) + "</option>";
+  }).join("");
+  var list = [["daily", c.daily], ["signature", c.signature]].filter(function (x) { return x[1]; });
+  host.innerHTML = list.map(function (x) {
+    var k = x[0], d = x[1], max = d.limit || 280;
+    var fields = (d.fields || []).map(function (n) {
+      var label = n === "text" ? "Your answer" : n === "target2" ? "Second guest" : "Guest";
+      var ctl = n === "text"
+        ? '<textarea id="ch_' + k + '_text" rows="3" maxlength="' + max + '" placeholder="Up to ' + max + ' characters"></textarea>'
+        : '<select id="ch_' + k + '_' + n + '">' + opts + "</select>";
+      return "<label>" + label + " " + ctl + "</label>";
+    }).join("");
+    var reward = CH_BENEFIT[d.benefit] || "";
+    return '<section class="paper challenge-card" id="ch_' + k + '">' +
+      '<p class="eyebrow red">' + (k === "daily" ? "TODAY\u2019S CHALLENGE \u00b7 OPTIONAL" : "YOUR SIGNATURE MOVE \u00b7 ONCE PER GAME") + "</p>" +
+      "<h3>" + esc(d.name) + "</h3><p>" + esc(d.prompt) + "</p>" +
+      (d.done
+        ? '<p class="challenge-done">Done. Anything you earned is filed under Evidence.</p>'
+        : fields + '<p class="muted small">' + esc(reward) + (c.benefits_left ? " \u00b7 " + c.benefits_left + " reward" + (c.benefits_left === 1 ? "" : "s") + " left this game" : " \u00b7 no rewards left, you can still take part") +
+          '. Nobody sees whether you take part, only what you choose to post.</p>' +
+          '<button type="button" class="btn secondary" data-ch="' + k + '">Submit</button>') +
+      "</section>";
+  }).join("");
+  host.hidden = !list.length;
+  host.querySelectorAll("[data-ch]").forEach(function (b) {
+    b.onclick = async function () {
+      var k = b.dataset.ch, body = {};
+      ["text", "target", "target2"].forEach(function (n) { var e = $("ch_" + k + "_" + n); if (e) body[n] = e.value; });
+      b.disabled = true;
+      try {
+        var r = await api("/api/me/challenges/" + k, { method: "POST", body: JSON.stringify(body) });
+        toast(r && r.benefit ? "Challenge complete. Reward added." : "Challenge complete.");
+        loadChallenge();
+      } catch (e) { toast(e.message); b.disabled = false; }
+    };
+  });
+}
+window.loadChallenge = loadChallenge;
+
 })();
+
