@@ -985,7 +985,7 @@ def register_player_routes(app, load_json, require_scenario):
         except (ValueError, OSError) as error:
             raise HTTPException(409, str(error))
 
-    @app.post("/api/gm/active-game/schedule/{schedule_id}/release"
+    @app.post("/api/gm/active-game/schedule/{schedule_id}/release")
     def gm_release_active_game_schedule_item(
         schedule_id: str,
         request: Request,
