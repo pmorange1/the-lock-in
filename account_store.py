@@ -3586,6 +3586,191 @@ def save_game_evidence_note(
     finally:
         db.close()
 
+def submit_game_office_hour(
+    game_id, account_id, player_name, question, daily_limit=3
+):
+    """Save a player's Archivist question against their account and game."""
+    init_db()
+
+    question = (question or "").strip()
+    if not question or len(question) > 800:
+        raise ValueError("Write a question of up to 800 characters.")
+
+    db = _connect()
+    try:
+        db.execute("BEGIN IMMEDIATE")
+
+        access = db.execute(
+            """
+            SELECT g.status, e.player_name
+            FROM upcoming_games g
+            JOIN upcoming_game_enrolments e
+              ON e.upcoming_game_id = g.id
+            WHERE g.id = ? AND e.account_id = ?
+            """,
+            (game_id, account_id),
+        ).fetchone()
+
+        if not access or access["status"] != "started":
+            raise ValueError("This game is not available.")
+
+        today = _now()[:10]
+        used = db.execute(
+            """
+            SELECT COUNT(*) AS total
+            FROM game_office_hours
+            WHERE game_id = ? AND account_id = ?
+              AND substr(created_at, 1, 10) = ?
+            """,
+            (game_id, account_id, today),
+        ).fetchone()["total"]
+
+        if used >= daily_limit:
+            raise ValueError(
+                "No Archivist questions left today."
+            )
+
+        payload = {
+            "player": access["player_name"],
+            "question": question,
+            "status": "pending",
+            "answer": None,
+            "answered_at": None,
+        }
+
+        cursor = db.execute(
+            """
+            INSERT INTO game_office_hours
+                (game_id, account_id, player_name,
+                 payload_json, created_at)
+            VALUES (?, ?, ?, ?, ?)
+            """,
+            (
+                game_id,
+                account_id,
+                access["player_name"],
+                json.dumps(payload),
+                _now(),
+            ),
+        )
+
+        db.commit()
+        payload["id"] = cursor.lastrowid
+        payload["at"] = _now()
+        return {
+            "ok": True,
+            "remaining": daily_limit - used - 1,
+            "question": payload,
+        }
+
+    except Exception:
+        db.rollback()
+        raise
+    finally:
+        db.close()
+
+
+def list_game_office_hours_for_gm(game_id, owner_account_id):
+    """List correspondence for the Owner's active game."""
+    init_db()
+    db = _connect()
+    try:
+        game = db.execute(
+            """
+            SELECT id FROM upcoming_games
+            WHERE id = ? AND owner_account_id = ?
+              AND status = 'started'
+            """,
+            (game_id, owner_account_id),
+        ).fetchone()
+
+        if not game:
+            raise ValueError("This active game is not available.")
+
+        rows = db.execute(
+            """
+            SELECT id, player_name, payload_json, created_at
+            FROM game_office_hours
+            WHERE game_id = ?
+            ORDER BY id DESC
+            """,
+            (game_id,),
+        ).fetchall()
+
+        questions = []
+        for row in rows:
+            item = json.loads(row["payload_json"])
+            item["id"] = row["id"]
+            item["player"] = row["player_name"]
+            item["at"] = row["created_at"]
+            questions.append(item)
+
+        return {"ok": True, "questions": questions}
+
+    finally:
+        db.close()
+
+
+def answer_game_office_hour(
+    game_id, owner_account_id, question_id, answer
+):
+    """Save the Archivist's reply without changing correspondence history."""
+    init_db()
+
+    answer = (answer or "").strip()
+    if not answer or len(answer) > 2000:
+        raise ValueError("Write a reply of up to 2000 characters.")
+
+    db = _connect()
+    try:
+        db.execute("BEGIN IMMEDIATE")
+
+        game = db.execute(
+            """
+            SELECT id FROM upcoming_games
+            WHERE id = ? AND owner_account_id = ?
+              AND status = 'started'
+            """,
+            (game_id, owner_account_id),
+        ).fetchone()
+
+        if not game:
+            raise ValueError("This active game is not available.")
+
+        row = db.execute(
+            """
+            SELECT payload_json FROM game_office_hours
+            WHERE id = ? AND game_id = ?
+            """,
+            (question_id, game_id),
+        ).fetchone()
+
+        if not row:
+            raise ValueError("Correspondence not found.")
+
+        payload = json.loads(row["payload_json"])
+        payload["status"] = "answered"
+        payload["answer"] = answer
+        payload["answered_at"] = _now()
+
+        db.execute(
+            """
+            UPDATE game_office_hours
+            SET payload_json = ?
+            WHERE id = ? AND game_id = ?
+            """,
+            (json.dumps(payload), question_id, game_id),
+        )
+
+        db.commit()
+        return {"ok": True, "question": payload}
+
+    except Exception:
+        db.rollback()
+        raise
+    finally:
+        db.close()
+
 
 
 
