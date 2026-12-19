@@ -1664,6 +1664,141 @@ def register_player_routes(app, load_json, require_scenario):
 
         return {"ok": True}
 
+    @app.get("/api/account/games/{game_id}/today")
+    def account_game_today(
+        game_id: str,
+        authorization: Optional[str] = Header(default=None),
+    ):
+        access = require_started_game_player(
+            game_id,
+            authorization,
+        )
+
+        from game_store import read_game_json
+        from game_day import day_info
+        from case_briefing import (
+            build_public_briefing,
+            apply_public_override,
+        )
+        from account_store import list_game_public_releases
+
+        scenario = read_game_json(
+            game_id,
+            "scenario.json",
+            {},
+        )
+        schedule = read_game_json(
+            game_id,
+            "master_schedule.json",
+            [],
+        )
+
+        if not isinstance(scenario, dict) or not isinstance(schedule, list):
+            raise HTTPException(
+                409,
+                "This game's Today data is not ready.",
+            )
+
+        info = day_info(schedule)
+        day = info["current_day"]
+
+        try:
+            releases = list_game_public_releases(game_id)
+        except ValueError as error:
+            raise HTTPException(409, str(error))
+
+        public = []
+
+        for item in releases:
+            payload = item.get("payload") or {}
+            message = (
+                payload.get("message")
+                or payload.get("body")
+                or ""
+            )
+            title = (payload.get("title") or "").strip()
+
+            if not title:
+                title = message.strip().split("\n")[0][:70]
+
+            plain = message.replace("*", "").replace("_", "").strip()
+            preview = plain
+
+            if title and preview.upper().startswith(title.upper()):
+                preview = preview[len(title):].lstrip(" —–-:|").strip()
+
+            send_at = item.get("send_at") or ""
+
+            public.append({
+                "id": item.get("schedule_id"),
+                "time": send_at[11:16] if len(send_at) >= 16 else "",
+                "title": title or "House announcement",
+                "preview": preview[:180],
+                "text": message.strip(),
+                "released": True,
+            })
+
+        public.reverse()
+
+        location = case_location_meta(scenario)
+        briefing = build_public_briefing(
+            scenario,
+            day,
+            public,
+        )
+        briefing = apply_public_override(
+            scenario,
+            briefing,
+        )
+
+        guidance = None
+        if access["player"].get("is_killer"):
+            guidance = {
+                1: (
+                    "Keep your cover",
+                    "Arrive as anyone would. Be curious, be helpful, and keep your account of the evening short enough to repeat.",
+                ),
+                2: (
+                    "Control the story",
+                    "Accounts are being compared. Stay consistent, and let others fill the silences before you do.",
+                ),
+                3: (
+                    "Read the room",
+                    "Suspicions are taking shape. Notice who is watching you, and who they are watching instead.",
+                ),
+                4: (
+                    "Protect your position",
+                    "The evidence is being challenged. Question what points your way calmly, without defending too hard.",
+                ),
+                5: (
+                    "Survive the final vote",
+                    "One decision remains. Hold your story, stay composed, and give the room a reason to look elsewhere.",
+                ),
+            }.get(day)
+
+        return {
+            "game_id": game_id,
+            "role_guidance": (
+                {"title": guidance[0], "text": guidance[1]}
+                if guidance else None
+            ),
+            "case_name": (scenario.get("case") or {}).get("name"),
+            "case_id": location["case_id"],
+            "venue": location["venue"],
+            "location_key": location["location_key"],
+            "current_day": day,
+            "date": info["date"],
+            "total_days": info["total_days"],
+            "public_items": public[:12],
+            "private_items": [],
+            "private_count": 0,
+            "case_briefing": briefing,
+            "moments_hint": (
+                "Day 3: top two suspects · Day 4: evidence challenge · Day 5: final vote"
+                if day >= 3 else None
+            ),
+        }
+
     
     @app.get("/api/account/games/{game_id}/public-evidence")
     def account_game_public_evidence(
