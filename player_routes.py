@@ -68,6 +68,9 @@ class PlayerChallengeRequest(BaseModel):
 class OfficeHoursRequest(BaseModel):
     question: str
 
+class OfficeHoursAnswerRequest(BaseModel):
+    answer: str
+
 
 class PlayerAbilityRequest(BaseModel):
     key: str
@@ -1028,7 +1031,7 @@ def register_player_routes(app, load_json, require_scenario):
     @app.post("/api/gm/active-game/office-hours/{question_id}/answer")
     def gm_answer_active_game_office_hour(
         question_id: int,
-        body: OfficeHoursRequest,
+        body: OfficeHoursAnswerRequest,
         request: Request,
     ):
         from account_store import (
@@ -1060,7 +1063,7 @@ def register_player_routes(app, load_json, require_scenario):
 
         try:
             return answer_game_office_hour(
-                games[0]["id"], account["id"], question_id, body.question
+                games[0]["id"], account["id"], question_id, body.answer
             )
         except ValueError as error:
             raise HTTPException(400, str(error))
