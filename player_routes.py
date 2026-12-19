@@ -1761,6 +1761,32 @@ def register_player_routes(app, load_json, require_scenario):
             "message": message,
         }
 
+    @app.get("/api/account/games/{game_id}/announcements")
+    def account_game_announcements(
+        game_id: str,
+        authorization: Optional[str] = Header(default=None),
+    ):
+        require_started_game_player(
+            game_id,
+            authorization,
+        )
+
+        from account_store import list_game_announcements
+
+        try:
+            announcements = list_game_announcements(
+                game_id,
+                limit=30,
+            )
+        except ValueError as error:
+            raise HTTPException(409, str(error))
+
+        return {
+            "ok": True,
+            "game_id": game_id,
+            "announcements": announcements,
+        }
+
     
     @app.get("/api/account/games/{game_id}/final-vote")
     def account_game_final_vote_get(
