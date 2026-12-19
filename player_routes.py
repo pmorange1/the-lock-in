@@ -1664,6 +1664,41 @@ def register_player_routes(app, load_json, require_scenario):
 
         return {"ok": True}
 
+    @app.get("/api/account/games/{game_id}/dossier")
+    def account_game_dossier(
+        game_id: str,
+        authorization: Optional[str] = Header(default=None),
+    ):
+        access = require_started_game_player(
+            game_id,
+            authorization,
+        )
+
+        from roles import ROLE
+
+        player = access["player"]
+        role_key = player["role_key"]
+        is_killer = bool(player.get("is_killer"))
+
+        role_meta = ROLE.get(role_key, {})
+
+        return {
+            "ok": True,
+            "game_id": game_id,
+            "name": player["player_name"],
+            "role_key": role_key,
+            "role_name": (
+                "The Killer"
+                if is_killer
+                else role_meta.get("name", role_key)
+            ),
+            "is_killer": is_killer,
+            "text": player["dossier"],
+            "dossier": {
+                "lock_id": player.get("smart_lock_id"),
+            },
+        }
+
     @app.get("/api/account/games/{game_id}/today")
     def account_game_today(
         game_id: str,
