@@ -2498,10 +2498,16 @@ async function loadHouseChat() {
     } else {
       host.innerHTML = messages.map(function (m) {
         var mine = ME && m.player_name === ME.name;
-        var date = new Date(Number(m.created_at) * 1000);
+        var date = new Date(m.created_at);
+        if (typeof m.created_at === "number") {
+          date = new Date(m.created_at * 1000);
+        }
         var time = isNaN(date.getTime())
           ? ""
-          : date.toLocaleTimeString([], {
+          : date.toLocaleDateString([], {
+              day: "numeric",
+              month: "short"
+            }) + " · " + date.toLocaleTimeString([], {
               hour: "2-digit",
               minute: "2-digit"
             });
