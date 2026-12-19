@@ -3678,7 +3678,7 @@ def list_game_office_hours_for_gm(game_id, owner_account_id):
         game = db.execute(
             """
             SELECT id FROM upcoming_games
-            WHERE id = ? AND owner_account_id = ?
+            WHERE id = ? AND archivist_account_id = ?
               AND status = 'started'
             """,
             (game_id, owner_account_id),
@@ -3728,7 +3728,7 @@ def answer_game_office_hour(
         game = db.execute(
             """
             SELECT id FROM upcoming_games
-            WHERE id = ? AND owner_account_id = ?
+            WHERE id = ? AND archivist_account_id = ?
               AND status = 'started'
             """,
             (game_id, owner_account_id),
