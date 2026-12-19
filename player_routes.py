@@ -2036,6 +2036,27 @@ def register_player_routes(app, load_json, require_scenario):
             })
 
         public.reverse()
+        from abilities import feed_game
+
+        try:
+            ability_public, ability_private = feed_game(
+                game_id,
+                access["account"]["id"],
+                access["player"]["player_name"],
+            )
+        except ValueError as error:
+            raise HTTPException(409, str(error))
+
+        for item in ability_public:
+            message = item.get("text") or ""
+            public.insert(0, {
+                "id": item["id"],
+                "time": "",
+                "title": item.get("title") or "Case update",
+                "preview": message[:180],
+                "text": message,
+                "released": True,
+            })
 
         location = case_location_meta(scenario)
         briefing = build_public_briefing(
