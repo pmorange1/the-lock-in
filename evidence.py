@@ -178,7 +178,11 @@ def build_evidence(s):
     if rh:
         add("herring", 3, "16:00", rh["title"], rh["text"], rh["summary"], "red herring", rh["truth"])
     if s.get("release_plan"):
-        return apply_release_plan(items, s["release_plan"], s["twist"])
-    for k, it in enumerate([i for i in items if i["day"] <= 4], 1):
-        it["no"] = k
-    return items
+        items = apply_release_plan(items, s["release_plan"], s["twist"])
+    else:
+        for k, it in enumerate([i for i in items if i["day"] <= 4], 1):
+            it["no"] = k
+    if not (s.get("features") or {}).get("clue_pool"):
+        return items
+    from clue_pool import add_pool_items  # rotating extra clues, opt-in per game
+    return add_pool_items(s, items)

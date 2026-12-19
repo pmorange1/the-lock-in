@@ -422,6 +422,11 @@
       <label>Case <select id="caseSelect"></select></label>
       <label>Archivist agenda <select id="agendaSelect"><option value="">Default</option></select></label>
       <label>Start date <input id="startDate" type="date"></label>
+      <div class="check-stack" role="group" aria-label="Optional extras (trial)">
+        <p class="muted small">Optional extras, still on trial. Leave both off for the standard game.</p>
+        <label class="check-row"><input type="checkbox" id="optChallenges"> <span><b>Daily challenges</b> · one short task a day, up to 2 small rewards each</span></label>
+        <label class="check-row"><input type="checkbox" id="optCluePool"> <span><b>Rotating clues</b> · 3 extra clues drawn per game (fixed once the case starts)</span></label>
+      </div>
       <button class="btn" id="btnNewGame">Start case</button>
       <p id="ncStatus" class="muted small"></p>
     </div>

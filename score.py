@@ -196,6 +196,20 @@ def blank_sheet(s):
     }
 
 
+def _shields(s, code=None):
+    """Shields earned through challenges in this game. Empty unless challenges are on."""
+    if not (s.get("features") or {}).get("challenges"):
+        return {}
+    try:
+        from challenges import shields_for
+        if code is None:
+            from player_access import load_access
+            code = (load_access() or {}).get("case_code") or ""
+        return {p["name"]: shields_for(p["name"], code) for r, p in s["players"].items() if r != "killer"}
+    except Exception:
+        return {}
+
+
 def compute_scores(s, sheet, threshold=EXPOSURE_THRESHOLD):
     P, ids, X = s["players"], s["ids"], s["extras"]
     raw, grp, ovr = sheet["submissions"], sheet.get("group", {}), sheet.get("overrides", {})
@@ -207,7 +221,10 @@ def compute_scores(s, sheet, threshold=EXPOSURE_THRESHOLD):
     named = votes[killer] >= maj
     split = not any(c >= maj for c in votes.values())
     expo = Counter(x for n in voters for x in set(sub[n].get("exposed", [])) if x != n)
-    exposed = lambda n: expo[n] >= threshold
+    # A challenge Shield cancels one naming of the holder's own secret (opt-in games only).
+    # It protects only that player's secret point, never other players' case bonus.
+    shields = _shields(s)
+    exposed = lambda n: expo[n] - shields.get(n, 0) >= threshold
     
     b = s["bonus"]["key"]
 

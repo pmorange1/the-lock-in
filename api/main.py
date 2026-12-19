@@ -427,6 +427,8 @@ class StartGameRequest(BaseModel):
     start_date: Optional[str] = None
     seed: Optional[int] = None
     archivist_variant: Optional[str] = None
+    challenges: bool = False   # opt-in: daily and signature challenges
+    clue_pool: bool = False    # opt-in: three rotating extra clues
 
 
 class RosterUpdate(BaseModel):
@@ -556,6 +558,7 @@ def start_game(body: StartGameRequest):
             seed=body.seed,
             archivist_variant=variant,
             case_id=body.case_id,
+            features={"challenges": body.challenges, "clue_pool": body.clue_pool},
         )
         try_build_web_data()
         s = require_scenario()
@@ -576,6 +579,7 @@ def start_game(body: StartGameRequest):
             "case": s.get("case", {}).get("id"),
             "archivist": s.get("archivist"),
             "motive": s.get("motive", {}).get("short"),
+            "features": s.get("features") or {},
             "player_invites": invites,
         }
     except Exception as e:

@@ -1,4 +1,5 @@
 {
+  "challenges": {"1": {"name": "The Guestbook", "prompt": "Leave a note anyone can read and nobody can trace. What have you noticed since you arrived?"}, "2": {"name": "Something Borrowed", "prompt": "Choose one guest and privately pass them a true clue."}, "3": {"name": "The Seating Plan", "prompt": "Seat two guests side by side. Your choice shows who you think belongs together."}, "4": {"name": "The Toast", "prompt": "Raise a glass and tell the room where you were when the lights went out."}, "5": {"name": "The Last Dance", "prompt": "Choose one guest to dance with. The room will see who you trust."}},
   "name": "The Lock-In: Thornbury Manor",
   "blurb": "A flooded manor, a wedding weekend, and a poisoned French 75 in the wine vault.",
   "tokens": {
