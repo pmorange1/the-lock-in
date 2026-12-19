@@ -1046,6 +1046,156 @@ def register_player_routes(app, load_json, require_scenario):
             "player": access["player"],
         }
 
+    @app.get("/api/account/games/{game_id}/abilities")
+    def account_game_abilities(
+        game_id: str,
+        authorization: Optional[str] = Header(default=None),
+    ):
+        access = require_started_game_player(game_id, authorization)
+
+        try:
+            from game_store import (
+                load_account_game_scenario,
+                read_game_json,
+            )
+            from abilities import status_for_game
+            from game_day import day_info
+            from skin import sk
+
+            scenario = load_account_game_scenario(
+                game_id,
+                access["account"]["id"],
+            )
+            schedule = read_game_json(
+                game_id,
+                "master_schedule.json",
+                [],
+            )
+            day_number = day_info(schedule)["current_day"]
+            day = f"{access['game'].get('case_id')}:day{day_number}"
+
+            role, rows = status_for_game(
+                scenario,
+                access["player"]["player_name"],
+                access["account"]["id"],
+                game_id,
+                day,
+            )
+
+            return {
+                "ok": True,
+                "game_id": game_id,
+                "player": access["player"]["player_name"],
+                "role": role,
+                "current_day": day_number,
+                "abilities": [
+                    {
+                        "key": ability["key"],
+                        "name": ability["name"],
+                        "limit": ability["limit"],
+                        "used": bool(used),
+                        "blurb": sk(ability["blurb"], scenario),
+                        "arg": ability.get("arg"),
+                    }
+                    for ability, used in rows
+                ],
+            }
+
+        except HTTPException:
+            raise
+        except ValueError as error:
+            raise HTTPException(400, str(error))
+        except Exception as error:
+            raise HTTPException(
+                500,
+                f"Could not load abilities: {type(error).__name__}: {error}",
+            )
+
+
+    @app.post("/api/account/games/{game_id}/abilities/use")
+    def account_game_ability_use(
+        game_id: str,
+        body: PlayerAbilityRequest,
+        authorization: Optional[str] = Header(default=None),
+    ):
+        access = require_started_game_player(game_id, authorization)
+
+        try:
+            from game_store import (
+                load_account_game_scenario,
+                read_game_json,
+            )
+            from abilities import (
+                status_for_game,
+                use_game_ability,
+            )
+            from game_day import day_info
+            from skin import sk
+
+            scenario = load_account_game_scenario(
+                game_id,
+                access["account"]["id"],
+            )
+            schedule = read_game_json(
+                game_id,
+                "master_schedule.json",
+                [],
+            )
+            day_number = day_info(schedule)["current_day"]
+            day = f"{access['game'].get('case_id')}:day{day_number}"
+            key = (body.key or "").strip()
+
+            if body.preview:
+                role, rows = status_for_game(
+                    scenario,
+                    access["player"]["player_name"],
+                    access["account"]["id"],
+                    game_id,
+                    day,
+                )
+                match = next(
+                    (
+                        ability for ability, _used in rows
+                        if ability["key"] == key
+                    ),
+                    None,
+                )
+                if not match:
+                    raise ValueError("That power is not yours.")
+
+                return {
+                    "ok": True,
+                    "preview": True,
+                    "reply": sk(match["blurb"], scenario),
+                }
+
+            result = use_game_ability(
+                scenario,
+                access["player"]["player_name"],
+                access["account"]["id"],
+                game_id,
+                key,
+                body.arg or None,
+                day=day,
+            )
+
+            return {
+                "ok": True,
+                "preview": False,
+                "reply": result.get("reply"),
+                "public": result.get("public"),
+            }
+
+        except HTTPException:
+            raise
+        except ValueError as error:
+            raise HTTPException(400, str(error))
+        except Exception as error:
+            raise HTTPException(
+                400,
+                f"Ability failed: {type(error).__name__}: {error}",
+            )
+
 
 
 
