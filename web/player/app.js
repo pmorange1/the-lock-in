@@ -1837,6 +1837,58 @@ function dSection(title, tag, body, open) {
 function dList(items) {
   return '<ul class="dossier-list">' + (items || []).map(function (x) { return "<li>" + fmt(x) + "</li>"; }).join("") + "</ul>";
 }
+function formatPlainDossier(raw) {
+  var lines = String(raw || "").split(/\r?\n/);
+  var html = "";
+  var bullets = [];
+
+  function flushBullets() {
+    if (!bullets.length) return;
+
+    html += '<ul class="dossier-list">' +
+      bullets.map(function (item) {
+        return "<li>" + esc(item) + "</li>";
+      }).join("") +
+      "</ul>";
+
+    bullets = [];
+  }
+
+  lines.forEach(function (line) {
+    var value = line.trim();
+
+    if (!value) {
+      flushBullets();
+      return;
+    }
+
+    var heading = value.match(
+      /^(YOUR SECRET ROLE|YOUR PRIVATE SMART-LOCK ID|IN ONE LINE|WHAT YOU WANT|WHAT YOU KNOW|WHAT YOU DID(?: THAT NIGHT)?|YOUR SECRET|YOUR POWERS|HOW YOU SCORE):\s*(.*)$/i
+    );
+
+    if (heading) {
+      flushBullets();
+      html += '<div class="dossier-block">' +
+        '<p class="eyebrow red">' + esc(heading[1]) + '</p>' +
+        (heading[2]
+          ? '<p class="dossier-want">' + esc(heading[2]) + '</p>'
+          : '') +
+        '</div>';
+      return;
+    }
+
+    if (/^[•·]\s*/.test(value)) {
+      bullets.push(value.replace(/^[•·]\s*/, ""));
+      return;
+    }
+
+    flushBullets();
+    html += '<p class="dossier-want">' + esc(value) + '</p>';
+  });
+
+  flushBullets();
+  return html;
+}
 async function loadDossier() {
   var host = $("dossierStructured"); if (!host) return;
   if (ME && ME.is_archivist) {
