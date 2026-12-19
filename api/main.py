@@ -326,6 +326,28 @@ def gm_auth_status(request: Request):
 
     return {"authenticated": authenticated}
 
+@app.post("/api/gm/auth/logout")
+def gm_logout():
+    response = JSONResponse({"ok": True})
+
+    response.delete_cookie(
+        key=GM_SESSION_COOKIE,
+        path="/",
+        httponly=True,
+        secure=True,
+        samesite="strict",
+    )
+
+    response.delete_cookie(
+        key=OWNER_SESSION_COOKIE,
+        path="/",
+        httponly=True,
+        secure=True,
+        samesite="strict",
+    )
+
+    return response
+
 
 @app.post("/api/gm/auth/logout")
 def gm_logout():
