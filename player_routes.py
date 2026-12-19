@@ -985,6 +985,123 @@ def register_player_routes(app, load_json, require_scenario):
         except (ValueError, OSError) as error:
             raise HTTPException(409, str(error))
 
+    
+    @app.get("/api/gm/active-game/office-hours")
+    def gm_active_game_office_hours(request: Request):
+        from account_store import (
+            parse_account_token,
+            is_owner_account,
+            list_account_archivist_games,
+            list_game_office_hours_for_gm,
+        )
+
+        token = request.cookies.get("lockin_owner_session")
+        if not token:
+            raise HTTPException(401, "Owner login required.")
+
+        try:
+            account = parse_account_token(token)
+        except (ValueError, KeyError, TypeError):
+            raise HTTPException(401, "Invalid owner session.")
+
+        if not is_owner_account(account["id"]):
+            raise HTTPException(403, "Owner access required.")
+
+        games = [
+            game for game in list_account_archivist_games(account["id"])
+            if game["status"] == "started"
+        ]
+
+        if len(games) > 1:
+            raise HTTPException(409, "More than one active game was found.")
+
+        if not games:
+            return {"ok": True, "questions": []}
+
+        try:
+            return list_game_office_hours_for_gm(
+                games[0]["id"], account["id"]
+            )
+        except ValueError as error:
+            raise HTTPException(409, str(error))
+
+    @app.post("/api/gm/active-game/office-hours/{question_id}/answer")
+    def gm_answer_active_game_office_hour(
+        question_id: int,
+        body: OfficeHoursRequest,
+        request: Request,
+    ):
+        from account_store import (
+            parse_account_token,
+            is_owner_account,
+            list_account_archivist_games,
+            answer_game_office_hour,
+        )
+
+        token = request.cookies.get("lockin_owner_session")
+        if not token:
+            raise HTTPException(401, "Owner login required.")
+
+        try:
+            account = parse_account_token(token)
+        except (ValueError, KeyError, TypeError):
+            raise HTTPException(401, "Invalid owner session.")
+
+        if not is_owner_account(account["id"]):
+            raise HTTPException(403, "Owner access required.")
+
+        games = [
+            game for game in list_account_archivist_games(account["id"])
+            if game["status"] == "started"
+        ]
+
+        if len(games) != 1:
+            raise HTTPException(409, "Exactly one active game is required.")
+
+        try:
+            return answer_game_office_hour(
+                games[0]["id"], account["id"], question_id, body.question
+            )
+        except ValueError as error:
+            raise HTTPException(400, str(error))
+
+    @app.get("/api/account/games/{game_id}/office-hours")
+    def account_game_office_hours(
+        game_id: str,
+        authorization: Optional[str] = Header(default=None),
+    ):
+        access = require_started_game_player(game_id, authorization)
+        from account_store import list_game_office_hours_for_player
+        from game_config import OFFICE_HOURS_QUESTIONS
+
+        return list_game_office_hours_for_player(
+            game_id,
+            access["account"]["id"],
+            daily_limit=OFFICE_HOURS_QUESTIONS,
+        )
+
+    @app.post("/api/account/games/{game_id}/office-hours")
+    def account_game_submit_office_hour(
+        game_id: str,
+        body: OfficeHoursRequest,
+        authorization: Optional[str] = Header(default=None),
+    ):
+        access = require_started_game_player(game_id, authorization)
+        from account_store import submit_game_office_hour
+        from game_config import OFFICE_HOURS_QUESTIONS
+
+        try:
+            return submit_game_office_hour(
+                game_id,
+                access["account"]["id"],
+                "",
+                body.question,
+                daily_limit=OFFICE_HOURS_QUESTIONS,
+            )
+        except ValueError as error:
+            raise HTTPException(400, str(error))
+
+
     @app.post("/api/gm/active-game/schedule/{schedule_id}/release")
     def gm_release_active_game_schedule_item(
         schedule_id: str,
