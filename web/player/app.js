@@ -1839,17 +1839,43 @@ function renderEvidence() {
 }
 async function loadEvidence() {
   var host = $("evidenceList");
-  if (host && !EVIDENCE.length) host.innerHTML = '<div class="card muted">Opening the board\u2026</div>';
+  if (host && !EVIDENCE.length) {
+    host.innerHTML = '<div class="card muted">Opening the board…</div>';
+  }
+
   try {
-    var res = await Promise.all([
-      api("/api/public/evidence"),
-      api("/api/me/evidence-notes").catch(function () { return { notes: {} }; })
-    ]);
-    var list = res[0];
-    EVIDENCE = Array.isArray(list) ? list : (list && (list.evidence || list.items)) || [];
-    EV_NOTES = (res[1] && res[1].notes) || {};
+    var list;
+    var notes = { notes: {} };
+
+    if (ACCOUNT_TOKEN && ACCOUNT_GAME_ID) {
+      list = await accountRequest(
+        "/api/account/games/" +
+        encodeURIComponent(ACCOUNT_GAME_ID) +
+        "/public-evidence",
+        null
+      );
+    } else {
+      var res = await Promise.all([
+        api("/api/public/evidence"),
+        api("/api/me/evidence-notes").catch(function () {
+          return { notes: {} };
+        })
+      ]);
+
+      list = res[0];
+      notes = res[1] || { notes: {} };
+    }
+
+    EVIDENCE = Array.isArray(list)
+      ? list
+      : (list && (list.evidence || list.items)) || [];
+
+    EV_NOTES = notes.notes || {};
     renderEvidence();
-  } catch (e) { if (host) host.innerHTML = errHtml(e); }
+
+  } catch (e) {
+    if (host) host.innerHTML = errHtml(e);
+  }
 }
 function openEvidence(idx) {
   var e = EVIDENCE[idx]; if (!e) return;
