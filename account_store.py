@@ -3073,6 +3073,144 @@ def update_game_soft_pressure_state(
     finally:
         db.close()
 
+class GameChatRateLimitError(Exception):
+    """Raised when an account posts too frequently in a game."""
+
+
+def list_game_house_chat(game_id, account_id, limit=100):
+    """List chat messages for an enrolled account in one game."""
+    init_db()
+
+    db = _connect()
+    try:
+        access = db.execute(
+            """
+            SELECT g.status
+            FROM upcoming_games g
+            JOIN upcoming_game_enrolments e
+              ON e.upcoming_game_id = g.id
+            WHERE g.id = ? AND e.account_id = ?
+            """,
+            (game_id, account_id),
+        ).fetchone()
+
+        if not access or access["status"] != "started":
+            raise ValueError("This game is not available.")
+
+        rows = db.execute(
+            """
+            SELECT id, player_name, message, created_at
+            FROM game_house_chat
+            WHERE game_id = ?
+            ORDER BY id DESC
+            LIMIT ?
+            """,
+            (game_id, max(1, min(int(limit), 100))),
+        ).fetchall()
+
+        return [dict(row) for row in reversed(rows)]
+
+    finally:
+        db.close()
+
+
+def post_game_house_chat(game_id, account_id, player_name, message):
+    """Post a message under the authenticated account in one game."""
+    init_db()
+
+    player_name = (player_name or "").strip()[:80]
+    message = (message or "").strip()
+
+    if not player_name or not message:
+        raise ValueError("Write a message before sending.")
+
+    if len(message) > 500:
+        raise ValueError("Messages must be 500 characters or fewer.")
+
+    db = _connect()
+    try:
+        db.execute("BEGIN IMMEDIATE")
+
+        access = db.execute(
+            """
+            SELECT g.status, g.final_reveal_published,
+                   e.player_name
+            FROM upcoming_games g
+            JOIN upcoming_game_enrolments e
+              ON e.upcoming_game_id = g.id
+            WHERE g.id = ? AND e.account_id = ?
+            """,
+            (game_id, account_id),
+        ).fetchone()
+
+        if not access or access["status"] != "started":
+            raise ValueError("This game is not available.")
+
+        if access["final_reveal_published"]:
+            raise ValueError("This game's chat is now read-only.")
+
+        if access["player_name"] != player_name:
+            raise ValueError("Player identity does not match enrolment.")
+
+        previous = db.execute(
+            """
+            SELECT created_at
+            FROM game_house_chat
+            WHERE game_id = ? AND account_id = ?
+            ORDER BY id DESC
+            LIMIT 1
+            """,
+            (game_id, account_id),
+        ).fetchone()
+
+        now_dt = datetime.now(timezone.utc)
+
+        if previous:
+            previous_dt = datetime.fromisoformat(
+                previous["created_at"]
+            )
+            if (now_dt - previous_dt).total_seconds() < 2:
+                raise GameChatRateLimitError(
+                    "Please wait a moment before sending another message."
+                )
+
+        created_at = now_dt.isoformat()
+
+        cursor = db.execute(
+            """
+            INSERT INTO game_house_chat
+                (game_id, account_id, player_name, message, created_at)
+            VALUES (?, ?, ?, ?, ?)
+            """,
+            (
+                game_id,
+                account_id,
+                player_name,
+                message,
+                created_at,
+            ),
+        )
+
+        db.commit()
+
+        row = db.execute(
+            """
+            SELECT id, player_name, message, created_at
+            FROM game_house_chat
+            WHERE id = ?
+            """,
+            (cursor.lastrowid,),
+        ).fetchone()
+
+        return dict(row)
+
+    except Exception:
+        db.rollback()
+        raise
+
+    finally:
+        db.close()
+
 
 
 
