@@ -3771,6 +3771,49 @@ def answer_game_office_hour(
     finally:
         db.close()
 
+def list_game_office_hours_for_player(
+    game_id, account_id, daily_limit=2
+):
+    """List one player's office-hours history for one game."""
+    init_db()
+    db = _connect()
+    try:
+        today = _now()[:10]
+
+        rows = db.execute(
+            """
+            SELECT id, player_name, payload_json, created_at
+            FROM game_office_hours
+            WHERE game_id = ? AND account_id = ?
+            ORDER BY id DESC
+            """,
+            (game_id, account_id),
+        ).fetchall()
+
+        history = []
+        used_today = 0
+
+        for row in rows:
+            item = json.loads(row["payload_json"])
+            item["id"] = row["id"]
+            item["player"] = row["player_name"]
+            item["at"] = row["created_at"]
+
+            if row["created_at"][:10] == today:
+                used_today += 1
+
+            history.append(item)
+
+        return {
+            "ok": True,
+            "remaining": max(0, daily_limit - used_today),
+            "max": daily_limit,
+            "history": history,
+        }
+
+    finally:
+        db.close()
+
 
 
 
