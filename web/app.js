@@ -837,7 +837,7 @@ async function loadCommunications() {
   host.innerHTML = '<p class="muted">Loading correspondence…</p>';
 
   try {
-    var result = await api("/api/gm/office-hours");
+    var result = await api("/api/gm/active-game/office-hours");
     var questions = result.questions || [];
     var players = result.players || [];
 
@@ -938,7 +938,7 @@ async function sendArchivistAnswer(form) {
 
   try {
     await api(
-      "/api/gm/office-hours/" + encodeURIComponent(qid) + "/answer",
+      "/api/gm/active-game/office-hours/" + encodeURIComponent(qid) + "/answer",
       {
         method: "POST",
         body: JSON.stringify({ answer: answer })
