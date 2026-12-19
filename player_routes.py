@@ -2021,6 +2021,63 @@ def register_player_routes(app, load_json, require_scenario):
             "evidence": evidence,
         }
 
+    @app.get("/api/account/games/{game_id}/evidence-notes")
+    def account_game_evidence_notes(
+        game_id: str,
+        authorization: Optional[str] = Header(default=None),
+    ):
+        access = require_started_game_player(
+            game_id,
+            authorization,
+        )
+
+        from account_store import list_game_evidence_notes
+
+        try:
+            notes = list_game_evidence_notes(
+                game_id,
+                access["account"]["id"],
+            )
+        except ValueError as error:
+            raise HTTPException(409, str(error))
+
+        return {
+            "ok": True,
+            "game_id": game_id,
+            "notes": notes,
+        }
+
+
+    @app.post("/api/account/games/{game_id}/evidence-notes")
+    def account_save_game_evidence_note(
+        game_id: str,
+        body: PlayerEvidenceNoteRequest,
+        authorization: Optional[str] = Header(default=None),
+    ):
+        access = require_started_game_player(
+            game_id,
+            authorization,
+        )
+
+        from account_store import save_game_evidence_note
+
+        try:
+            result = save_game_evidence_note(
+                game_id,
+                access["account"]["id"],
+                body.evidence_key,
+                body.status,
+                body.note,
+            )
+        except ValueError as error:
+            raise HTTPException(400, str(error))
+
+        return {
+            "ok": True,
+            "game_id": game_id,
+            **result,
+        }
+
     @app.get("/api/account/games/{game_id}/releases")
     def account_game_releases(
         game_id: str,
