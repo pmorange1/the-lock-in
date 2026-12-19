@@ -348,11 +348,89 @@ async function resetCaseBriefing() {
 }
 
 async function loadData(){
-  DATA=await api("/data.json");
-  currentDay=DATA.current_day||1;
-  (DATA.items||[]).forEach(function(i){if(i.sent)sent[i.id]=1;});
-  try{var rel=await api("/api/gm/messages/released");(rel.ids||[]).forEach(function(id){released[id]=1;sent[id]=1;});}catch(e){}
-  renderToday();setPlayerSelects();
+  await ACTIVE_GAME_READY;
+
+  if (!ACTIVE_GAME || !ACTIVE_GAME.game) {
+    DATA = null;
+    renderToday();
+    setPlayerSelects();
+    return;
+  }
+
+  var game = ACTIVE_GAME.game;
+  var roster = ACTIVE_GAME.roster || [];
+  var schedule = ACTIVE_GAME.schedule || [];
+  var audit = ACTIVE_GAME.release_audit || [];
+
+  var startDate = String(game.start_date || "").slice(0, 10);
+  var dates = [];
+
+  if (startDate) {
+    var start = new Date(startDate + "T12:00:00");
+    for (var day = 0; day < 5; day++) {
+      var date = new Date(start);
+      date.setDate(start.getDate() + day);
+      dates.push(
+        date.getFullYear() + "-" +
+        String(date.getMonth() + 1).padStart(2, "0") + "-" +
+        String(date.getDate()).padStart(2, "0")
+      );
+    }
+  }
+
+  var releasedIds = {};
+  audit.forEach(function(item) {
+    if (item.schedule_id) releasedIds[item.schedule_id] = true;
+  });
+
+  DATA = {
+    dates: dates,
+    items: schedule.map(function(item) {
+      var message = String(item.message || "");
+      var firstLine = message.split("\n")[0].trim();
+
+      return {
+        id: item.id,
+        date: String(item.send_at || "").slice(0, 10),
+        time: String(item.send_at || "").slice(11, 16),
+        title: firstLine.replace(/^[#*\s]+/, "").slice(0, 90) || "Scheduled message",
+        body: message,
+        target_type: item.target_type,
+        recipient: item.recipient_name || "",
+        evidence_no: item.evidence_no,
+        dynamic: item.dynamic,
+        account_id: item.account_id,
+        sent: !!releasedIds[item.id]
+      };
+    }),
+    players: roster.filter(function(player) {
+      return !player.is_archivist;
+    }).map(function(player) {
+      return { name: player.player_name, role: player.role_key };
+    }),
+    total: roster.filter(function(player) {
+      return !player.is_archivist;
+    }).length,
+    case_name: game.title || "",
+    case_id: game.case_id || "",
+    archivist_name: game.archivist_name || "",
+    master_file: ACTIVE_GAME.master_file || ""
+  };
+
+  currentDay = 1;
+
+  released = {};
+  sent = {};
+
+  audit.forEach(function(item) {
+    if (item.schedule_id) {
+      released[item.schedule_id] = 1;
+      sent[item.schedule_id] = 1;
+    }
+  });
+
+  renderToday();
+  setPlayerSelects();
 }
 async function loadInvites(){
   try{
