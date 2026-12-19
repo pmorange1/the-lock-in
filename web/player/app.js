@@ -2457,7 +2457,16 @@ async function loadHouseChat() {
     host.scrollHeight - host.scrollTop - host.clientHeight < 100;
 
   try {
-    var result = await api("/api/me/house-chat");
+    if (!ACCOUNT_TOKEN || !ACCOUNT_GAME_ID) {
+      throw new Error("Your account game session is unavailable.");
+    }
+
+    var result = await accountRequest(
+      "/api/account/games/" +
+        encodeURIComponent(ACCOUNT_GAME_ID) +
+        "/house-chat",
+      null
+    );
     var messages = result.messages || [];
 
     if (!messages.length) {
