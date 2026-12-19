@@ -1018,6 +1018,11 @@ def register_player_routes(app, load_json, require_scenario):
         except ValueError as e:
             raise HTTPException(409, str(e))
 
+        record["game"]["start_date"] = (
+            game.get("start_date")
+            or record["game"].get("start_date")
+        )
+
         return {
             "ok": True,
             **record,
