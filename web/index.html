@@ -20,17 +20,46 @@
     <img class="gm-login-mark" src="/player/images/brand/logo-wordmark.png" alt="The Lock-In">
     <p class="eyebrow">Private access · Archivist only</p>
     <h1 class="serif">Archivist's desk</h1>
-    <p>Enter your GM password to access the case management dashboard.</p>
+    <p>Sign in with your permanent Owner account to access the Archivist dashboard.</p>
 
     <form id="gmLoginForm">
-      <label for="gmPassword">GM password</label>
+      <label for="gmEmail">Email address</label>
+      <input
+        id="gmEmail"
+        type="email"
+        autocomplete="username"
+        placeholder="Your account email"
+        required
+      >
+
+      <label for="gmPassword">Password</label>
       <input
         id="gmPassword"
         type="password"
         autocomplete="current-password"
-        placeholder="Enter your password"
+        placeholder="Your account password"
         required
       >
+
+      <div id="ownerPasswordChange" hidden>
+        <label for="ownerNewPassword">Choose a new password</label>
+        <input
+          id="ownerNewPassword"
+          type="password"
+          autocomplete="new-password"
+          minlength="10"
+        >
+        <button class="btn" id="ownerPasswordChangeButton" type="button">
+          Save new password
+        </button>
+      </div>
+
+      <button class="btn" id="gmLoginButton" type="submit">
+        Sign in
+      </button>
+    </form>
+
+    <p id="gmLoginError" role="alert"></p>
       <button class="btn" id="gmLoginButton" type="submit">
         Unlock dashboard
       </button>
