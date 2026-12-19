@@ -155,15 +155,19 @@ function openMaster(){if(!DATA)return toast("Start a case first.");if($("masterB
 async function copy(text){try{await navigator.clipboard.writeText(text||"");toast("Copied.");}catch(e){toast("Clipboard blocked.");}}
 async function postAllDue(){
   var all=itemsForDay(currentDay);
-  var due=all.filter(function(i){return !(sent[i.id]||i.sent||released[i.id]);});
-  if(!due.length){ toast("Nothing due for this day."); return; }
+  var due=all.filter(function(i){
+    return !i.dynamic && !(sent[i.id]||i.sent||released[i.id]);
+  });
+  if(!due.length){ toast("No manual messages to post for this day."); return; }
   if(!confirm("Post "+due.length+" message"+(due.length===1?"":"s")+" to the player app?")) return;
   var btn=$("btnPostAllDue"); if(btn) btn.disabled=true;
   var ok=0, fail=0;
   for(var i=0;i<due.length;i++){
     try{
-      await api("/api/gm/messages/"+encodeURIComponent(due[i].id)+"/release",{method:"POST",body:"{}"});
-      released[due[i].id]=1; sent[due[i].id]=1; ok++;
+      await api("/api/gm/active-game/schedule/"+encodeURIComponent(due[i].id)+"/release",{method:"POST",body:"{}"});
+      released[due[i].id]=1;
+      sent[due[i].id]=1;
+      ok++;
     }catch(e){ fail++; }
   }
   try{localStorage.setItem("lockin_sent",JSON.stringify(Object.keys(sent)));}catch(x){}
@@ -171,7 +175,6 @@ async function postAllDue(){
   if(btn) btn.disabled=false;
   toast(ok+" posted"+(fail?(" · "+fail+" failed"):"")+".");
 }
-
 async function startGame() {
   var btn = $("btnNewGame");
 
