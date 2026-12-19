@@ -576,9 +576,16 @@ async function loadHouseChat() {
         '<p class="muted">No House Chat messages yet.</p>';
     } else {
       host.innerHTML = messages.map(function(message) {
-        var date = message.created_at
-          ? new Date(Number(message.created_at) * 1000).toLocaleString()
-          : "Time unavailable";
+        var date = "Time unavailable";
+        if (message.created_at) {
+          var parsedDate = new Date(message.created_at);
+          if (typeof message.created_at === "number") {
+            parsedDate = new Date(message.created_at * 1000);
+          }
+          if (!isNaN(parsedDate.getTime())) {
+            date = parsedDate.toLocaleString();
+          }
+        }
 
         return (
           '<article class="gm-house-chat-message">' +
