@@ -1701,6 +1701,66 @@ def register_player_routes(app, load_json, require_scenario):
             "private": private,
         }
 
+    @app.get("/api/account/games/{game_id}/house-chat")
+    def account_game_house_chat_get(
+        game_id: str,
+        authorization: Optional[str] = Header(default=None),
+    ):
+        access = require_started_game_player(
+            game_id,
+            authorization,
+        )
+
+        from account_store import list_game_house_chat
+
+        try:
+            messages = list_game_house_chat(
+                game_id,
+                access["account"]["id"],
+            )
+        except ValueError as error:
+            raise HTTPException(409, str(error))
+
+        return {
+            "ok": True,
+            "game_id": game_id,
+            "messages": messages,
+        }
+
+    @app.post("/api/account/games/{game_id}/house-chat")
+    def account_game_house_chat_post(
+        game_id: str,
+        body: HouseChatRequest,
+        authorization: Optional[str] = Header(default=None),
+    ):
+        access = require_started_game_player(
+            game_id,
+            authorization,
+        )
+
+        from account_store import (
+            post_game_house_chat,
+            GameChatRateLimitError,
+        )
+
+        try:
+            message = post_game_house_chat(
+                game_id,
+                access["account"]["id"],
+                access["player"]["player_name"],
+                body.message,
+            )
+        except GameChatRateLimitError as error:
+            raise HTTPException(429, str(error))
+        except ValueError as error:
+            raise HTTPException(400, str(error))
+
+        return {
+            "ok": True,
+            "game_id": game_id,
+            "message": message,
+        }
+
     
     @app.get("/api/account/games/{game_id}/final-vote")
     def account_game_final_vote_get(
