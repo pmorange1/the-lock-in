@@ -901,16 +901,16 @@ def register_player_routes(app, load_json, require_scenario):
             "announcement": announcement,
         }
 
-@app.get("/api/gm/upcoming-games")
-def gm_list_upcoming_games():
-    from account_store import list_upcoming_games
+    @app.get("/api/gm/upcoming-games")
+    def gm_list_upcoming_games():
+        from account_store import list_upcoming_games
 
-    games = list_upcoming_games()
+        games = list_upcoming_games()
 
-    return {
-        "ok": True,
-        "games": games,
-    }
+        return {
+            "ok": True,
+            "games": games,
+        }
 
 
     @app.post("/api/gm/upcoming-games")
