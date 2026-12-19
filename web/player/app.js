@@ -1791,7 +1791,18 @@ async function loadDossier() {
     return;
   }
   try {
-    var d = await api("/api/me/dossier");
+    var d;
+
+    if (ACCOUNT_TOKEN && ACCOUNT_GAME_ID) {
+      d = await accountRequest(
+        "/api/account/games/" +
+          encodeURIComponent(ACCOUNT_GAME_ID) +
+          "/dossier",
+        null
+      );
+    } else {
+      d = await api("/api/me/dossier");
+    }
     var x = d.dossier || {};
     setText("dossierRole", [d.role_name, x.lock_id ? "Smart-lock " + x.lock_id : ""].filter(Boolean).join(" \u00b7 "));
     if (!d.oneline && !(d.knows || []).length) {
