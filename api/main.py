@@ -931,25 +931,34 @@ def gm_office_answer(qid: int, body: OfficeAnswerRequest):
 
 @app.get("/api/gm/house-chat")
 def gm_house_chat():
-    # Confirm that a game is active.
     require_scenario()
 
-    # Use the room code belonging to the current player game.
-    from player_access import load_access
-    from house_chat import list_messages
+    from account_store import (
+        list_started_game_ids,
+        list_game_house_chat_for_gm,
+    )
 
-    access = load_access()
+    game_ids = list_started_game_ids()
 
-    if not access or not access.get("case_code"):
+    if not game_ids:
         raise HTTPException(
             status_code=404,
-            detail="No active player game is available."
+            detail="No active account-based game is available."
         )
 
-    messages = list_messages(
-        access["case_code"],
-        limit=100
-    )
+    if len(game_ids) != 1:
+        raise HTTPException(
+            status_code=409,
+            detail="More than one game is active; GM House Chat needs a selected game."
+        )
+
+    try:
+        messages = list_game_house_chat_for_gm(
+            game_ids[0],
+            limit=100,
+        )
+    except ValueError as error:
+        raise HTTPException(409, str(error))
 
     return {
         "messages": messages,
