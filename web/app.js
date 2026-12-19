@@ -458,8 +458,25 @@ async function loadInvites(){
     }
   }catch(e){if($("blastInviteList"))$("blastInviteList").innerHTML='<p class="error">'+esc(e.message)+'</p>';}
 }
-async function loadRoster(){try{var r=await api("/api/roster");if($("rosterArchivist")&&r.archivist_name!=null)$("rosterArchivist").value=r.archivist_name||"";if($("rosterList"))$("rosterList").innerHTML=(r.players||[]).map(function(p){return '<div class="panel" style="margin:.35rem 0;padding:.55rem;display:flex;justify-content:space-between;gap:.5rem;align-items:center"><span><b>'+esc(p.name)+'</b></span><button class="btn secondary" data-roster-remove="'+esc(p.name)+'">Remove</button></div>';}).join("")||'<p class="muted small">No players.</p>';}catch(e){}}
-  
+async function loadRoster(){
+  try{
+    await ACTIVE_GAME_READY;
+    var roster=ACTIVE_GAME&&ACTIVE_GAME.roster||[];
+    var game=ACTIVE_GAME&&ACTIVE_GAME.game||{};
+    if($("rosterArchivist"))$("rosterArchivist").value=game.archivist_name||"";
+    if($("rosterList")){
+      $("rosterList").innerHTML=roster.map(function(p){
+        return '<div class="panel" style="margin:.35rem 0;padding:.55rem"><b>'+
+          esc(p.player_name||"")+'</b>'+
+          (p.is_archivist?' <span class="tag">ARCHIVIST</span>':
+          '<div class="muted small">'+esc(p.role_key||"")+'</div>')+
+          '</div>';
+      }).join("")||'<p class="muted small">No active-game cast.</p>';
+    }
+  }catch(e){
+    if($("rosterList"))$("rosterList").innerHTML='<p class="muted small">Active-game cast unavailable.</p>';
+  }
+}
 
 
 async function loadPlayerAccounts() {
