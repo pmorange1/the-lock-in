@@ -790,6 +790,81 @@ def register_player_routes(app, load_json, require_scenario):
         except (ValueError, OSError) as e:
             raise HTTPException(409, str(e))
 
+    @app.get("/api/gm/upcoming-games/{upcoming_game_id}/announcements")
+    def gm_list_upcoming_game_announcements(upcoming_game_id: str):
+        from account_store import (
+            list_upcoming_games,
+            list_game_announcements,
+        )
+
+        game = next(
+            (
+                item for item in list_upcoming_games()
+                if item["id"] == upcoming_game_id
+            ),
+            None,
+        )
+
+        if not game:
+            raise HTTPException(404, "Game not found.")
+
+        if game["status"] != "started":
+            raise HTTPException(409, "This game is not active.")
+
+        try:
+            announcements = list_game_announcements(
+                upcoming_game_id,
+                limit=30,
+            )
+        except ValueError as error:
+            raise HTTPException(409, str(error))
+
+        return {
+            "ok": True,
+            "game_id": upcoming_game_id,
+            "announcements": announcements,
+        }
+
+
+    @app.post("/api/gm/upcoming-games/{upcoming_game_id}/announcements")
+    def gm_publish_upcoming_game_announcement(
+        upcoming_game_id: str,
+        body: HouseAnnouncementRequest,
+    ):
+        from account_store import (
+            list_upcoming_games,
+            publish_game_announcement,
+        )
+
+        game = next(
+            (
+                item for item in list_upcoming_games()
+                if item["id"] == upcoming_game_id
+            ),
+            None,
+        )
+
+        if not game:
+            raise HTTPException(404, "Game not found.")
+
+        if game["status"] != "started":
+            raise HTTPException(409, "This game is not active.")
+
+        try:
+            announcement = publish_game_announcement(
+                upcoming_game_id,
+                body.message,
+                "THE HOUSE",
+            )
+        except ValueError as error:
+            raise HTTPException(400, str(error))
+
+        return {
+            "ok": True,
+            "game_id": upcoming_game_id,
+            "announcement": announcement,
+        }
+
 
     @app.post("/api/gm/upcoming-games")
     def gm_create_upcoming_game(body: UpcomingGameRequest):
