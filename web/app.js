@@ -67,6 +67,7 @@ function view(name){
 function players(){return (DATA&&DATA.players)||[];}
 function itemsForDay(d){var date=(DATA.dates||[])[d-1];return (DATA.items||[]).filter(function(x){return x.date===date;}).sort(function(a,b){return (a.time||"").localeCompare(b.time||"");});}
 function itemCard(i){
+  var dynamic=!!i.dynamic;
   var done=!!(sent[i.id]||i.sent||released[i.id]);
   var isDm=i.target_type==="dm";
   var who=isDm?("Private → "+esc(i.recipient||"player")):"Group · everyone";
@@ -79,7 +80,12 @@ function itemCard(i){
   if(ttl&&plain.toLowerCase().indexOf(ttl.toLowerCase())===0)plain=plain.slice(ttl.length).replace(/^[\s:—–-]+/,"");
   html+="<p class=\"msg-body\">"+esc(plain.length>220?plain.slice(0,217).replace(/\s+\S*$/,"")+"…":plain)+"</p>";
   html+="<p class=\"msg-dest muted small\">"+dest+"</p>";
-  html+="<div class=\"button-row\"><button class=\"btn\" data-post=\""+esc(i.id)+"\" "+(done?"disabled":"")+">"+(done?"✓ Posted":"Post to app")+"</button>";
+  html+="<div class=\"button-row\">";
+  if(dynamic){
+    html+="<span class=\"muted small\">Automatic release · filled at send time</span>";
+  }else{
+    html+="<button class=\"btn\" data-post=\""+esc(i.id)+"\" "+(done?"disabled":"")+">"+(done?"✓ Posted":"Post to app")+"</button>";
+  }
   html+="<button class=\"btn secondary\" data-copy=\""+esc(i.id)+"\">Copy</button></div></article>";
   return html;
 }
