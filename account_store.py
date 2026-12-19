@@ -3210,7 +3210,110 @@ def post_game_house_chat(game_id, account_id, player_name, message):
 
     finally:
         db.close()
+def publish_game_announcement(game_id, message, author="THE HOUSE"):
+    """Publish an official announcement to one started game."""
+    init_db()
 
+    game_id = (game_id or "").strip()
+    message = (message or "").strip()
+    author = (author or "THE HOUSE").strip()[:80]
+
+    if not game_id:
+        raise ValueError("Game ID is required.")
+
+    if not message:
+        raise ValueError("Write an announcement first.")
+
+    if len(message) > 1000:
+        raise ValueError("Announcements must be 1000 characters or fewer.")
+
+    announcement_id = str(uuid.uuid4())
+    published_at = _now()
+
+    payload = {
+        "id": announcement_id,
+        "message": message,
+        "author": author,
+        "created_at": published_at,
+    }
+
+    db = _connect()
+    try:
+        db.execute("BEGIN IMMEDIATE")
+
+        game = db.execute(
+            """
+            SELECT status
+            FROM upcoming_games
+            WHERE id = ?
+            """,
+            (game_id,),
+        ).fetchone()
+
+        if not game or game["status"] != "started":
+            raise ValueError("This game is not active.")
+
+        db.execute(
+            """
+            INSERT INTO game_announcements
+                (game_id, announcement_id, payload_json, published_at)
+            VALUES (?, ?, ?, ?)
+            """,
+            (
+                game_id,
+                announcement_id,
+                json.dumps(payload, ensure_ascii=False),
+                published_at,
+            ),
+        )
+
+        db.commit()
+        return payload
+
+    except Exception:
+        db.rollback()
+        raise
+
+    finally:
+        db.close()
+
+
+def list_game_announcements(game_id, limit=30):
+    """List official announcements for one started game."""
+    init_db()
+
+    db = _connect()
+    try:
+        game = db.execute(
+            """
+            SELECT status
+            FROM upcoming_games
+            WHERE id = ?
+            """,
+            (game_id,),
+        ).fetchone()
+
+        if not game or game["status"] != "started":
+            raise ValueError("This game is not active.")
+
+        rows = db.execute(
+            """
+            SELECT payload_json
+            FROM game_announcements
+            WHERE game_id = ?
+            ORDER BY published_at DESC
+            LIMIT ?
+            """,
+            (game_id, max(1, min(int(limit), 100))),
+        ).fetchall()
+
+        return [
+            json.loads(row["payload_json"])
+            for row in reversed(rows)
+        ]
+
+    finally:
+        db.close()
 
 
 
