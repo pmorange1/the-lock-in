@@ -143,6 +143,33 @@ body.is-join #appShell,body.is-join #view-app{display:none}
 .dossier-section > summary small{margin-left:auto;font:500 .6rem var(--font-mono);letter-spacing:.14em;color:var(--oxblood)}
 .dossier-section > summary::after{float:none;margin-left:6px}
 .dossier-section-body{padding:0 var(--sp-4) var(--sp-4);font:400 1rem/1.55 var(--font-read)}
+.dossier-plain{
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+}
+
+.dossier-plain .dossier-block{
+  margin:0;
+  padding:12px 0;
+  border-bottom:1px solid var(--paper-line);
+}
+
+.dossier-plain .eyebrow{
+  margin:0 0 5px;
+  font-size:.72rem;
+  letter-spacing:.12em;
+}
+
+.dossier-plain .dossier-want{
+  line-height:1.65;
+  overflow-wrap:anywhere;
+}
+
+.dossier-plain .dossier-list{
+  margin-top:4px;
+  line-height:1.6;
+}
 .dossier-list{margin:0;padding-left:1.15rem;display:grid;gap:8px}
 .score-list{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .score-list li{display:flex;gap:10px;align-items:baseline;padding:8px 10px;background:var(--paper-2);border-radius:var(--r-sm)}
