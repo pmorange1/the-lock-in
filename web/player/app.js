@@ -1674,7 +1674,18 @@ async function loadHome() {
   loadHouseAnnouncements();
 
   try {
-    var d = await api("/api/public/today");
+    var d;
+
+    if (ACCOUNT_TOKEN && ACCOUNT_GAME_ID) {
+      d = await accountRequest(
+        "/api/account/games/" +
+        encodeURIComponent(ACCOUNT_GAME_ID) +
+        "/today",
+        null
+      );
+    } else {
+      d = await api("/api/public/today");
+    }
 
     DAY = d.current_day || DAY || 1;
     renderDashboard();
