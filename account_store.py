@@ -2234,6 +2234,134 @@ def list_game_release_audit(game_id):
     finally:
         db.close()
 
+
+def save_game_ability_event(game_id, account_id, player_name, event):
+    """Save one ability event against the correct game and player account."""
+    init_db()
+
+    game_id = (game_id or "").strip()
+    account_id = (account_id or "").strip()
+    player_name = (player_name or "").strip()
+
+    if not game_id or not account_id or not player_name:
+        raise ValueError("Game, account and player details are required.")
+
+    if not isinstance(event, dict):
+        raise ValueError("Ability event must be a valid object.")
+
+    db = _connect()
+
+    try:
+        game = db.execute(
+            "SELECT status FROM upcoming_games WHERE id = ?",
+            (game_id,),
+        ).fetchone()
+
+        if not game or game["status"] != "started":
+            raise ValueError("This game is not active.")
+
+        enrolment = db.execute(
+            """
+            SELECT 1
+            FROM upcoming_game_enrolments
+            WHERE upcoming_game_id = ?
+              AND account_id = ?
+              AND lower(player_name) = lower(?)
+            """,
+            (game_id, account_id, player_name),
+        ).fetchone()
+
+        if not enrolment:
+            raise ValueError("This account does not own that player in this game.")
+
+        created_at = _now()
+
+        cursor = db.execute(
+            """
+            INSERT INTO game_ability_events
+            (game_id, account_id, player_name, event_json, created_at)
+            VALUES (?, ?, ?, ?, ?)
+            """,
+            (
+                game_id,
+                account_id,
+                player_name,
+                json.dumps(event, ensure_ascii=False),
+                created_at,
+            ),
+        )
+
+        db.commit()
+
+        return {
+            "id": cursor.lastrowid,
+            "game_id": game_id,
+            "account_id": account_id,
+            "player_name": player_name,
+            "event": event,
+            "created_at": created_at,
+        }
+
+    finally:
+        db.close()
+
+
+def list_game_ability_events(game_id, account_id=None):
+    """List ability events for one game, optionally limited to one account."""
+    init_db()
+
+    game_id = (game_id or "").strip()
+
+    if not game_id:
+        raise ValueError("Game ID is required.")
+
+    db = _connect()
+
+    try:
+        game = db.execute(
+            "SELECT status FROM upcoming_games WHERE id = ?",
+            (game_id,),
+        ).fetchone()
+
+        if not game or game["status"] not in ("started", "completed"):
+            raise ValueError("This game is not available.")
+
+        if account_id:
+            rows = db.execute(
+                """
+                SELECT id, account_id, player_name, event_json, created_at
+                FROM game_ability_events
+                WHERE game_id = ? AND account_id = ?
+                ORDER BY id ASC
+                """,
+                (game_id, account_id),
+            ).fetchall()
+        else:
+            rows = db.execute(
+                """
+                SELECT id, account_id, player_name, event_json, created_at
+                FROM game_ability_events
+                WHERE game_id = ?
+                ORDER BY id ASC
+                """,
+                (game_id,),
+            ).fetchall()
+
+        return [
+            {
+                "id": row["id"],
+                "account_id": row["account_id"],
+                "player_name": row["player_name"],
+                "event": json.loads(row["event_json"]),
+                "created_at": row["created_at"],
+            }
+            for row in rows
+        ]
+
+    finally:
+        db.close()
+
+
 def save_game_final_vote(game_id, account_id, player_name, payload):
     """Save or replace one player's ballot for one game."""
     init_db()
