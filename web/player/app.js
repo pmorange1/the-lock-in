@@ -2546,10 +2546,12 @@ async function sendHouseChat() {
   if (button) button.disabled = true;
 
   try {
-    await api("/api/me/house-chat", {
-      method: "POST",
-      body: JSON.stringify({ message: message })
-    });
+    await accountRequest(
+       "/api/account/games/" +
+        encodeURIComponent(ACCOUNT_GAME_ID) +
+        "/house-chat",
+      { message: message }
+    );
 
     input.value = "";
     setText("houseChatCount", "0 / 500");
