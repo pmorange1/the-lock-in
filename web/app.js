@@ -1568,6 +1568,102 @@ async function openArchivistGameView(gameId, container, button) {
     });
 
     refreshGameAnnouncements();
+    var abilityHeading = document.createElement("h4");
+    abilityHeading.textContent = "Ability use history";
+    container.appendChild(abilityHeading);
+
+    var abilityHistory = document.createElement("div");
+    abilityHistory.textContent = "Loading ability history…";
+    container.appendChild(abilityHistory);
+
+    async function refreshAbilityHistory() {
+      try {
+        var data = await api(
+          "/api/gm/upcoming-games/" +
+          encodeURIComponent(gameId) +
+          "/ability-history"
+        );
+
+        abilityHistory.textContent = "";
+
+        var events = data.events || [];
+
+        if (!events.length) {
+          abilityHistory.textContent =
+            "No abilities have been used in this game yet.";
+          return;
+        }
+
+        events.slice().reverse().forEach(function(record) {
+          var event = record.event || {};
+          var entry = document.createElement("article");
+          entry.className = "panel";
+          entry.style.margin = "8px 0";
+          entry.style.padding = "10px";
+
+          var heading = document.createElement("strong");
+          heading.textContent =
+            (record.player_name || "Unknown player") +
+            " — " +
+            (event.name || "Ability used");
+
+          var date = document.createElement("small");
+          date.className = "muted";
+          date.style.display = "block";
+          date.textContent = record.created_at
+            ? new Date(record.created_at).toLocaleString()
+            : "Time unavailable";
+
+          entry.appendChild(heading);
+          entry.appendChild(date);
+
+          if (event.date) {
+            var gameDay = document.createElement("p");
+            gameDay.textContent = "Game day: " + event.date;
+            entry.appendChild(gameDay);
+          }
+
+          if (event.public) {
+            var publicText = document.createElement("p");
+            publicText.textContent =
+              "Public effect: " + event.public;
+            entry.appendChild(publicText);
+          }
+
+          if (event.reply) {
+            var privateText = document.createElement("p");
+            privateText.textContent =
+              "Private result (Archivist only): " + event.reply;
+            entry.appendChild(privateText);
+          }
+
+          if (event.planted && event.planted.text) {
+            var plantedText = document.createElement("p");
+            plantedText.textContent =
+              "Planted evidence: " + event.planted.text;
+            entry.appendChild(plantedText);
+          }
+
+          (event.tips || []).forEach(function(tip) {
+            var tipText = document.createElement("p");
+            tipText.textContent =
+              "Tip for " +
+              (tip.name || "player") +
+              ": " +
+              (tip.message || "");
+            entry.appendChild(tipText);
+          });
+
+          abilityHistory.appendChild(entry);
+        });
+
+      } catch (error) {
+        abilityHistory.textContent =
+          "Could not load ability history: " + error.message;
+      }
+    }
+
+    refreshAbilityHistory();
 
     
     var scoringHeading = document.createElement("h4");
