@@ -1256,7 +1256,30 @@ function logout(msg) {
 
 async function loadMe() {
   
-  ME = await api("/api/me");
+  if (ACCOUNT_TOKEN && ACCOUNT_GAME_ID) 
+    var gamePath = "/api/account/games/" +
+      encodeURIComponent(ACCOUNT_GAME_ID);
+
+    var accountDossier = await accountRequest(
+      gamePath + "/dossier", null
+    );
+
+    var accountToday = await accountRequest(
+      gamePath + "/today", null
+    );
+
+    ME = {
+      name: accountDossier.name,
+      role_key: accountDossier.role_key,
+      is_archivist: false,
+      is_killer: accountDossier.is_killer,
+      id_no: (accountDossier.dossier || {}).lock_id,
+      case_code: ACCOUNT_GAME_ID,
+      current_day: accountToday.current_day || 1
+    };
+  } else {
+    ME = await api("/api/me");
+  }
   window.ME = ME;
   DAY = ME.current_day || 1;
 
