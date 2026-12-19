@@ -3587,7 +3587,7 @@ def save_game_evidence_note(
         db.close()
 
 def submit_game_office_hour(
-    game_id, account_id, player_name, question, daily_limit=3
+    game_id, account_id, player_name, question, daily_limit=2
 ):
     """Save a player's Archivist question against their account and game."""
     init_db()
