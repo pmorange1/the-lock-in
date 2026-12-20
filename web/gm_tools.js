@@ -300,7 +300,7 @@
   async function loadEvidenceBoard() {
     var host = $("gmEvidence"); if (!host) return;
     try {
-      var ev = await api("/api/games/current/evidence");
+      var ev = await api("/api/gm/active-game/evidence");
       host.innerHTML = ev.map(function (e, i) {
         var r = REL[(e.reliability || "").toLowerCase()] || [e.reliability || "—", ""];
         return '<details class="evidence-row"><summary><span class="ev-no">E' + (e.no || i + 1) + '</span><span class="ev-main"><b>' + esc(e.title) + '</b><span class="small muted">Day ' + esc(e.day) + " · " + esc(e.hour || "") + '</span></span><span class="tag tag-' + r[1] + '">' + esc(r[0]) + "</span></summary>" +
