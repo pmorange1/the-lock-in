@@ -351,7 +351,7 @@
     var f = e.target.closest(".round-form"); if (!f) return; e.preventDefault();
     var body = { kind: f.dataset.kind, player: f.player.value };
     if (f.first) { body.first = f.first.value; body.second = f.second.value; } else { body.evidence_no = parseInt(f.evidence_no.value, 10) || 0; }
-    try { var r = await api("/api/gm/moments/record", { method: "POST", body: JSON.stringify(body) }); toast(r.message); loadRounds(); } catch (x) { toast(x.message); }
+      try { var r = await api("/api/gm/active-game/moments/record", { method: "POST", body: JSON.stringify(body) }); toast(r.message); loadRounds(); } catch (x) { toast(x.message); }
   });
   document.addEventListener("change", async function (e) {
     var c = e.target.closest("[data-flag]"); if (!c) return;
