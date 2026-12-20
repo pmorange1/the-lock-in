@@ -1089,7 +1089,7 @@ async function loadMe() {
       case_code: ACCOUNT_GAME_ID,
       current_day: accountToday.current_day || 1
     };
-  
+  }
   window.ME = ME;
   DAY = ME.current_day || 1;
 
