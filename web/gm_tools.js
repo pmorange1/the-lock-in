@@ -125,40 +125,79 @@
 
   /* ---------- Day 3 / Day 4 rounds + Day 5 ballots ---------- */
   async function loadRounds() {
-    var host = $("roundsBody"); if (!host) return;
+    var host = $("roundsBody");
+    if (!host) return;
+
     try {
-      var m = await api("/api/gm/moments"); cache.moments = m;
-      var fv = await api("/api/gm/final-votes");
+      var m = await api("/api/gm/moments");
+      cache.moments = m;
+
+      var fv = await api("/api/gm/active-game/final-votes");
       var invs = m.investigators || [];
-      var sus = Object.keys(m.suspects || {}), ch = Object.keys(m.challenge || {});
+      var sus = Object.keys(m.suspects || {});
+      var ch = Object.keys(m.challenge || {});
+
+      var active = H.getActiveGame ? H.getActiveGame() : null;
+      var roster = active && Array.isArray(active.roster)
+        ? active.roster.filter(function (p) { return !p.is_archivist; })
+        : [];
+
+      var ballots = fv.ballots || [];
+      var submitted = {};
+      ballots.forEach(function (b) {
+        submitted[b.player_name] = b;
+      });
+
       host.innerHTML =
-        roundCard("Day 3", "Top two suspects", "suspects", m.locks.suspects, sus.length, invs.length,
-          sus.map(function (w) { return esc(w) + " → " + esc(m.suspects[w].join(" + ")); }),
-          '<select name="player">' + opts(invs, "Who declared?") + '</select><select name="first">' + opts(m.cast, "First suspect") + '</select><select name="second">' + opts(m.cast, "Second suspect") + "</select>",
+        roundCard("Day 3", "Top two suspects", "suspects",
+          m.locks.suspects, sus.length, invs.length,
+          sus.map(function (w) {
+            return esc(w) + " → " + esc(m.suspects[w].join(" + "));
+          }),
+          '<select name="player">' + opts(invs, "Who declared?") +
+          '</select><select name="first">' + opts(m.cast, "First suspect") +
+          '</select><select name="second">' + opts(m.cast, "Second suspect") +
+          "</select>",
           m.suspects_recap) +
-        roundCard("Day 4", "Evidence challenge", "challenge", m.locks.challenge, ch.length, invs.length,
-          ch.map(function (w) { return esc(w) + " → E" + esc(m.challenge[w]); }),
-          '<select name="player">' + opts(invs, "Who voted?") + '</select><select name="evidence_no">' + opts(m.evidence.map(function (e) { return { value: e.no, label: "E" + e.no + " · " + e.title }; }), "Least-trusted exhibit") + "</select>",
+
+        roundCard("Day 4", "Evidence challenge", "challenge",
+          m.locks.challenge, ch.length, invs.length,
+          ch.map(function (w) {
+            return esc(w) + " → E" + esc(m.challenge[w]);
+          }),
+          '<select name="player">' + opts(invs, "Who voted?") +
+          '</select><select name="evidence_no">' +
+          opts(m.evidence.map(function (e) {
+            return { value: e.no, label: "E" + e.no + " · " + e.title };
+          }), "Least-trusted exhibit") + "</select>",
           m.challenge_result) +
-        '<article class="round-card"><div class="row-between"><div><p class="eyebrow">Day 5</p><h3>Final ballots</h3></div>' + chip(fv.locked, "Closed", "Open") + "</div>" +
-        '<p class="round-count"><b>' + (fv.received || 0) + "</b> / " + (fv.voters || 0) + " ballots · majority " + esc(fv.majority || "—") + "</p>" +
-        '<ul class="round-list">' + (fv.players || []).map(function (p) {
-          return "<li><b>" + esc(p.name) + "</b> " + (p.submitted ? "→ " + esc(p.vote) + (p.exposed && p.exposed.length ? ' <span class="muted">· exposes ' + esc(p.exposed.join(", ")) + "</span>" : "") + (p.lookout_path ? ' <span class="muted">· ' + esc(p.lookout_path) + "</span>" : "") : '<span class="muted">no ballot yet</span>') + "</li>";
-        }).join("") + "</ul>" +
-        '<p class="small muted">' + esc(fv.bonus_text || "") + "</p>" +
-        '<div class="button-row">' + (fv.locked ? '<button class="btn secondary" data-voting="open">Reopen voting</button>' : '<button class="btn" data-voting="close">Close voting &amp; seal ballots</button>') + "</div></article>";
+
+        '<article class="round-card">' +
+        '<div class="row-between"><div><p class="eyebrow">Day 5</p>' +
+        '<h3>Final ballots</h3></div>' +
+        chip(fv.overview ? fv.overview.locked : true, "Closed", "Open") +
+        "</div>" +
+        '<p class="round-count"><b>' + ballots.length +
+        "</b> / " + roster.length + " ballots submitted</p>" +
+        '<ul class="round-list">' +
+        roster.map(function (p) {
+          var ballot = submitted[p.player_name];
+          var payload = ballot && ballot.payload || {};
+          return "<li><b>" + esc(p.player_name) + "</b> " +
+            (ballot
+              ? "→ " + esc(payload.vote || "Submitted") +
+                (payload.exposed && payload.exposed.length
+                  ? ' <span class="muted">· exposes ' +
+                    esc(payload.exposed.join(", ")) + "</span>"
+                  : "")
+              : '<span class="muted">no ballot yet</span>') +
+            "</li>";
+        }).join("") +
+        "</ul></article>";
+
     } catch (e) {
       host.innerHTML = '<p class="empty">Rounds appear once a case is running.</p>';
     }
-  }
-
-  function roundCard(day, title, kind, locked, n, total, lines, fields, recap) {
-    return '<article class="round-card" data-kind="' + kind + '"><div class="row-between"><div><p class="eyebrow">' + day + "</p><h3>" + title + "</h3></div>" + chip(locked, "Locked", "Open") + "</div>" +
-      '<p class="round-count"><b>' + n + "</b> / " + total + " declared</p>" +
-      (lines.length ? '<ul class="round-list">' + lines.map(function (l) { return "<li>" + l + "</li>"; }).join("") + "</ul>" : "") +
-      (locked ? "" : '<details class="round-record"><summary>Record a WhatsApp answer</summary><form class="round-form" data-kind="' + kind + '">' + fields + '<button class="btn compact" type="submit">Record</button></form></details>') +
-      '<div class="button-row"><button class="btn secondary compact" data-lock="' + kind + '" data-locked="' + (locked ? "0" : "1") + '">' + (locked ? "Reopen" : "Lock round") + "</button>" +
-      '<button class="btn secondary compact" data-recap="' + kind + '">Copy recap</button></div></article>';
   }
 
   /* ---------- scoring ---------- */
