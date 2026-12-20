@@ -28,31 +28,58 @@
   }
   function closeSheet() { $("gmSheet").hidden = true; }
 
-  /* ---------- cast ---------- */
+ 
   async function loadCast() {
-    var host = $("castList"); if (!host) return;
+    var host = $("castList");
+    if (!host) return;
+
     host.innerHTML = '<p class="muted">Loading the cast…</p>';
+
     try {
-      var g = await api("/api/games/current");
-      var fv = await api("/api/gm/final-votes").catch(function () { return { players: [] }; });
-      var ballots = {}; (fv.players || []).forEach(function (p) { ballots[p.name] = p.submitted; });
-      var arch = (g.archivist || {}).role;
-      cache.cast = Object.keys(g.players || {}).map(function (role) {
-        var p = g.players[role];
-        return { role: role, name: p.name, roleName: p.role_name, id: (g.ids || {})[role] || "", archivist: role === arch, ballot: !!ballots[p.name] };
+      if (H.activeGameReady) await H.activeGameReady();
+
+      var g = H.getActiveGame ? H.getActiveGame() : null;
+
+      if (!g || !g.roster || !Array.isArray(g.roster)) {
+        cache.cast = [];
+        host.innerHTML = '<p class="empty">No active game is running.</p>';
+        return;
+      }
+
+      cache.cast = g.roster.map(function (p) {
+        var roleName = String(p.role_key || "Player")
+          .replace(/_/g, " ")
+          .replace(/\b\w/g, function (c) { return c.toUpperCase(); });
+
+        return {
+          name: p.player_name || "Unnamed player",
+          roleName: roleName,
+          archivist: !!p.is_archivist
+        };
       });
+
       host.innerHTML = cache.cast.map(function (p) {
-        return '<article class="cast-card' + (p.archivist ? " is-archivist" : "") + '">' +
-          '<div class="cast-main"><p class="cast-name">' + esc(p.name) + "</p>" +
-          '<p class="cast-role">' + esc(p.roleName) + (p.archivist ? " · Archivist (" + esc((g.archivist || {}).variant || "") + ")" : "") + "</p></div>" +
-          '<span class="cast-id">' + esc(p.id) + "</span>" +
-          '<div class="cast-meta">' + (p.archivist ? '<span class="tag">Runs the game</span>' : (p.ballot ? '<span class="tag tag-ok">Ballot in</span>' : '<span class="tag">No ballot</span>')) + "</div>" +
-          '<div class="button-row"><button class="btn secondary compact" data-dossier="' + esc(p.name) + '">Dossier</button>' +
-          (p.archivist ? "" : '<button class="btn secondary compact" data-abilities="' + esc(p.name) + '">Abilities</button>') + "</div></article>";
-      }).join("") || '<p class="empty">Start a case in Setup to see the cast.</p>';
+        return '<article class="cast-card' +
+          (p.archivist ? " is-archivist" : "") + '">' +
+          '<div class="cast-main">' +
+          '<p class="cast-name">' + esc(p.name) + '</p>' +
+          '<p class="cast-role">' + esc(p.roleName) +
+          (p.archivist ? " · Archivist" : "") + '</p>' +
+          '</div>' +
+          '<div class="cast-meta">' +
+          (p.archivist
+            ? '<span class="tag">Runs the game</span>'
+            : '<span class="tag">Active game</span>') +
+          '</div></article>';
+      }).join("") ||
+        '<p class="empty">No players are assigned to this game.</p>';
+
     } catch (e) {
-      host.innerHTML = '<p class="empty">No case running yet. Start one in Setup.</p>';
+      host.innerHTML = '<p class="error">' +
+        esc(e.message || e) + '</p>';
     }
+  }
+
   }
 
   async function showDossier(name) {
