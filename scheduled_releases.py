@@ -127,7 +127,12 @@ def _process_due_releases_for_games(now, game_ids):
                     reveal_text = render_reveal(
                         scenario,
                         soft_pressure_state=get_game_soft_pressure_state(game_id),
-                        planted_items_data=[],
+                        planted_items_data=[
+                            item["event"]["planted"]
+                            for item in list_game_ability_events(game_id)
+                            if isinstance(item.get("event"), dict)
+                            and isinstance(item["event"].get("planted"), dict)
+                        ],
                     )
 
                     payload = {
