@@ -2646,19 +2646,6 @@ async function sendHouseChat() {
 
 /* ---------- wiring ---------- */
 function on(id, fn) { var el = $(id); if (el) el.addEventListener("click", fn); }
-async function join() {
-  var code = (($("caseCode") || {}).value || "").trim();
-  var name = (($("joinName") || {}).value || "").trim();
-  var pin = (($("joinPin") || {}).value || "").trim();
-  if (!code || !name || !pin) { joinError("Enter the case code, your name and your PIN."); return; }
-  var btn = $("btnJoin"); if (btn) btn.disabled = true;
-  joinError(""); joinStatus("Checking your details\u2026");
-  try {
-    var r = await api("/api/auth/join", { method: "POST", body: JSON.stringify({ case_code: code, name: name, pin: pin }) });
-    await startSession(r.token || r.access_token);
-  } catch (e) { joinError(e.message || "Could not join"); }
-  finally { joinStatus(""); if (btn) btn.disabled = false; }
-}
 function wire() {
   document.addEventListener("click", async function (e) {
     var t = e.target;
