@@ -1364,7 +1364,7 @@ def register_player_routes(app, load_json, require_scenario):
             get_game_soft_pressure_state,
             list_game_ability_events,
         )
-        from game_store import read_game_json
+        from game_store import read_game_json, verify_prepared_game
         from game_scoring import calculate_game_final_scores
         from build_day5_reveal import render_reveal
 
