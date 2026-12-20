@@ -990,7 +990,6 @@ window.toast = toast;
 async function api(path, opts) {
   opts = opts || {};
   var headers = Object.assign({ "Content-Type": "application/json" }, opts.headers || {});
-  if (TOKEN) headers.Authorization = "Bearer " + TOKEN;
   if (ACCOUNT_TOKEN) headers["X-Account-Token"] = ACCOUNT_TOKEN;
   var res = await fetch(path, Object.assign({}, opts, { headers: headers }));
   var text = await res.text();
