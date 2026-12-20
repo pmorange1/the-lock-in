@@ -273,39 +273,7 @@
       </div>
       <div id="accountArchivistDetail" hidden></div>
     </section>
-    <p class="muted small">
-      Use your room code to return to a game, or link your account
-      to a new character with the details supplied by the Archivist.
-    </p>
-
-    <label>Room code
-      <input id="accountRoomCode" autocomplete="off"
-             autocapitalize="characters">
-    </label>
-
-    <button type="button" class="btn" id="btnAccountResume">
-      Resume my game
-    </button>
-
-    <details class="account-link-details">
-      <summary>Joining this game for the first time?</summary>
-            <label>Your character
-        <select id="accountPlayerName" disabled>
-          <option value="">Enter your room code first</option>
-        </select>
-      </label>
-      <p id="accountRosterStatus" class="muted small">
-        Enter your room code to load the available characters.
-      </p>
-      <label>Player PIN
-        <input id="accountPlayerPin" type="password"
-               inputmode="numeric" autocomplete="one-time-code">
-      </label>
-      <button type="button" class="btn" id="btnAccountJoin">
-        Link my character
-      </button>
-    </details>
-
+    
     <p id="accountJoinErr" class="error" hidden></p>
     <p id="accountJoinStatus" class="muted small" hidden></p>
     <button type="button" class="btn secondary" id="btnAccountSignOut">
