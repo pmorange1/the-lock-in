@@ -1190,6 +1190,29 @@ def validate_scenario(
         errors.append(f"A player dossier could not be rendered: {exc}")
 
     # ------------------------------------------------------------
+    # 8a. Archivist master file must match the scenario exactly
+    # ------------------------------------------------------------
+
+    if master_file is not None:
+        try:
+            expected_master_file = render_archivist_file(scenario)
+
+            _check(
+                isinstance(master_file, str)
+                and master_file == expected_master_file,
+                (
+                    "The Archivist master file does not exactly "
+                    "match the generated scenario."
+                ),
+                errors,
+            )
+
+        except Exception as exc:
+            errors.append(
+                f"The Archivist master file could not be verified: {exc}"
+            )
+
+    # ------------------------------------------------------------
     # 9. Generated player packets
     # ------------------------------------------------------------
 
