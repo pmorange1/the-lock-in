@@ -200,6 +200,20 @@ def init_db():
                 ON DELETE CASCADE
         );
 
+        CREATE TABLE IF NOT EXISTS game_notebook_notes (
+            game_id TEXT NOT NULL,
+            account_id TEXT NOT NULL,
+            notes_json TEXT NOT NULL DEFAULT '[]',
+            updated_at TEXT NOT NULL,
+            PRIMARY KEY(game_id, account_id),
+            FOREIGN KEY(game_id)
+                REFERENCES upcoming_games(id)
+                ON DELETE CASCADE,
+            FOREIGN KEY(account_id)
+                REFERENCES player_accounts(id)
+                ON DELETE CASCADE
+        );
+
         CREATE TABLE IF NOT EXISTS game_ability_events (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             game_id TEXT NOT NULL,
