@@ -80,7 +80,6 @@
     }
   }
 
-  }
 
   async function showDossier(name) {
     openSheet(name + " — dossier", '<p class="muted">Loading…</p>');
