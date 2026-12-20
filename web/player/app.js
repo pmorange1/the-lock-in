@@ -1822,16 +1822,6 @@ async function loadEvidence() {
         "/evidence-notes",
         null
       );
-    } else {
-      var res = await Promise.all([
-        api("/api/public/evidence"),
-        api("/api/me/evidence-notes").catch(function () {
-          return { notes: {} };
-        })
-      ]);
-
-      list = res[0];
-      notes = res[1] || { notes: {} };
     }
 
     EVIDENCE = Array.isArray(list)
