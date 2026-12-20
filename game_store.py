@@ -419,11 +419,35 @@ def load_archivist_game_record(game_id: str):
 
     master_file = master_path.read_text(encoding="utf-8")
 
+    packets = read_game_json(
+        game_id,
+        "game_packets.json",
+        [],
+    )
+
+    packet_lookup = {
+        (
+            item.get("role_key"),
+            item.get("player_name"),
+        ): item
+        for item in packets
+        if isinstance(item, dict)
+    }
+
     roster = [
         {
             "player_name": item.get("player_name"),
             "role_key": item.get("role_key"),
             "is_archivist": bool(item.get("is_archivist")),
+            "dossier": (
+                packet_lookup.get(
+                    (
+                        item.get("role_key"),
+                        item.get("player_name"),
+                    ),
+                    {},
+                ).get("dossier", "")
+            ),
         }
         for item in assignments
         if isinstance(item, dict)
