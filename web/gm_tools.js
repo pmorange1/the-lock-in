@@ -321,12 +321,12 @@
     } catch (e) { host.innerHTML = '<p class="muted small">No ability log yet.</p>'; }
   }
   async function queueReveal() {
-    if (!confirm("Write the Day 5 reveal and queue it for 21:00? This replaces any reveal already queued.")) return;
+    if (!confirm("Prepare a preview of the active game's Day 5 reveal? This will not publish it or change its scheduled release.")) return;
     try {
-      var r = await api("/api/games/current/day5/wrap-up", { method: "POST", body: "{}" });
-      $("revealBody").hidden = false; $("revealBody").textContent = r.reveal || "";
-      toast(r.message || "Reveal queued.");
-      if (typeof loadData === "function") loadData();
+      var r = await api("/api/gm/active-game/day5/reveal-preview");
+      $("revealBody").hidden = false;
+      $("revealBody").textContent = r.reveal || "";
+      toast(r.message || "Reveal preview prepared.");
     } catch (e) { toast(e.message); }
   }
 
