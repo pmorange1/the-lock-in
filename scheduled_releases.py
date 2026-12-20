@@ -15,7 +15,7 @@ from account_store import (
     update_game_soft_pressure_state,
     list_game_ability_events,
 )
-from game_store import read_game_json
+from game_store import read_game_json, verify_prepared_game
 from game_scoring import calculate_game_final_scores
 from build_day5_reveal import render_reveal
 
@@ -112,6 +112,7 @@ def _process_due_releases_for_games(now, game_ids):
                     )
 
                 elif dynamic == "final_reveal":
+                    verify_prepared_game(game_id)
                     scenario = read_game_json(
                         game_id,
                         "scenario.json",
