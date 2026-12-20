@@ -2770,16 +2770,36 @@ if ((el = t.closest("[data-inbox-item]"))) {
       return;
     }
     if ((el = t.closest("[data-ability]"))) { selectAbility(el); return; }
-    if ((el = t.closest("[data-nb-edit]"))) {
+       if ((el = t.closest("[data-nb-edit]"))) {
       var id = el.getAttribute("data-nb-edit");
-      var n = nbLoad().filter(function (x) { return x.id === id; })[0]; if (!n) return;
-      $("nbTitle").value = n.title || ""; $("nbBody").value = n.body || ""; $("nbEditId").value = n.id;
-      setText("btnNbSave", "Update note"); $("nbTitle").focus(); window.scrollTo(0, 0); return;
+      var n = NOTEBOOK_NOTES.filter(function (x) {
+        return x.id === id;
+      })[0];
+
+      if (!n) return;
+
+      $("nbTitle").value = n.title || "";
+      $("nbBody").value = n.body || "";
+      $("nbEditId").value = n.id;
+      setText("btnNbSave", "Update note");
+      $("nbTitle").focus();
+      window.scrollTo(0, 0);
+      return;
     }
+
     if ((el = t.closest("[data-nb-del]"))) {
       if (!confirm("Delete this note?")) return;
+
       var did = el.getAttribute("data-nb-del");
-      nbSave(nbLoad().filter(function (x) { return x.id !== did; })); renderNotebook(); toast("Note deleted"); return;
+      var remaining = NOTEBOOK_NOTES.filter(function (x) {
+        return x.id !== did;
+      });
+
+      if (await saveNotebookChanges(remaining)) {
+        nbClearForm();
+        toast("Note deleted");
+      }
+      return;
     }
   });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeSheets(); });
