@@ -2748,7 +2748,7 @@ async function join() {
   finally { joinStatus(""); if (btn) btn.disabled = false; }
 }
 function wire() {
-  document.addEventListener("click", function (e) {
+  document.addEventListener("click", async function (e) {
     var t = e.target;
     var el;
     if ((el = t.closest("[data-close-sheet]"))) { closeSheets(); return; }
