@@ -74,6 +74,9 @@ class OfficeHoursAnswerRequest(BaseModel):
 class HouseAnnouncementRequest(BaseModel):
     message: str
 
+class PlayerNotebookRequest(BaseModel):
+    notes: list[dict] = []
+
 
 class PlayerAbilityRequest(BaseModel):
     key: str
