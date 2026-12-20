@@ -931,7 +931,7 @@ def gm_office_answer(qid: int, body: OfficeAnswerRequest):
 
 @app.get("/api/gm/house-chat")
 def gm_house_chat():
-    require_scenario()
+    
 
     from account_store import (
         list_started_game_ids,
