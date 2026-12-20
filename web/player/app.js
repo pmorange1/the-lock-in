@@ -1688,7 +1688,14 @@ function tab(name, skipLoad) {
   else if (name === "abilities") loadAbilities();
   else if (name === "ask") loadAsk();
   else if (name === "chat") openHouseChat();
-  else if (name === "moments") loadMoments();
+  else if (name === "moments") {
+    if (ACCOUNT_TOKEN && ACCOUNT_GAME_ID) {
+      loadAccountMoments(ACCOUNT_GAME_ID);
+      loadAccountFinalVote(ACCOUNT_GAME_ID);
+    } else {
+      loadMoments();
+    }
+  }
   else if (name === "notebook") loadNotebook();
   else if (name === "schedule") renderSchedule();
 }
