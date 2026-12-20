@@ -1105,7 +1105,21 @@ def register_player_routes(app, load_json, require_scenario):
             raise HTTPException(409, "Exactly one active game is required.")
 
         try:
-            return get_game_final_score_state(games[0]["id"])
+            from game_store import read_game_json
+
+            game_id = games[0]["id"]
+            state = get_game_final_score_state(game_id)
+            scenario = read_game_json(
+                game_id,
+                "scenario.json",
+                default={}
+            )
+            state["bonus_key"] = (
+                (scenario.get("bonus") or {}).get("key")
+                if isinstance(scenario, dict)
+                else None
+            )
+            return state
         except ValueError as error:
             raise HTTPException(409, str(error))
 
