@@ -2421,12 +2421,13 @@ async function submitSuspects() {
   var a = ($("suspectA") || {}).value || "", b = ($("suspectB") || {}).value || "";
   if (!a || !b) { toast("Choose two suspects"); return; }
   if (a === b) { toast("Choose two different people"); return; }
-  try { 
-    await (ACCOUNT_TOKEN && ACCOUNT_GAME_ID
-      ? accountRequest("/api/account/games/" + encodeURIComponent(ACCOUNT_GAME_ID) + "/suspects", { suspect_a: a, suspect_b: b })
-      : api("/api/me/suspects", { method: "POST", body: JSON.stringify({ suspect_a: a, suspect_b: b }) }));
-  catch (e) { toast(e.message); }
-}
+    try {
+      await (ACCOUNT_TOKEN && ACCOUNT_GAME_ID
+        ? accountRequest("/api/account/games/" + encodeURIComponent(ACCOUNT_GAME_ID) + "/suspects", { suspect_a: a, suspect_b: b })
+        : api("/api/me/suspects", { method: "POST", body: JSON.stringify({ suspect_a: a, suspect_b: b }) }));
+      toast("Suspects recorded");
+      loadMoments();
+    } catch (e) { toast(e.message); }
 async function submitChallenge() {
   var n = parseInt(($("challengeNo") || {}).value || "", 10);
   if (!n || n < 1) { toast("Enter the exhibit number from the Evidence tab"); return; }
