@@ -602,18 +602,6 @@ def current_game():
     }
 
 
-@app.get("/api/games/current/dossier/{player_name}")
-def dossier(player_name: str):
-    from dossiers import render_dossier
-    from skin import sk
-    s = require_scenario()
-    role = next((r for r, p in (s.get("players") or {}).items()
-                 if p.get("name", "").lower() == (player_name or "").strip().lower()), None)
-    if role is None:
-        raise HTTPException(404, f"{player_name!r} is not on this cast.")
-    return {"player": s["players"][role]["name"], "role": role, "text": sk(render_dossier(role, s), s)}
-
-
 @app.get("/api/games/current/master")
 def archivist_file():
     p = Path("archivist_master_file.txt")
@@ -807,38 +795,6 @@ def post_challenge(body: ChallengeRequest):
 def get_challenge_result():
     from soft_pressure import challenge_result
     return {"text": challenge_result(require_scenario())}
-
-
-@app.get("/api/games/current/abilities/{player_name}")
-def ability_status(player_name: str):
-    from abilities import status_for
-    from skin import sk
-    s = require_scenario()
-    try:
-        role, rows = status_for(s, player_name)
-        return {
-            "player": player_name,
-            "role": role,
-            "abilities": [
-                {"key": ab["key"], "name": ab["name"], "limit": ab["limit"], "used": used,
-                 "blurb": sk(ab["blurb"], s), "arg": ab.get("arg") or ""}
-                for ab, used in rows
-            ],
-        }
-    except ValueError as e:
-        raise HTTPException(400, str(e))
-
-
-@app.post("/api/games/current/abilities/use")
-def ability_use(body: AbilityUseRequest):
-    from abilities import use_ability
-    s = require_scenario()
-    try:
-        result = use_ability(s, body.player, body.key, body.arg, day=body.day, preview=body.preview)
-        return {"ok": True, "preview": body.preview, **{k: result.get(k) for k in ("reply", "public", "gm_note", "tips")}}
-    except ValueError as e:
-        raise HTTPException(400, str(e))
-
 
 @app.post("/api/games/current/day5/reveal")
 def build_reveal():
