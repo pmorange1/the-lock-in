@@ -950,7 +950,6 @@ function accountSignOut() {
   NOTEBOOK_AVAILABLE = false;
   nbClearForm();
   PASSWORD_CHANGE_TOKEN = null;
-  try { sessionStorage.removeItem(PENDING_KEY); } catch (e) {}
   accountPanel(false);
   accountMessage("accountJoinErr", "");
   accountMessage("accountJoinStatus", "");
@@ -1065,47 +1064,6 @@ function joinError(msg) {
 function joinStatus(msg) {
   var s = $("joinStatus"); if (!s) return;
   s.hidden = !msg; s.textContent = msg || "";
-}
-function cleanUrl() {
-  try {
-    var u = new URL(location.href);
-    ["i", "invite", "token", "t", "code", "case_code", "name", "pin"].forEach(function (k) { u.searchParams.delete(k); });
-    history.replaceState({}, document.title, u.pathname + u.search + u.hash);
-  } catch (e) {}
-}
-var PENDING_KEY = "lockin_pending_game";
-
-/* A game opens only once its character is linked to a signed-in account. */
-async function startSession(token) {
-  if (!token) throw new Error("No login token was returned.");
-  try { ACCOUNT_TOKEN = localStorage.getItem(ACCOUNT_TOKEN_KEY) || ACCOUNT_TOKEN; } catch (e) {}
-  if (!ACCOUNT_TOKEN) return holdInvite(token, "Create an account or sign in to open your character.");
-  try {
-    await accountRequest("/api/account/link-current", { game_token: token });
-  } catch (e) {
-    if (/account (login|session|token)|sign ?in|expired/i.test(e.message)) {
-      saveAccountToken(null);
-      return holdInvite(token, "Sign in again to open your character.");
-    }
-    try { sessionStorage.removeItem(PENDING_KEY); localStorage.removeItem(TOKEN_KEY); } catch (x) {}
-    showJoin(); accountPanel(true); cleanUrl();
-    accountMessage("accountJoinErr", e.message);
-    return;
-  }
-  TOKEN = token;
-  try { localStorage.setItem(TOKEN_KEY, TOKEN); sessionStorage.removeItem(PENDING_KEY); } catch (e) {}
-  await loadMe();
-  cleanUrl();
-  joinError("");
-  showApp();
-  tab("home");
-}
-
-function holdInvite(token, message) {
-  TOKEN = null;
-  try { sessionStorage.setItem(PENDING_KEY, token); localStorage.removeItem(TOKEN_KEY); } catch (e) {}
-  showJoin(); accountPanel(false); cleanUrl(); joinStatus("");
-  accountMessage("accountStatus", message);
 }
 
 function logout(msg) {
