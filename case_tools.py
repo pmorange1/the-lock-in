@@ -173,7 +173,9 @@ def _test_one_generation(case_id, total_players, seed):
             encoding="utf-8",
         )
 
-        master_file = render_archivist_file(scenario)
+        master_file = render_archivist_file(
+            json.loads(scenario_path.read_text(encoding="utf-8"))
+        )
 
         build_blind_intel_drops(
             scenario_path=str(scenario_path),
