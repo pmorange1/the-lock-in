@@ -11,7 +11,7 @@ The scripts generate everything; you send it by hand. Design spec: `docs/DESIGN_
 - **4 case packs** (`cotswolds`, `chalet`, `wedding`, `offsite`), each with its own scenario bonus. Make your own: `CASE_GUIDE.md`.
 - **Five-day structure**: orientation, core evidence, contradictions + Top Suspects (Day 3), uneven private intel + Evidence Challenge (Day 4), final debate, reveal and scores.
 - **Fixed public scoring**, plus an Archivist with one of five hidden agendas.
-- **Role abilities** resolved with one command (`ABILITIES.md`).
+- **Role abilities** are handled through the player app (ABILITIES.md).
 
 ## Setup (5 min)
 1. Edit `game_config.py`: players (the Archivist plus 4-7 others), phones (`+44...`), `ARCHIVIST_NAME`, `START_DATE`.
@@ -24,7 +24,6 @@ The scripts generate everything; you send it by hand. Design spec: `docs/DESIGN_
 | :-- | :-- |
 | Next drops | `python dispatch_due_batch.py --next` |
 | Collect what is due | `python dispatch_due_batch.py` (`--preview` does not mark sent) |
-| Resolve an ability | `python ability.py use "Name" trace "#3"` |
 | Office-hours limit | `python office_hours.py ask "Name"` |
 | Day 3 suspects | `python soft_pressure.py suspects "Name" "A" "B"` |
 | Day 4 challenge vote | `python soft_pressure.py challenge "Name" 4` |
