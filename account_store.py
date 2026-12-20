@@ -3600,6 +3600,127 @@ def save_game_evidence_note(
     finally:
         db.close()
 
+def list_game_notebook_notes(game_id, account_id):
+    """List private notebook notes while the game is active."""
+    init_db()
+
+    db = _connect()
+    try:
+        access = db.execute(
+            """
+            SELECT g.status
+            FROM upcoming_games g
+            JOIN upcoming_game_enrolments e
+              ON e.upcoming_game_id = g.id
+            WHERE g.id = ? AND e.account_id = ?
+            """,
+            (game_id, account_id),
+        ).fetchone()
+
+        if not access or access["status"] != "started":
+            raise ValueError("This game is not available.")
+
+        row = db.execute(
+            """
+            SELECT notes_json
+            FROM game_notebook_notes
+            WHERE game_id = ? AND account_id = ?
+            """,
+            (game_id, account_id),
+        ).fetchone()
+
+        return json.loads(row["notes_json"]) if row else []
+
+    finally:
+        db.close()
+
+
+def save_game_notebook_notes(game_id, account_id, notes):
+    """Replace the private notebook for one account and game."""
+    init_db()
+
+    if not isinstance(notes, list) or len(notes) > 100:
+        raise ValueError("Invalid notebook.")
+
+    clean_notes = []
+    seen_ids = set()
+
+    for note in notes:
+        if not isinstance(note, dict):
+            raise ValueError("Invalid notebook entry.")
+
+        note_id = str(note.get("id") or "").strip()
+        title = note.get("title", "")
+        body = note.get("body", "")
+
+        if (
+            not note_id
+            or len(note_id) > 100
+            or note_id in seen_ids
+            or not isinstance(title, str)
+            or not isinstance(body, str)
+            or len(title) > 200
+            or len(body) > 5000
+        ):
+            raise ValueError("Invalid notebook entry.")
+
+        seen_ids.add(note_id)
+
+        if not title.strip() and not body.strip():
+            continue
+
+        clean_notes.append({
+            "id": note_id,
+            "title": title.strip() or "Untitled",
+            "body": body,
+        })
+
+    db = _connect()
+    try:
+        db.execute("BEGIN IMMEDIATE")
+
+        access = db.execute(
+            """
+            SELECT g.status
+            FROM upcoming_games g
+            JOIN upcoming_game_enrolments e
+              ON e.upcoming_game_id = g.id
+            WHERE g.id = ? AND e.account_id = ?
+            """,
+            (game_id, account_id),
+        ).fetchone()
+
+        if not access or access["status"] != "started":
+            raise ValueError("This game is not available.")
+
+        db.execute(
+            """
+            INSERT INTO game_notebook_notes
+                (game_id, account_id, notes_json, updated_at)
+            VALUES (?, ?, ?, ?)
+            ON CONFLICT(game_id, account_id)
+            DO UPDATE SET
+                notes_json = excluded.notes_json,
+                updated_at = excluded.updated_at
+            """,
+            (
+                game_id,
+                account_id,
+                json.dumps(clean_notes, ensure_ascii=False),
+                _now(),
+            ),
+        )
+
+        db.commit()
+        return {"ok": True}
+
+    except Exception:
+        db.rollback()
+        raise
+
+    finally:
+        db.close()
+
 def submit_game_office_hour(
     game_id, account_id, player_name, question, daily_limit=2
 ):
