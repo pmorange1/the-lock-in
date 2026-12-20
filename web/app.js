@@ -59,7 +59,6 @@ function view(name){
   if (window.GMTools && typeof window.GMTools.onView === "function") window.GMTools.onView(name);
 
   if (name === "setup") {
-    try { loadInvites(); } catch(e) {}
     try { loadRoster(); } catch(e) {}
   }
 }
