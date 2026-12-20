@@ -2449,7 +2449,16 @@ async function submitFinal() {
   if (wrap && !wrap.hidden && !path) { toast("Choose your Lookout path"); return; }
   var exposed = Array.prototype.map.call(document.querySelectorAll("#finalExposed input:checked"), function (i) { return i.value; });
   try {
-    var r = await api("/api/me/final-vote", { method: "POST", body: JSON.stringify({ vote: vote, exposed: exposed, lookout_path: path || null }) });
+    var r = await (ACCOUNT_TOKEN && ACCOUNT_GAME_ID
+      ? accountRequest("/api/account/games/" + encodeURIComponent(ACCOUNT_GAME_ID) + "/final-vote", {
+          vote: vote,
+          exposed: exposed,
+          lookout_path: path || null
+        })
+      : api("/api/me/final-vote", {
+          method: "POST",
+          body: JSON.stringify({ vote: vote, exposed: exposed, lookout_path: path || null })
+        }));
     toast((r && r.message) || "Ballot sealed");
     loadMoments();
   } catch (e) { toast(e.message); }
