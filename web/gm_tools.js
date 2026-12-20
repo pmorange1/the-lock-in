@@ -218,9 +218,12 @@
         ["witness_clue_used", "The Witness's clue was used by the group"],
         ["killer_motive_identified", "The group identified the Killer's motive"],
         ["rumour_influenced_group", "A rumour changed what the group believed"],
-        ["archivist_secret_undisclosed", "The Archivist's own secret stayed undisclosed"],
-        ["bonus_correct", "The group achieved the scenario bonus"]
+        ["archivist_secret_undisclosed", "The Archivist's own secret stayed undisclosed"]
       ];
+
+      if (results[0].bonus_key === "vessel_switched") {
+        flags.push(["bonus_correct", "The group identified the switched glass"]);
+      }
 
       host.innerHTML =
         '<p class="small muted">Confirm the group achievements that the game cannot determine automatically.</p>' +
