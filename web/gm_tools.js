@@ -352,8 +352,17 @@
   });
   document.addEventListener("change", async function (e) {
     var c = e.target.closest("[data-flag]"); if (!c) return;
-    var flags = {}; flags[c.dataset.flag] = c.checked;
-    try { await api("/api/gm/score/flags", { method: "PUT", body: JSON.stringify({ flags: flags }) }); } catch (x) { toast(x.message); c.checked = !c.checked; }
+    var group = {}; group[c.dataset.flag] = c.checked;
+
+    try {
+      await api("/api/gm/active-game/final-score-state", {
+        method: "PUT",
+        body: JSON.stringify({ group: group })
+      });
+    } catch (x) {
+      toast(x.message);
+      c.checked = !c.checked;
+    }
   });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && $("gmSheet") && !$("gmSheet").hidden) closeSheet(); });
 
