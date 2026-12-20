@@ -1,7 +1,9 @@
 # Abilities
 
-Players DM you `ABILITY <key> [argument]`. You run `python ability.py use "Name" <key> [argument]` and paste the reply.
-Daily = once per calendar day. Game = once. Available from Day 2 until the 20:30 lock on Day 5.
+Role abilities are used directly through the player app during an active game. Players select their available ability and submit any required information in the app. The app validates and records each use against the correct player account and game.
+
+Daily abilities can be used once per calendar day. Once-per-game abilities can be used once. Abilities are available from Day 2 until the 20:30 lock on Day 5.
+
 Results are system-true except Misdirect, Rumour and Plant, which are deliberately unreliable.
 
 | Role | Daily | Once per game |
@@ -17,5 +19,6 @@ Results are system-true except Misdirect, Rumour and Plant, which are deliberate
 | Frame Artist | none | `plant <ID> <glove|coaster|bottle|keycard>`: false evidence addendum |
 | Others | none (they work through private knowledge) | none |
 
-The Archivist has no ability; their power is free-form talk shaped by their agenda.
+The Archivist has no player ability. The Archivist can review ability use through the account-based GM ability log.
+
 A Frame Artist plant is added to the Day 4 Evidence Challenge list automatically and flagged PLANTED in the reveal.
