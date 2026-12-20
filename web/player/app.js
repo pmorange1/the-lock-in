@@ -2397,42 +2397,134 @@ async function submitFinal() {
   } catch (e) { toast(e.message); }
 }
 
-/* ---------- Notebook (this device only, per player) ---------- */
-function nbKey() { return "lockin_notebook_v2:" + ((ME && ME.case_code) || "") + ":" + ((ME && ME.name) || "").toLowerCase(); }
-function nbLoad() {
+/* ---------- Account-based Notebook ---------- */
+
+var NOTEBOOK_NOTES = [];
+var NOTEBOOK_LOADING = false;
+var NOTEBOOK_AVAILABLE = false;
+
+async function loadNotebook() {
+  var host = $("notebookList");
+  if (!host) return;
+
+  NOTEBOOK_NOTES = [];
+  NOTEBOOK_AVAILABLE = false;
+
+  if (!ACCOUNT_TOKEN || !ACCOUNT_GAME_ID) {
+    host.textContent = "Open your active game to access your notebook.";
+    return;
+  }
+
+  if (NOTEBOOK_LOADING) return;
+  NOTEBOOK_LOADING = true;
+  host.textContent = "Loading your notebook…";
+
   try {
-    var raw = localStorage.getItem(nbKey());
-    if (raw == null) { raw = localStorage.getItem("lockin_notebook_v1"); if (raw) localStorage.setItem(nbKey(), raw); }
-    return JSON.parse(raw || "[]") || [];
-  } catch (e) { return []; }
+    var result = await accountRequest(
+      "/api/account/games/" +
+        encodeURIComponent(ACCOUNT_GAME_ID) +
+        "/notebook",
+      null
+    );
+
+    NOTEBOOK_NOTES = Array.isArray(result.notes) ? result.notes : [];
+    NOTEBOOK_AVAILABLE = true;
+    renderNotebook();
+  } catch (error) {
+    NOTEBOOK_NOTES = [];
+    host.textContent =
+      "Your notebook is unavailable because this game is no longer active.";
+  } finally {
+    NOTEBOOK_LOADING = false;
+  }
 }
-function nbSave(list) { try { localStorage.setItem(nbKey(), JSON.stringify(list)); } catch (e) { toast("Could not save on this device"); } }
+
 function nbClearForm() {
   if ($("nbTitle")) $("nbTitle").value = "";
   if ($("nbBody")) $("nbBody").value = "";
   if ($("nbEditId")) $("nbEditId").value = "";
   setText("btnNbSave", "Save note");
 }
+
 function renderNotebook() {
-  var host = $("notebookList"); if (!host) return;
-  var list = nbLoad();
-  host.innerHTML = list.length ? list.map(function (n) {
-    return '<article class="card notebook-entry"><h3 class="card-title">' + esc(n.title || "Untitled") + '</h3><p class="notebook-body">' +
-      esc(n.body || "").replace(/\n/g, "<br>") + '</p><p class="muted small">' + esc(n.updated || n.created || "") +
-      '</p><div class="row gap"><button type="button" class="btn secondary" data-nb-edit="' + esc(n.id) + '">Edit</button>' +
-      '<button type="button" class="btn secondary" data-nb-del="' + esc(n.id) + '">Delete</button></div></article>';
-  }).join("") : '<div class="card muted">Your notebook is empty. Jot down theories, timelines and questions. Only this device can see them.</div>';
-}
-function nbSubmit() {
-  var title = (($("nbTitle") || {}).value || "").trim(), body = (($("nbBody") || {}).value || "").trim();
-  if (!title && !body) { toast("Write something first"); return; }
-  var list = nbLoad(), id = ($("nbEditId") || {}).value || "";
-  var now = new Date().toISOString().slice(0, 16).replace("T", " ");
-  if (id) list = list.map(function (n) { return n.id === id ? { id: n.id, title: title || "Untitled", body: body, created: n.created, updated: now } : n; });
-  else list.unshift({ id: "n_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), title: title || "Untitled", body: body, created: now, updated: now });
-  nbSave(list); nbClearForm(); renderNotebook(); toast("Note saved");
+  var host = $("notebookList");
+  if (!host) return;
+
+  if (!NOTEBOOK_AVAILABLE) {
+    host.textContent = "Your notebook is unavailable.";
+    return;
+  }
+
+  host.innerHTML = NOTEBOOK_NOTES.length
+    ? NOTEBOOK_NOTES.map(function (n) {
+        return '<article class="card notebook-entry"><h3 class="card-title">' +
+          esc(n.title || "Untitled") +
+          '</h3><p class="notebook-body">' +
+          esc(n.body || "").replace(/\n/g, "<br>") +
+          '</p><div class="row gap"><button type="button" class="btn secondary" data-nb-edit="' +
+          esc(n.id) +
+          '">Edit</button><button type="button" class="btn secondary" data-nb-del="' +
+          esc(n.id) +
+          '">Delete</button></div></article>';
+      }).join("")
+    : '<div class="card muted">Your notebook is empty. Jot down theories, timelines and questions. Only you can see these notes in this game.</div>';
 }
 
+async function saveNotebookChanges(list) {
+  if (!ACCOUNT_TOKEN || !ACCOUNT_GAME_ID || !NOTEBOOK_AVAILABLE) {
+    toast("Your notebook is unavailable.");
+    return false;
+  }
+
+  try {
+    await accountRequest(
+      "/api/account/games/" +
+        encodeURIComponent(ACCOUNT_GAME_ID) +
+        "/notebook",
+      { notes: list }
+    );
+
+    NOTEBOOK_NOTES = list;
+    renderNotebook();
+    return true;
+  } catch (error) {
+    toast(error.message || "Could not save your notebook.");
+    return false;
+  }
+}
+
+async function nbSubmit() {
+  var title = (($("nbTitle") || {}).value || "").trim();
+  var body = (($("nbBody") || {}).value || "").trim();
+
+  if (!title && !body) {
+    toast("Write something first");
+    return;
+  }
+
+  var list = NOTEBOOK_NOTES.slice();
+  var id = ($("nbEditId") || {}).value || "";
+
+  if (id) {
+    list = list.map(function (n) {
+      return n.id === id
+        ? { id: n.id, title: title || "Untitled", body: body }
+        : n;
+    });
+  } else {
+    list.unshift({
+      id: "n_" + Date.now().toString(36) +
+        Math.random().toString(36).slice(2, 6),
+      title: title || "Untitled",
+      body: body
+    });
+  }
+
+  if (await saveNotebookChanges(list)) {
+    nbClearForm();
+    toast("Note saved");
+  }
+}
 
 /* ---------- House Chat ---------- */
 
