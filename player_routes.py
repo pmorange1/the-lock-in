@@ -9,13 +9,6 @@ from pydantic import BaseModel
 
 from fastapi.responses import JSONResponse
 
-
-class JoinRequest(BaseModel):
-    case_code: str
-    name: str
-    pin: str
-
-
 class AccountRegisterRequest(BaseModel):
     email: str
     password: str
@@ -40,20 +33,6 @@ class AccountLoginRequest(BaseModel):
 class AccountPasswordChangeRequest(BaseModel):
     password_change_token: str
     new_password: str
-
-
-class AccountJoinRequest(BaseModel):
-    room_code: str
-    name: str
-    pin: str
-
-class AccountResumeRequest(BaseModel):
-    room_code: str
-
-
-class AccountLinkRequest(BaseModel):
-    game_token: str
-
 
 
 class PlayerSuspectsRequest(BaseModel):
