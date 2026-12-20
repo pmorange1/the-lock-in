@@ -991,6 +991,57 @@ def register_player_routes(app, load_json, require_scenario):
         except (ValueError, OSError) as error:
             raise HTTPException(409, str(error))
 
+    @app.get("/api/gm/active-game/final-votes")
+    def gm_active_game_final_votes(request: Request):
+        from account_store import (
+            parse_account_token,
+            is_owner_account,
+            list_account_archivist_games,
+            list_game_final_votes,
+            get_game_final_vote_overview,
+        )
+
+        token = request.cookies.get("lockin_owner_session")
+        if not token:
+            raise HTTPException(401, "Owner login required.")
+
+        try:
+            account = parse_account_token(token)
+        except (ValueError, KeyError, TypeError):
+            raise HTTPException(401, "Invalid owner session.")
+
+        if not is_owner_account(account["id"]):
+            raise HTTPException(403, "Owner access required.")
+
+        games = list_account_archivist_games(account["id"])
+        active = [
+            game for game in games
+            if game["status"] == "started"
+        ]
+
+        if len(active) > 1:
+            raise HTTPException(409, "More than one active game was found.")
+
+        if not active:
+            return {
+                "ok": True,
+                "game": None,
+                "overview": None,
+                "ballots": [],
+            }
+
+        game_id = active[0]["id"]
+
+        try:
+            return {
+                "ok": True,
+                "game": active[0],
+                "overview": get_game_final_vote_overview(game_id),
+                "ballots": list_game_final_votes(game_id),
+            }
+        except ValueError as error:
+            raise HTTPException(409, str(error))
+
     
     @app.get("/api/gm/active-game/office-hours")
     def gm_active_game_office_hours(request: Request):
