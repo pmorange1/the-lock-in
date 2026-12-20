@@ -1098,6 +1098,9 @@ function accountSignOut() {
   }
   ACCOUNT_GAME_ID = null;
   saveAccountToken(null);
+  NOTEBOOK_NOTES = [];
+  NOTEBOOK_AVAILABLE = false;
+  nbClearForm();
   PASSWORD_CHANGE_TOKEN = null;
   try { sessionStorage.removeItem(PENDING_KEY); } catch (e) {}
   accountPanel(false);
