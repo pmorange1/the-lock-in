@@ -1167,6 +1167,30 @@ function showJoin() {
   if ($("view-join")) $("view-join").hidden = false;
   if ($("appShell")) $("appShell").hidden = true;
 }
+function mountAccountVotingPanels() {
+  if (!ACCOUNT_TOKEN || !ACCOUNT_GAME_ID) return;
+
+  var host = $("tab-moments");
+  if (!host) return;
+
+  var moments = $("accountMomentsPanel");
+  var finalVote = $("accountFinalVotePanel");
+
+  if (moments) {
+    moments.hidden = false;
+    host.appendChild(moments);
+  }
+
+  if (finalVote) {
+    finalVote.hidden = false;
+    host.appendChild(finalVote);
+  }
+
+  host.querySelectorAll(".moment-card").forEach(function(card) {
+    card.hidden = true;
+  });
+}
+  
 function showApp() {
   document.body.classList.remove("is-join");
   document.body.classList.add("app-ready");
