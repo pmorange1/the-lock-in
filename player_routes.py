@@ -991,6 +991,94 @@ def register_player_routes(app, load_json, require_scenario):
         except (ValueError, OSError) as error:
             raise HTTPException(409, str(error))
 
+    @app.get("/api/gm/active-game/moments")
+    def gm_active_game_moments(request: Request):
+        from account_store import (
+            parse_account_token,
+            is_owner_account,
+            list_account_archivist_games,
+            get_game_soft_pressure_state,
+        )
+        from game_store import read_game_json
+
+        token = request.cookies.get("lockin_owner_session")
+        if not token:
+            raise HTTPException(401, "Owner login required.")
+
+        try:
+            account = parse_account_token(token)
+        except (ValueError, KeyError, TypeError):
+            raise HTTPException(401, "Invalid owner session.")
+
+        if not is_owner_account(account["id"]):
+            raise HTTPException(403, "Owner access required.")
+
+        active = [
+            game for game in list_account_archivist_games(account["id"])
+            if game["status"] == "started"
+        ]
+
+        if len(active) > 1:
+            raise HTTPException(409, "More than one active game was found.")
+
+        if not active:
+            return {"ok": True, "game": None}
+
+        game_id = active[0]["id"]
+
+        try:
+            state = get_game_soft_pressure_state(game_id)
+            scenario = read_game_json(game_id, "scenario.json", {})
+        except (ValueError, OSError) as error:
+            raise HTTPException(409, str(error))
+
+        if not isinstance(scenario, dict):
+            raise HTTPException(409, "Game scenario is unavailable.")
+
+        players = scenario.get("players") or {}
+        archivist_role = (scenario.get("archivist") or {}).get("role")
+
+        investigators = [
+            item["name"]
+            for role, item in players.items()
+            if role != archivist_role
+            and isinstance(item, dict)
+            and item.get("name")
+        ]
+
+        cast = [
+            item["name"]
+            for item in players.values()
+            if isinstance(item, dict) and item.get("name")
+        ]
+
+        evidence = [
+            {
+                "no": item["no"],
+                "title": item["title"],
+                "day": item.get("day", 99),
+            }
+            for item in scenario.get("evidence", [])
+            if isinstance(item, dict)
+            and isinstance(item.get("no"), int)
+            and item.get("day", 99) <= 4
+            and item.get("title")
+        ]
+
+        return {
+            "ok": True,
+            "game_id": game_id,
+            "investigators": investigators,
+            "cast": cast,
+            "evidence": evidence,
+            "suspects": state["suspects"],
+            "challenge": state["challenge"],
+            "locks": state["locks"],
+            "commitments": state["commitments"],
+            "suspects_recap": "",
+            "challenge_result": "",
+        }
+
     @app.get("/api/gm/active-game/final-votes")
     def gm_active_game_final_votes(request: Request):
         from account_store import (
