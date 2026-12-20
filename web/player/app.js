@@ -1111,9 +1111,6 @@ async function loadMe() {
             "/dossier",
           null
         );
-      } else {
-        dossier = await api("/api/me/dossier");
-      }
       assignedRole = dossier.role_name || (dossier.dossier && dossier.dossier.role_name) || "";
     } catch (e) {
       console.warn("Could not load assigned role:", e);
