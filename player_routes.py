@@ -298,51 +298,6 @@ def register_player_routes(app, load_json, require_scenario):
             "player": record["player"],
         }
 
-
-
-    @app.get("/api/account/roster")
-    def account_roster(
-        room_code: str = Query(...),
-        authorization: Optional[str] = Header(default=None),
-    ):
-        require_account(authorization)
-
-        from player_access import load_access
-        from account_store import list_claimed_player_names
-
-        requested_code = (room_code or "").strip().upper()
-
-        if not requested_code:
-            raise HTTPException(400, "Enter your room code.")
-
-        active = load_access()
-
-        if not active:
-            raise HTTPException(404, "There is no active game.")
-
-        active_code = (active.get("case_code") or "").strip().upper()
-
-        if requested_code != active_code:
-            raise HTTPException(
-                404,
-                "That room code is not the active game."
-            )
-
-        claimed = list_claimed_player_names(active_code)
-
-        available = [
-            (player.get("name") or "").strip()
-            for player in (active.get("players") or [])
-            if (player.get("name") or "").strip()
-            and player["name"].strip().casefold() not in claimed
-        ]
-
-        return {
-            "ok": True,
-            "room_code": active_code,
-            "players": available,
-            "available": len(available),
-        }
     @app.get("/api/gm/player-accounts")
     def gm_player_accounts():
         from account_store import list_all_accounts
