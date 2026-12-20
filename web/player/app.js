@@ -2728,19 +2728,7 @@ if ((el = t.closest("[data-inbox-item]"))) {
   on("btnJoin", join);
   on("btnAccountLogin", function () { accountLogin(false); });
   on("btnAccountRegister", function () { accountLogin(true); });
-  on("btnAccountResume", accountResume);
-  on("btnAccountJoin", accountJoinGame);
-    var accountRoomCode = $("accountRoomCode");
 
-  if (accountRoomCode) {
-    accountRoomCode.addEventListener("change", loadAccountRoster);
-
-    accountRoomCode.addEventListener("blur", function() {
-      if (accountRoomCode.value.trim()) {
-        loadAccountRoster();
-      }
-    });
-  }
   
   on("btnAccountDoubleDealerCommitment", function() {
     submitAccountCommitment(
