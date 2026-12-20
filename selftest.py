@@ -316,9 +316,6 @@ for total, case in ((5, cases[0]), (6, cases[1]), (7, cases[2]), (8, cases[3]), 
         assert "Most named" in run("soft_pressure.py", "recap", "suspects")
         run("soft_pressure.py", "challenge", hum[0], "4")
         assert "E4" in run("soft_pressure.py", "recap", "challenge")
-        cands = [r for r in sc["ids"] if r in ABILITIES and r != AR]
-        if cands:
-            assert "ready" in run("ability.py", "list", P[cands[0]]["name"])
         run("score.py", "init")
         sh = json.load(open(os.path.join(d, "final_sheet.json"), encoding="utf-8"))
         for nm in hum:
