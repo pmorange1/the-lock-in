@@ -200,34 +200,98 @@
     }
   }
 
-  /* ---------- scoring ---------- */
+/* ---------- scoring ---------- */
   async function loadScore() {
     var host = $("scoreBody"); if (!host) return;
+
     try {
-      var sc = await api("/api/gm/score");
-      host.innerHTML = '<p class="small muted">Tick what the group actually achieved. These only affect objectives the engine cannot see.</p>' +
-        '<div class="check-stack">' + sc.flags.map(function (f) {
-          return '<label class="check-line"><input type="checkbox" data-flag="' + esc(f.key) + '"' + (f.value ? " checked" : "") + "><span>" + esc(f.label) + "</span></label>";
-        }).join("") + "</div>" +
-        '<div class="button-row"><button class="btn" id="calcScores">Calculate final scores</button></div>' +
-        (sc.locked ? "" : '<p class="small warn">Voting is still open — close it before you publish scores.</p>') +
+      var results = await Promise.all([
+        api("/api/gm/active-game/final-score-state"),
+        api("/api/gm/active-game/final-votes")
+      ]);
+
+      var group = results[0].group || {};
+      var locked = !!(results[1].overview && results[1].overview.locked);
+
+      var flags = [
+        ["reconstructed_door2", "The group worked out how Door 2 was opened"],
+        ["witness_clue_used", "The Witness's clue was used by the group"],
+        ["killer_motive_identified", "The group identified the Killer's motive"],
+        ["rumour_influenced_group", "A rumour changed what the group believed"],
+        ["archivist_secret_undisclosed", "The Archivist's own secret stayed undisclosed"],
+        ["bonus_correct", "The group achieved the scenario bonus"]
+      ];
+
+      host.innerHTML =
+        '<p class="small muted">Confirm the group achievements that the game cannot determine automatically.</p>' +
+        '<div class="check-stack">' +
+        flags.map(function (f) {
+          return '<label class="check-line"><input type="checkbox" data-flag="' +
+            esc(f[0]) + '"' + (group[f[0]] ? " checked" : "") +
+            '><span>' + esc(f[1]) + '</span></label>';
+        }).join("") +
+        '</div>' +
+        '<div class="button-row"><button class="btn" id="calcScores"' +
+        (locked ? "" : " disabled") + '>Calculate final scores</button></div>' +
+        (locked ? "" : '<p class="small warn">Final voting is still open — close it before calculating scores.</p>') +
         '<div id="scoreResult"></div>';
-    } catch (e) { host.innerHTML = '<p class="empty">Scoring opens once a case is running.</p>'; }
-  }
-  async function calcScores() {
-    var out = $("scoreResult");
-    try {
-      var r = await api("/api/gm/score/calc", { method: "POST", body: "{}" });
-      out.innerHTML = '<ol class="score-table">' + r.rows.map(function (row) {
-        return '<li><div class="row-between"><span><b>' + esc(row.name) + '</b> <span class="muted small">' + esc(row.role) + '</span></span><span class="score-total">' + row.total + "</span></div>" +
-          '<p class="small muted">' + row.points.filter(function (p) { return p.points; }).map(function (p) { return esc(p.label) + " +" + p.points; }).join(" · ") + "</p></li>";
-      }).join("") + "</ol>" +
-        '<p class="small">Killer ' + (r.named ? "named" : "<b>not</b> named") + " · bonus " + (r.bonus ? "achieved" : "missed") + "</p>" +
-        '<div class="button-row"><button class="btn secondary" id="copyScores">Copy scoreboard</button></div>';
-      $("copyScores").onclick = function () { copy(r.text); };
-    } catch (e) { err(out, e); }
+
+    } catch (e) {
+      host.innerHTML = '<p class="empty">Scoring opens once a case is running.</p>';
+    }
   }
 
+  async function calcScores() {
+    var out = $("scoreResult");
+    if (!out) return;
+
+    try {
+      var r = await api("/api/gm/active-game/final-score-preview");
+      var scores = r.scores || {};
+
+      var rows = Object.keys(scores).map(function (name) {
+        var item = scores[name];
+        return {
+          name: name,
+          role: item.role,
+          total: item.total,
+          points: item.points || []
+        };
+      }).sort(function (a, b) {
+        return b.total - a.total;
+      });
+
+      out.innerHTML =
+        '<ol class="score-table">' +
+        rows.map(function (row) {
+          return '<li><div class="row-between"><span><b>' +
+            esc(row.name) + '</b> <span class="muted small">' +
+            esc(row.role.replace(/_/g, " ")) +
+            '</span></span><span class="score-total">' +
+            row.total + '</span></div>' +
+            '<p class="small muted">' +
+            row.points.filter(function (p) {
+              return p[1];
+            }).map(function (p) {
+              return esc(p[0]) + " +" + p[1];
+            }).join(" · ") +
+            '</p></li>';
+        }).join("") +
+        '</ol>' +
+        '<p class="small">Killer ' +
+        (r.meta.named ? "named" : "<b>not</b> named") +
+        ' · bonus ' + (r.meta.bonus ? "achieved" : "missed") +
+        '</p>' +
+        '<div class="button-row"><button class="btn secondary" id="copyScores">Copy scoreboard</button></div>';
+
+      $("copyScores").onclick = function () {
+        copy(r.score_text);
+      };
+
+    } catch (e) {
+      err(out, e);
+    }
+  }
   /* ---------- files: evidence board, ability log, reveal ---------- */
   var REL = { reliable: ["Solid", "ok"], ambiguous: ["Unclear", "warn"], planted: ["Planted", "bad"], misleading: ["Misleading", "bad"] };
   async function loadEvidenceBoard() {
