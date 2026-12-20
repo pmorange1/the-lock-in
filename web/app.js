@@ -1809,7 +1809,6 @@ function init(){
   if($("openMasterBtn"))$("openMasterBtn").addEventListener("click",function(){var el=$("masterInline");if(!DATA)return toast("Start a case first.");if(!el)return openMaster();el.hidden=!el.hidden;el.textContent=DATA.master_file||"No master file.";this.textContent=el.hidden?"Open master file":"Hide master file";});
   document.body.addEventListener("click",handleItems);
   if($("dayPills"))$("dayPills").addEventListener("click",function(e){var b=e.target.closest("[data-day]");if(!b||b.disabled)return;currentDay=Number(b.dataset.day);renderToday();});
-  if($("btnNewGame"))$("btnNewGame").addEventListener("click",startGame);
   if ($("createUpcomingGame")) {
   $("createUpcomingGame").addEventListener("click", createUpcomingGame);
   }
