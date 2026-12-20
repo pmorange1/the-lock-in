@@ -313,7 +313,7 @@
   async function loadAbilityLog() {
     var host = $("gmAbilityLog"); if (!host) return;
     try {
-      var log = await api("/api/gm/ability-log");
+      var log = await api("/api/gm/active-game/ability-log");
       var uses = (log.uses || []).slice().reverse();
       host.innerHTML = uses.length ? '<ul class="round-list">' + uses.map(function (u) {
         return "<li><b>" + esc(u.player) + "</b> · " + esc(u.name || u.key) + (u.arg ? " (" + esc(u.arg) + ")" : "") + ' <span class="muted small">' + esc(u.date || "") + "</span>" + (u.gm_note ? '<p class="small muted">' + esc(u.gm_note) + "</p>" : "") + "</li>";
