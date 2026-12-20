@@ -1065,35 +1065,6 @@ function joinStatus(msg) {
   s.hidden = !msg; s.textContent = msg || "";
 }
 
-function logout(msg) {
-  stopInboxWatcher();
-    if (HOUSE_ANNOUNCEMENTS_TIMER) {
-    clearInterval(HOUSE_ANNOUNCEMENTS_TIMER);
-    HOUSE_ANNOUNCEMENTS_TIMER = null;
-  }
-  TOKEN = null;
-  ME = null;
-
-  try {
-    localStorage.removeItem(TOKEN_KEY);
-    ACCOUNT_TOKEN = localStorage.getItem(ACCOUNT_TOKEN_KEY);
-  } catch (e) {
-    ACCOUNT_TOKEN = null;
-  }
-
-  showJoin();
-  accountPanel(!!ACCOUNT_TOKEN);
-
-  if (ACCOUNT_TOKEN) {
-    accountMessage(
-      "accountJoinStatus",
-      "Your account is still signed in. Enter your room code to resume."
-    );
-  }
-
-  if (msg) joinError(msg);
-}
-
 
 async function loadMe() {
   
@@ -2663,7 +2634,6 @@ if ((el = t.closest("[data-inbox-item]"))) {
   });
   on("btnPasswordChange", submitPasswordChange);
   on("btnPasswordChangeSignOut", accountSignOut);
-  on("btnLogout", function () { logout(); });
   on("btnAbilityRun", function () { runAbility(false); });
   on("btnAbilityPreview", function () { runAbility(true); });
   on("btnOfficeHours", sendQuestion);
