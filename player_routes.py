@@ -783,6 +783,25 @@ def register_player_routes(app, load_json, require_scenario):
         ):
             raise HTTPException(403, "You do not own this game.")
 
+        token = request.cookies.get("lockin_owner_session")
+        if not token:
+            raise HTTPException(401, "Owner login required.")
+
+        try:
+            account = parse_account_token(token)
+        except (ValueError, KeyError, TypeError):
+            raise HTTPException(401, "Invalid owner session.")
+
+        if not is_owner_account(account["id"]):
+            raise HTTPException(403, "Owner access required.")
+
+        owned_games = list_account_archivist_games(account["id"])
+        if not any(
+            item["id"] == upcoming_game_id
+            for item in owned_games
+        ):
+            raise HTTPException(403, "You do not own this game.")
+
         game = next(
             (
                 item for item in list_upcoming_games()
@@ -824,7 +843,10 @@ def register_player_routes(app, load_json, require_scenario):
             raise HTTPException(409, str(e))
 
     @app.get("/api/gm/upcoming-games/{upcoming_game_id}/ability-history")
-    def gm_upcoming_game_ability_history(upcoming_game_id: str):
+    def gm_upcoming_game_ability_history(
+        upcoming_game_id: str,
+        request: Request,
+    ):
         from account_store import (
             list_upcoming_games,
             list_game_ability_events,
