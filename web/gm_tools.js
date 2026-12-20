@@ -337,7 +337,7 @@
     if (t.dataset.abilities) return showAbilities(t.dataset.abilities);
     if (t.hasAttribute("data-sheet-close")) return closeSheet();
     if (t.dataset.lock) {
-      try { var r = await api("/api/gm/moments/lock?kind=" + t.dataset.lock + "&locked=" + (t.dataset.locked === "1"), { method: "POST", body: "{}" }); toast(r.message); loadRounds(); } catch (x) { toast(x.message); }
+      try { var r = await api("/api/gm/active-game/moments/lock?kind=" + t.dataset.lock + "&locked=" + (t.dataset.locked === "1"), { method: "POST", body: "{}" }); toast(r.message); loadRounds(); } catch (x) { toast(x.message); }
     }
     if (t.dataset.recap && cache.moments) copy(t.dataset.recap === "suspects" ? cache.moments.suspects_recap : cache.moments.challenge_result);
     if (t.dataset.voting) {
