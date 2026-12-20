@@ -736,18 +736,29 @@ async function loadHouseChat() {
   }
 }
 
-
 var houseAnnouncementsLoading = false;
 
 async function loadHouseAnnouncements() {
   var host = $("gmHouseAnnouncements");
-
   if (!host || houseAnnouncementsLoading) return;
 
   houseAnnouncementsLoading = true;
 
   try {
-    var result = await api("/api/gm/announcements");
+    await ACTIVE_GAME_READY;
+    var gameId = ACTIVE_GAME && ACTIVE_GAME.game &&
+      ACTIVE_GAME.game.game_id;
+
+    if (!gameId) {
+      host.innerHTML =
+        '<p class="muted">No active game.</p>';
+      return;
+    }
+
+    var result = await api(
+      "/api/gm/upcoming-games/" +
+      encodeURIComponent(gameId) + "/announcements"
+    );
     var announcements = result.announcements || [];
 
     if (!announcements.length) {
@@ -784,7 +795,6 @@ async function publishHouseAnnouncement(form) {
   var messageField = $("houseAnnouncementMessage");
   var status = $("houseAnnouncementStatus");
   var button = form.querySelector('button[type="submit"]');
-
   var message = messageField ? messageField.value.trim() : "";
 
   if (!message) {
@@ -800,17 +810,23 @@ async function publishHouseAnnouncement(form) {
   if (status) status.textContent = "Sending official notice…";
 
   try {
-    await api("/api/gm/announcements", {
-      method: "POST",
-      body: JSON.stringify({ message: message })
-    });
+    await ACTIVE_GAME_READY;
+    var gameId = ACTIVE_GAME && ACTIVE_GAME.game &&
+      ACTIVE_GAME.game.game_id;
+
+    if (!gameId) throw new Error("No active game.");
+
+    await api(
+      "/api/gm/upcoming-games/" +
+      encodeURIComponent(gameId) + "/announcements",
+      {
+        method: "POST",
+        body: JSON.stringify({ message: message })
+      }
+    );
 
     messageField.value = "";
-
-    if (status) {
-      status.textContent = "Official announcement published.";
-    }
-
+    if (status) status.textContent = "Official announcement published.";
     await loadHouseAnnouncements();
 
   } catch (error) {
