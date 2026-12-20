@@ -2567,55 +2567,6 @@ def register_player_routes(app, load_json, require_scenario):
         except ValueError as e:
             raise HTTPException(401, str(e))
 
-    
-    @app.post("/api/auth/join")
-    def auth_join(body: JoinRequest):
-        try:
-            from player_access import verify_join
-            return verify_join(body.case_code, body.name, body.pin)
-        except ValueError as e:
-            raise HTTPException(400, str(e))
-
-    @app.post("/api/auth/invite")
-    def auth_invite(invite: str = Query(..., alias="i")):
-        try:
-            from player_access import redeem_invite
-            return redeem_invite(invite)
-        except ValueError as e:
-            raise HTTPException(400, str(e))
-
-    @app.post("/api/auth/magic")
-    def auth_magic(token: str = Query(...)):
-        try:
-            from player_access import parse_token, issue_token
-            p = parse_token(token)
-            fresh = issue_token(p["name"], p["role_key"], p["case_code"])
-            return {
-                "token": fresh,
-                "player": {
-                    "name": p["name"],
-                    "role_key": p["role_key"],
-                    "is_archivist": p["is_archivist"],
-                },
-                "case_name": p.get("case_name"),
-                "case_code": p.get("case_code"),
-            }
-        except ValueError as e:
-            raise HTTPException(400, str(e))
-
-    @app.get("/api/gm/player-invites")
-    def player_invites(request: Request):
-        from player_access import invite_links
-        proto = (request.headers.get("x-forwarded-proto") or request.url.scheme or "https").split(",")[0].strip()
-        host = (request.headers.get("x-forwarded-host") or request.headers.get("host") or request.url.netloc).split(",")[0].strip()
-        if host and "railway.app" in host and proto != "https":
-            proto = "https"
-        base = f"{proto}://{host}".rstrip("/") if host else str(request.base_url).rstrip("/")
-        data = invite_links(base)
-        if not data:
-            raise HTTPException(404, "No player access yet — start a game first")
-        return data
-
     @app.get("/api/me")
     def me(authorization: Optional[str] = Header(default=None)):
         p = require_player(authorization)
