@@ -991,6 +991,55 @@ def register_player_routes(app, load_json, require_scenario):
         except (ValueError, OSError) as error:
             raise HTTPException(409, str(error))
 
+    @app.get("/api/gm/active-game/evidence")
+    def gm_active_game_evidence(request: Request):
+        from account_store import (
+            parse_account_token,
+            is_owner_account,
+            list_account_archivist_games,
+        )
+        from game_store import read_game_json
+        from skin import sk
+
+        token = request.cookies.get("lockin_owner_session")
+        if not token:
+            raise HTTPException(401, "Owner login required.")
+
+        try:
+            account = parse_account_token(token)
+        except (ValueError, KeyError, TypeError):
+            raise HTTPException(401, "Invalid owner session.")
+
+        if not is_owner_account(account["id"]):
+            raise HTTPException(403, "Owner access required.")
+
+        active = [
+            game for game in list_account_archivist_games(account["id"])
+            if game["status"] == "started"
+        ]
+
+        if len(active) > 1:
+            raise HTTPException(409, "More than one active game was found.")
+
+        if not active:
+            return []
+
+        scenario = read_game_json(active[0]["id"], "scenario.json", {})
+        if not isinstance(scenario, dict):
+            raise HTTPException(409, "Game scenario is unavailable.")
+
+        evidence = []
+        for item in scenario.get("evidence") or []:
+            if not isinstance(item, dict):
+                continue
+            entry = dict(item)
+            for key in ("title", "text", "summary", "truth"):
+                if isinstance(entry.get(key), str):
+                    entry[key] = sk(entry[key], scenario)
+            evidence.append(entry)
+
+        return evidence
+
     @app.get("/api/gm/active-game/moments")
     def gm_active_game_moments(request: Request):
         from account_store import (
