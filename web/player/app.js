@@ -1108,18 +1108,6 @@ function holdInvite(token, message) {
   accountMessage("accountStatus", message);
 }
 
-/* A link failed: show why, open the PIN form with what the link carried. */
-function showLinkProblem(msg, q) {
-  var d = document.querySelector("details.legacy-login");
-  if (d) d.open = true;
-  if (q.get("code") && $("caseCode")) $("caseCode").value = q.get("code");
-  if (q.get("name") && $("joinName")) $("joinName").value = q.get("name");
-  if (q.get("pin") && $("joinPin")) $("joinPin").value = q.get("pin");
-  joinError(msg);
-  var e = $("joinErr");
-  if (e && e.scrollIntoView) e.scrollIntoView({ block: "center" });
-}
-
 function logout(msg) {
   stopInboxWatcher();
     if (HOUSE_ANNOUNCEMENTS_TIMER) {
