@@ -272,7 +272,7 @@ def build_game(
                     assignments,
                 )
 
-                master_file = render_archivist_file(scenario)
+                master_file = render_archivist_file(_read_json(scenario_path))
 
                 master_file_path = attempt_dir / "archivist_master_file.txt"
                 master_file_path.write_text(
