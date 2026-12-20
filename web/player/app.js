@@ -1051,7 +1051,7 @@ function showApp() {
   }
 
   HOUSE_ANNOUNCEMENTS_TIMER = setInterval(function () {
-    if (TOKEN) loadHouseAnnouncements();
+    if (ACCOUNT_TOKEN && ACCOUNT_GAME_ID) loadHouseAnnouncements();
   }, 15000);
   startInboxWatcher();
 }
