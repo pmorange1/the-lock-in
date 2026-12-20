@@ -8,7 +8,6 @@
   var H = window.LockinGM || {};
   var api = H.api, esc = H.esc, toast = H.toast, copy = H.copy, loadData = H.loadData;
   if (!api) return;
-  var ARG_HINT = { id: "Smart-lock ID, e.g. 3", time: "Start time, e.g. 22:40", text: "Rumour text", idpair: "ID then item, e.g. 3 glove" };
   var cache = { cast: [], moments: null };
 
   function err(host, e) { if (host) host.innerHTML = '<p class="error">' + esc(e.message || e) + "</p>"; }
@@ -78,49 +77,6 @@
       host.innerHTML = '<p class="error">' +
         esc(e.message || e) + '</p>';
     }
-  }
-
-
-  async function showDossier(name) {
-    openSheet(name + " — dossier", '<p class="muted">Loading…</p>');
-    try {
-      var d = await api("/api/games/current/dossier/" + encodeURIComponent(name));
-      openSheet(name + " — dossier", '<pre class="doc-text">' + esc(d.text) + '</pre><div class="button-row"><button class="btn" data-copy-text>Copy for WhatsApp</button></div>');
-      $("gmSheetBody").querySelector("[data-copy-text]").onclick = function () { copy(d.text); };
-    } catch (e) { err($("gmSheetBody"), e); }
-  }
-
-  async function showAbilities(name) {
-    openSheet(name + " — abilities", '<p class="muted">Loading…</p>');
-    try {
-      var r = await api("/api/games/current/abilities/" + encodeURIComponent(name));
-      var body = $("gmSheetBody");
-      body.innerHTML = '<p class="muted small">Resolve an ability a player asked for on WhatsApp. Preview first — recording spends it.</p>' +
-        r.abilities.map(function (a) {
-          return '<form class="ability-form" data-key="' + esc(a.key) + '">' +
-            '<div class="row-between"><b>' + esc(a.name) + "</b>" + chip(a.used, "Used", "Available") + "</div>" +
-            '<p class="small muted">' + esc(a.blurb) + " · once per " + esc(a.limit) + "</p>" +
-            (a.arg ? '<input name="arg" placeholder="' + esc(ARG_HINT[a.arg] || a.arg) + '" autocomplete="off">' : "") +
-            '<div class="button-row"><button class="btn secondary compact" data-mode="preview">Preview</button>' +
-            '<button class="btn compact" data-mode="record">Record &amp; spend</button></div>' +
-            '<div class="ability-result"></div></form>';
-        }).join("");
-      body.querySelectorAll(".ability-form").forEach(function (f) {
-        f.addEventListener("click", async function (ev) {
-          var b = ev.target.closest("[data-mode]"); if (!b) return; ev.preventDefault();
-          var record = b.dataset.mode === "record";
-          if (record && !confirm("Record this for " + name + "? It spends the ability and posts any public result.")) return;
-          var out = f.querySelector(".ability-result");
-          try {
-            var res = await api("/api/games/current/abilities/use", { method: "POST", body: JSON.stringify({ player: name, key: f.dataset.key, arg: (f.arg && f.arg.value) || null, preview: !record }) });
-            var block = function (label, text) { return text ? '<div class="result-block"><p class="eyebrow">' + label + '</p><pre class="doc-text">' + esc(text) + '</pre><button class="text-action" data-c="' + esc(label) + '">Copy</button></div>' : ""; };
-            out.innerHTML = block("Reply to " + name, res.reply) + block("House post", res.public) + block("GM note", res.gm_note) + (record ? '<p class="small ok">Recorded.</p>' : "");
-            out.querySelectorAll("[data-c]").forEach(function (c) { c.onclick = function (e2) { e2.preventDefault(); copy(c.previousElementSibling.textContent); }; });
-            if (record) { loadAbilityLog(); }
-          } catch (e) { err(out, e); }
-        });
-      });
-    } catch (e) { err($("gmSheetBody"), e); }
   }
 
   /* ---------- Day 3 / Day 4 rounds + Day 5 ballots ---------- */
@@ -333,8 +289,6 @@
   /* ---------- wiring ---------- */
   document.addEventListener("click", async function (e) {
     var t = e.target.closest("button"); if (!t) return;
-    if (t.dataset.dossier) return showDossier(t.dataset.dossier);
-    if (t.dataset.abilities) return showAbilities(t.dataset.abilities);
     if (t.hasAttribute("data-sheet-close")) return closeSheet();
     if (t.dataset.lock) {
       try { var r = await api("/api/gm/active-game/moments/lock?kind=" + t.dataset.lock + "&locked=" + (t.dataset.locked === "1"), { method: "POST", body: "{}" }); toast(r.message); loadRounds(); } catch (x) { toast(x.message); }
