@@ -1353,6 +1353,85 @@ def register_player_routes(app, load_json, require_scenario):
             }
         except ValueError as error:
             raise HTTPException(409, str(error))
+
+    @app.get("/api/gm/active-game/day5/reveal-preview")
+    def gm_active_game_day5_reveal_preview(request: Request):
+        from account_store import (
+            parse_account_token,
+            is_owner_account,
+            list_account_archivist_games,
+            get_game_final_vote_overview,
+            get_game_soft_pressure_state,
+            list_game_ability_events,
+        )
+        from game_store import read_game_json
+        from game_scoring import calculate_game_final_scores
+        from build_day5_reveal import render_reveal
+
+        token = request.cookies.get("lockin_owner_session")
+        if not token:
+            raise HTTPException(401, "Owner login required.")
+
+        try:
+            account = parse_account_token(token)
+        except (ValueError, KeyError, TypeError):
+            raise HTTPException(401, "Invalid owner session.")
+
+        if not is_owner_account(account["id"]):
+            raise HTTPException(403, "Owner access required.")
+
+        games = [
+            game for game in list_account_archivist_games(account["id"])
+            if game["status"] == "started"
+        ]
+
+        if len(games) != 1:
+            raise HTTPException(409, "Exactly one active game is required.")
+
+        game_id = games[0]["id"]
+
+        try:
+            vote_state = get_game_final_vote_overview(game_id)
+            if not vote_state["locked"]:
+                raise HTTPException(
+                    409,
+                    "Lock final voting before preparing the Day 5 reveal."
+                )
+
+            scenario = read_game_json(
+                game_id,
+                "scenario.json",
+                default=None,
+            )
+            if not isinstance(scenario, dict):
+                raise HTTPException(409, "The active game's scenario is unavailable.")
+
+            planted_items = [
+                item["event"]["planted"]
+                for item in list_game_ability_events(game_id)
+                if isinstance(item.get("event"), dict)
+                and isinstance(item["event"].get("planted"), dict)
+            ]
+
+            reveal = render_reveal(
+                scenario,
+                soft_pressure_state=get_game_soft_pressure_state(game_id),
+                planted_items_data=planted_items,
+            )
+            scores = calculate_game_final_scores(game_id)
+
+            return {
+                "ok": True,
+                "game_id": game_id,
+                "reveal": reveal + "\n\n" + scores["score_text"],
+                "published": False,
+                "message": "Active game's Day 5 reveal preview prepared. The scheduled release is unchanged.",
+            }
+
+        except HTTPException:
+            raise
+        except ValueError as error:
+            raise HTTPException(409, str(error))
     @app.get("/api/gm/active-game/final-score-preview")
     def gm_active_game_final_score_preview(request: Request):
         from account_store import (
