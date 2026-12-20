@@ -2775,36 +2775,6 @@ function loadBrand() {
 async function boot() {
   loadBrand();
   wire();
-  var q = new URLSearchParams(location.search);
-  var code = q.get("code") || q.get("case_code");
-  if (code && $("caseCode")) $("caseCode").value = code;
-  if (q.get("name") && $("joinName")) $("joinName").value = q.get("name");
-  if (q.get("pin") && $("joinPin")) $("joinPin").value = q.get("pin");
-  var invite = (q.get("i") || q.get("invite") || "").trim();
-  var magic = (q.get("token") || q.get("t") || "").trim();
-  var linkCode = (code || "").trim(), linkName = (q.get("name") || "").trim(), linkPin = (q.get("pin") || "").trim();
-  if (invite || magic || (linkCode && linkName && linkPin)) {
-    showJoin(); joinStatus("Opening your case file\u2026");
-    var lastErr = null;
-    var attempts = [];
-    if (invite) attempts.push(function () { return api("/api/auth/invite?i=" + encodeURIComponent(invite), { method: "POST", body: "{}" }); });
-    if (magic) attempts.push(function () { return api("/api/auth/magic?token=" + encodeURIComponent(magic), { method: "POST", body: "{}" }); });
-    if (linkCode && linkName && linkPin) attempts.push(function () {
-      return api("/api/auth/join", { method: "POST", body: JSON.stringify({ case_code: linkCode, name: linkName, pin: linkPin }) });
-    });
-    for (var ai = 0; ai < attempts.length; ai++) {
-      try {
-        var res = await attempts[ai]();
-        await startSession(res.token || res.access_token);
-        return;
-      } catch (e) { lastErr = e; }
-    }
-    joinStatus("");
-    showLinkProblem(((lastErr && lastErr.message) ? String(lastErr.message).replace(/[.\s]+$/, "") + ". " : "") +
-      "This link is from an earlier game or has expired. Ask the Archivist for a fresh link, or check the details below.", q);
-    cleanUrl();
-    return;
-  }
   
   try { TOKEN = localStorage.getItem(TOKEN_KEY); } catch (e) { TOKEN = null; }
 
