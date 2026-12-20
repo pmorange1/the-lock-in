@@ -71,6 +71,9 @@ class OfficeHoursRequest(BaseModel):
 class OfficeHoursAnswerRequest(BaseModel):
     answer: str
 
+class HouseAnnouncementRequest(BaseModel):
+    message: str
+
 
 class PlayerAbilityRequest(BaseModel):
     key: str
