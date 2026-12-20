@@ -745,13 +745,6 @@ async function submitAccountCommitment(key, value, errorId) {
     if ($("accountPassword")) $("accountPassword").value = "";
 
     accountMessage("accountStatus", "");
-    var pending = null;
-    try { pending = sessionStorage.getItem(PENDING_KEY); } catch (e) {}
-    if (pending) {
-      await startSession(pending);
-      return;
-    }
-
     accountPanel(true);
       await loadUpcomingGames();
       await loadActiveGame();
