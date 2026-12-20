@@ -1000,7 +1000,7 @@ async function api(path, opts) {
     if (typeof msg === "object") msg = Array.isArray(msg) ? msg.map(function (m) { return m.msg || JSON.stringify(m); }).join("; ") : JSON.stringify(msg);
     var err = new Error(String(msg).slice(0, 300));
     err.status = res.status;
-    if (res.status === 401 && TOKEN) { logout("Your session expired. Please sign in again."); }
+    if (res.status === 401 && ACCOUNT_TOKEN) { accountSignOut(); }
     throw err;
   }
   return data;
