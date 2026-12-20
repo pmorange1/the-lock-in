@@ -757,19 +757,6 @@ async function submitAccountCommitment(key, value, errorId) {
       await loadActiveGame();
       await loadAccountArchivistGames();
 
-    var memberships = result.memberships || [];
-    var activeMembership = memberships.find(function (m) {
-      return m.status === "active";
-    });
-
-    if (activeMembership && $("accountRoomCode")) {
-      $("accountRoomCode").value = activeMembership.room_code || "";
-      accountMessage("accountJoinStatus",
-        "Your account is linked to a previous game. Try resuming it.");
-    } else {
-      accountMessage("accountJoinStatus",
-        "Account ready. Enter the room details supplied by the Archivist.");
-    }
   } catch (e) {
     accountMessage("accountStatus", "");
     accountMessage("accountErr", e.message || "Could not sign in.");
@@ -2754,19 +2741,7 @@ if ((el = t.closest("[data-inbox-item]"))) {
       }
     });
   }
-  on("btnAccountSignOut", accountSignOut);
-  on("btnAccountFinalVote", submitAccountFinalVote);
-  on("btnAccountSuspects", submitAccountSuspects);
-  on("btnAccountChallenge", submitAccountChallenge);
-
-  on("btnAccountLookoutCommitment", function() {
-    submitAccountCommitment(
-      "lookout_path",
-      ($("accountLookoutCommitmentChoice") || {}).value || "",
-      "accountSuspectsError"
-    );
-  });
-
+  
   on("btnAccountDoubleDealerCommitment", function() {
     submitAccountCommitment(
       "double_dealer",
@@ -2890,16 +2865,6 @@ async function boot() {
         await loadActiveGame();
         await loadAccountArchivistGames();
 
-      var memberships = account.memberships || [];
-      var activeMembership = memberships.find(function (m) {
-        return m.status === "active";
-      });
-
-      if (activeMembership && $("accountRoomCode")) {
-        $("accountRoomCode").value = activeMembership.room_code || "";
-        accountMessage("accountJoinStatus",
-          "Welcome back. You can resume your linked game.");
-      }
     } catch (e) {
       saveAccountToken(null);
       accountPanel(false);
