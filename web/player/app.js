@@ -2367,7 +2367,10 @@ function gate(id, openDay, done, locked) {
 async function loadMoments() {
   var names = [];
   try {
-    var p = await api("/api/me/players");
+    var gamePath = "/api/account/games/" + encodeURIComponent(ACCOUNT_GAME_ID);
+    var p = ACCOUNT_TOKEN && ACCOUNT_GAME_ID
+      ? await accountRequest(gamePath + "/moments", null)
+      : await api("/api/me/players");
     var me = String((ME && ME.name) || "").toLowerCase();
     names = (p.players || []).map(function (x) { return typeof x === "string" ? x : x.name; }).filter(function (n) { return n && n.toLowerCase() !== me; });
   } catch (e) { toast(e.message); }
@@ -2377,8 +2380,16 @@ async function loadMoments() {
     return '<label class="check-row"><input type="checkbox" value="' + esc(n) + '"><span>' + esc(n) + "</span></label>";
   }).join("") : "");
   var m = {}, fv = null;
-  try { m = (await api("/api/me/moments")) || {}; } catch (e) {}
-  try { fv = await api("/api/me/final-vote"); } catch (e) {}
+  try {
+    m = ACCOUNT_TOKEN && ACCOUNT_GAME_ID
+      ? await accountRequest(gamePath + "/moments", null)
+      : (await api("/api/me/moments")) || {};
+  } catch (e) {}
+  try {
+    fv = ACCOUNT_TOKEN && ACCOUNT_GAME_ID
+      ? await accountRequest(gamePath + "/final-vote", null)
+      : await api("/api/me/final-vote");
+  } catch (e) {}
   var locks = m.locks || {};
   var sus = m.suspects;
   if (sus) {
@@ -2409,13 +2420,19 @@ async function submitSuspects() {
   var a = ($("suspectA") || {}).value || "", b = ($("suspectB") || {}).value || "";
   if (!a || !b) { toast("Choose two suspects"); return; }
   if (a === b) { toast("Choose two different people"); return; }
-  try { await api("/api/me/suspects", { method: "POST", body: JSON.stringify({ suspect_a: a, suspect_b: b }) }); toast("Suspects recorded"); loadMoments(); }
+  try { 
+    await (ACCOUNT_TOKEN && ACCOUNT_GAME_ID
+      ? accountRequest("/api/account/games/" + encodeURIComponent(ACCOUNT_GAME_ID) + "/suspects", { suspect_a: a, suspect_b: b })
+      : api("/api/me/suspects", { method: "POST", body: JSON.stringify({ suspect_a: a, suspect_b: b }) }));
   catch (e) { toast(e.message); }
 }
 async function submitChallenge() {
   var n = parseInt(($("challengeNo") || {}).value || "", 10);
   if (!n || n < 1) { toast("Enter the exhibit number from the Evidence tab"); return; }
-  try { await api("/api/me/challenge", { method: "POST", body: JSON.stringify({ evidence_no: n }) }); toast("Challenge recorded"); loadMoments(); }
+  try { 
+    await (ACCOUNT_TOKEN && ACCOUNT_GAME_ID
+      ? accountRequest("/api/account/games/" + encodeURIComponent(ACCOUNT_GAME_ID) + "/challenge", { evidence_no: n })
+      : api("/api/me/challenge", { method: "POST", body: JSON.stringify({ evidence_no: n }) }));
   catch (e) { toast(e.message); }
 }
 async function submitFinal() {
