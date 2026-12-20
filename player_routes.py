@@ -1108,6 +1108,70 @@ def register_player_routes(app, load_json, require_scenario):
             return get_game_final_score_state(games[0]["id"])
         except ValueError as error:
             raise HTTPException(409, str(error))
+
+    @app.put("/api/gm/active-game/final-score-state")
+    def gm_save_active_game_final_score_state(
+        request: Request,
+        body: AccountGameFinalScoreStateRequest,
+    ):
+        from account_store import (
+            parse_account_token,
+            is_owner_account,
+            list_account_archivist_games,
+            save_game_final_score_state,
+        )
+        from game_store import load_archivist_game_record
+
+        token = request.cookies.get("lockin_owner_session")
+        if not token:
+            raise HTTPException(401, "Owner login required.")
+
+        try:
+            account = parse_account_token(token)
+        except (ValueError, KeyError, TypeError):
+            raise HTTPException(401, "Invalid owner session.")
+
+        if not is_owner_account(account["id"]):
+            raise HTTPException(403, "Owner access required.")
+
+        games = [
+            game for game in list_account_archivist_games(account["id"])
+            if game["status"] == "started"
+        ]
+
+        if len(games) != 1:
+            raise HTTPException(409, "Exactly one active game is required.")
+
+        game_id = games[0]["id"]
+
+        try:
+            record = load_archivist_game_record(game_id)
+            valid_names = {
+                item["player_name"]
+                for item in record["roster"]
+                if item.get("player_name")
+            }
+
+            overrides = body.overrides or {}
+            if not isinstance(overrides, dict):
+                raise HTTPException(400, "Overrides must be an object.")
+
+            if any(name not in valid_names for name in overrides):
+                raise HTTPException(
+                    400,
+                    "An override refers to an unknown player.",
+                )
+
+            return save_game_final_score_state(
+                game_id,
+                body.group or {},
+                overrides,
+            )
+
+        except HTTPException:
+            raise
+        except ValueError as error:
+            raise HTTPException(409, str(error))
     
     @app.get("/api/gm/active-game/office-hours")
     def gm_active_game_office_hours(request: Request):
