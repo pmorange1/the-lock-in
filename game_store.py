@@ -299,6 +299,37 @@ def verify_prepared_game(game_id: str):
     if len(investigator_accounts) != expected_count - 1:
         raise ValueError("The investigator account count is incorrect.")
 
+    # Verify generated investigator assignments against live enrolments.
+    from account_store import list_upcoming_game_enrolments
+
+    live_enrolments = list_upcoming_game_enrolments(game_id)
+
+    expected_roster = {
+        (
+            str(item.get("account_id") or "").strip(),
+            str(item.get("player_name") or "").strip(),
+        )
+        for item in live_enrolments
+    }
+
+    generated_roster = {
+        (
+            str(item.get("account_id") or "").strip(),
+            str(item.get("player_name") or "").strip(),
+        )
+        for item in assignments
+        if not item.get("is_archivist")
+    }
+
+    if (
+        len(live_enrolments) != expected_count - 1
+        or generated_roster != expected_roster
+    ):
+        raise ValueError(
+            "The generated player assignments do not match "
+            "the game's live enrolment roster."
+        )
+
     if solution.get("killer_id") != scenario_ids.get("killer"):
         raise ValueError("The solution key does not match the scenario.")
 
