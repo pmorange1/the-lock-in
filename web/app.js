@@ -1541,6 +1541,26 @@ async function openArchivistGameView(gameId, container, button) {
 
     container.appendChild(rosterList);
 
+    var dossierHeading = document.createElement("h4");
+    dossierHeading.textContent = "Player dossiers";
+    container.appendChild(dossierHeading);
+
+    (result.roster || []).forEach(function(player) {
+      if (player.is_archivist || !player.dossier) return;
+
+      var details = document.createElement("details");
+      var summary = document.createElement("summary");
+      summary.textContent =
+        player.player_name + " — " + player.role_key;
+
+      var dossier = document.createElement("pre");
+      dossier.textContent = player.dossier;
+
+      details.appendChild(summary);
+      details.appendChild(dossier);
+      container.appendChild(details);
+    });
+
     var scheduleHeading = document.createElement("h4");
     scheduleHeading.textContent = "Game schedule";
     container.appendChild(scheduleHeading);
