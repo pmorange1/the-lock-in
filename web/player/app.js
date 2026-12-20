@@ -1661,7 +1661,7 @@ function tab(name, skipLoad) {
   else if (name === "ask") loadAsk();
   else if (name === "chat") openHouseChat();
   else if (name === "moments") loadMoments();
-  else if (name === "notebook") renderNotebook();
+  else if (name === "notebook") loadNotebook();
   else if (name === "schedule") renderSchedule();
 }
 
