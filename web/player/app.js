@@ -1868,11 +1868,6 @@ async function saveEvidenceNote() {
           "/evidence-notes",
         body
       );
-    } else {
-      await api("/api/me/evidence-notes", {
-        method: "POST",
-        body: JSON.stringify(body)
-      });
     }
     EV_NOTES[body.evidence_key] = { status: body.status, note: body.note };
     setText("evidenceNoteStatus", "Saved. Only you can see this.");
