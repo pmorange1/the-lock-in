@@ -2775,18 +2775,6 @@ function loadBrand() {
 async function boot() {
   loadBrand();
   wire();
-  
-  try { TOKEN = localStorage.getItem(TOKEN_KEY); } catch (e) { TOKEN = null; }
-
-  if (TOKEN) {
-    try {
-      await startSession(TOKEN);
-      return;
-    } catch (e) {
-      logout();
-    }
-  }
-
   showJoin();
 
   try {
