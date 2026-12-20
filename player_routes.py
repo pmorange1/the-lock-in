@@ -2260,7 +2260,7 @@ def register_player_routes(app, load_json, require_scenario):
 
         from house_announcements import list_announcements
 
-        i
+        return {
             "announcements": list_announcements(
                 p["case_code"],
                 limit=30
