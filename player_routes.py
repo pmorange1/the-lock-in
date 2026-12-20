@@ -2267,44 +2267,7 @@ def register_player_routes(app, load_json, require_scenario):
             )
         }
 
-    @app.post("/api/account/link-current")
-    def account_link_current(
-        body: AccountLinkRequest,
-        authorization: Optional[str] = Header(default=None),
-    ):
-        """Link the current game character to the signed-in account."""
 
-        account = require_account(authorization)
-
-        from player_access import parse_token, load_access
-        from account_store import create_membership, list_memberships
-
-        try:
-            player = parse_token(body.game_token)
-        except ValueError as e:
-            raise HTTPException(401, str(e))
-
-        code = (player.get("case_code") or "").strip().upper()
-
-        if not code:
-            raise HTTPException(400, "The game token has no room code.")
-
-        active = load_access()
-
-        if not active:
-            raise HTTPException(404, "There is no active game.")
-
-        active_code = (active.get("case_code") or "").strip().upper()
-
-        if code != active_code:
-            raise HTTPException(403, "This character does not belong to the active game.")
-
-        roster_player = next(
-            (
-                p for p in (active.get("players") or [])
-                if (p.get("name") or "").strip().casefold()
-                == (player.get("name") or "").strip().casefold()
-            ),
             None
         )
 
