@@ -305,6 +305,31 @@ def verify_prepared_game(game_id: str):
     if solution.get("killer_name") != scenario_players.get("killer", {}).get("name"):
         raise ValueError("The Killer's name does not match the solution key.")
 
+    expected_solution = {
+        "killer_id": scenario_ids["killer"],
+        "killer_name": scenario_players["killer"]["name"],
+        "archivist_variant": archivist["variant"],
+        "variants": scenario["variants"],
+        "players": [
+            {
+                key: packet[key]
+                for key in (
+                    "player_name",
+                    "smart_lock_id",
+                    "role_key",
+                    "is_killer",
+                    "secret_summary",
+                )
+            }
+            for packet in packets
+        ],
+    }
+
+    if solution != expected_solution:
+        raise ValueError(
+            "The Day 5 solution key does not exactly match the generated game."
+        )
+
     return {
         "ok": True,
         "game_id": str(game_id),
