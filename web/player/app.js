@@ -1733,6 +1733,7 @@ async function loadDossier() {
           "/dossier",
         null
       );
+    }
     var x = d.dossier || {};
     setText("dossierRole", [d.role_name, x.lock_id ? "Smart-lock " + x.lock_id : ""].filter(Boolean).join(" \u00b7 "));
     if (!d.oneline && !(d.knows || []).length) {
