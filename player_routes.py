@@ -3320,6 +3320,61 @@ def register_player_routes(app, load_json, require_scenario):
             **result,
         }
 
+    @app.get("/api/account/games/{game_id}/notebook")
+    def account_game_notebook(
+        game_id: str,
+        authorization: Optional[str] = Header(default=None),
+    ):
+        access = require_started_game_player(
+            game_id,
+            authorization,
+        )
+
+        from account_store import list_game_notebook_notes
+
+        try:
+            notes = list_game_notebook_notes(
+                game_id,
+                access["account"]["id"],
+            )
+        except ValueError as error:
+            raise HTTPException(409, str(error))
+
+        return {
+            "ok": True,
+            "game_id": game_id,
+            "notes": notes,
+        }
+
+
+    @app.post("/api/account/games/{game_id}/notebook")
+    def account_save_game_notebook(
+        game_id: str,
+        body: PlayerNotebookRequest,
+        authorization: Optional[str] = Header(default=None),
+    ):
+        access = require_started_game_player(
+            game_id,
+            authorization,
+        )
+
+        from account_store import save_game_notebook_notes
+
+        try:
+            result = save_game_notebook_notes(
+                game_id,
+                access["account"]["id"],
+                body.notes,
+            )
+        except ValueError as error:
+            raise HTTPException(400, str(error))
+
+        return {
+            "ok": True,
+            "game_id": game_id,
+            **result,
+        }
+
     @app.get("/api/account/games/{game_id}/releases")
     def account_game_releases(
         game_id: str,
