@@ -1197,6 +1197,7 @@ function showApp() {
 
   if ($("view-join")) $("view-join").hidden = true;
   if ($("appShell")) $("appShell").hidden = false;
+    mountAccountVotingPanels();
     loadHouseAnnouncements();
 
   if (HOUSE_ANNOUNCEMENTS_TIMER) {
