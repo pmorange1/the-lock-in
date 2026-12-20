@@ -13,6 +13,7 @@ from account_store import (
     set_game_final_vote_locked,
     get_game_soft_pressure_state,
     update_game_soft_pressure_state,
+    list_game_ability_events,
 )
 from game_store import read_game_json
 from game_scoring import calculate_game_final_scores
