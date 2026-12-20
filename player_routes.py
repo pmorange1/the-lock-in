@@ -904,11 +904,36 @@ def register_player_routes(app, load_json, require_scenario):
         }
 
     @app.get("/api/gm/upcoming-games/{upcoming_game_id}/announcements")
-    def gm_list_upcoming_game_announcements(upcoming_game_id: str):
+    def gm_list_upcoming_game_announcements(
+        upcoming_game_id: str,
+        request: Request,
+    ):
         from account_store import (
             list_upcoming_games,
             list_game_announcements,
+            parse_account_token,
+            is_owner_account,
+            list_account_archivist_games,
         )
+
+        token = request.cookies.get("lockin_owner_session")
+        if not token:
+            raise HTTPException(401, "Owner login required.")
+
+        try:
+            account = parse_account_token(token)
+        except (ValueError, KeyError, TypeError):
+            raise HTTPException(401, "Invalid owner session.")
+
+        if not is_owner_account(account["id"]):
+            raise HTTPException(403, "Owner access required.")
+
+        owned_games = list_account_archivist_games(account["id"])
+        if not any(
+            item["id"] == upcoming_game_id
+            for item in owned_games
+        ):
+            raise HTTPException(403, "You do not own this game.")
 
         game = next(
             (
