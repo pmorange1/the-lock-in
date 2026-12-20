@@ -367,23 +367,6 @@ async function loadData(){
   renderToday();
   setPlayerSelects();
 }
-async function loadInvites(){
-  try{
-    var data=await api("/api/gm/player-invites");
-    function absLink(link){
-      if(!link) return "";
-      if(/^https?:\/\//i.test(link)) return link;
-      return location.origin + (link.charAt(0)==="/"?link:("/"+link));
-    }
-    if($("blastCaseCode"))$("blastCaseCode").textContent=data.case_code||"—";
-    if($("blastInviteList")){
-      $("blastInviteList").innerHTML=(data.players||[]).map(function(p){
-        var link=p.magic_url||p.magic_path||"";var abs=absLink(link);
-        return '<div class="panel" style="margin:.4rem 0;padding:.65rem">'+'<b>'+esc(p.name||"")+'</b>'+(p.is_archivist?' <span class="tag">ARCHIVIST</span>':'')+(p.pin?'<div class="muted small">PIN '+esc(p.pin)+'</div>':'')+'<a class="muted small" style="display:block;word-break:break-all;margin:.4rem 0;color:var(--gold)" href="'+esc(abs)+'">'+esc(abs)+'</a>'+'<div class="button-row">'+'<button class="btn" data-blast-copy="'+esc(abs)+'">Copy link</button>'+'<a class="btn secondary" style="display:inline-block;text-decoration:none" href="'+esc(abs)+'" target="_blank" rel="noopener">Open</a>'+'</div></div>';
-      }).join("")||'<p class="empty">Generate a case first.</p>';
-    }
-  }catch(e){if($("blastInviteList"))$("blastInviteList").innerHTML='<p class="error">'+esc(e.message)+'</p>';}
-}
 async function loadRoster(){
   try{
     await ACTIVE_GAME_READY;
