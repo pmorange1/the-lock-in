@@ -159,6 +159,21 @@ def verify_prepared_game(game_id: str):
     if not isinstance(scenario, dict):
         raise ValueError("The generated scenario is invalid.")
 
+    # Verify the saved Archivist file still matches this scenario.
+    from archivist import render_archivist_file
+
+    master_path = game_file(
+        game_id,
+        "archivist_master_file.txt",
+    )
+    saved_master_file = master_path.read_text(encoding="utf-8")
+    expected_master_file = render_archivist_file(scenario)
+
+    if saved_master_file != expected_master_file:
+        raise ValueError(
+            "The Archivist master file does not match the generated scenario."
+        )
+
     if not isinstance(packets, list) or not packets:
         raise ValueError("The generated character packets are invalid.")
 
