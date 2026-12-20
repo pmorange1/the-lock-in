@@ -1877,7 +1877,7 @@ function init(){
   if($("blastInviteList"))$("blastInviteList").addEventListener("click",function(e){var c=e.target.closest("[data-blast-copy]");if(c){navigator.clipboard.writeText(c.getAttribute("data-blast-copy")||"").then(function(){toast("Link copied");}).catch(function(){toast("Copy failed");});}});
   if($("refreshInvites"))$("refreshInvites").addEventListener("click",function(){api("/api/gm/player-invites/refresh",{method:"POST",body:"{}"}).then(loadInvites).catch(function(e){toast(e.message);});});
   if($("rosterList"))loadRoster();
-  if($("buildReveal"))$("buildReveal").addEventListener("click",function(){api("/api/games/current/day5/reveal",{method:"POST",body:"{}"}).then(function(r){$("revealBody").hidden=false;$("revealBody").textContent=r.reveal_preview||"";}).catch(function(e){toast(e.message);});});
+  if($("buildReveal"))$("buildReveal").addEventListener("click",function(){api("/api/gm/active-game/day5/reveal-preview").then(function(r){$("revealBody").hidden=false;$("revealBody").textContent=r.reveal||"";}).catch(function(e){toast(e.message);});});
   document.querySelectorAll("[data-close]").forEach(function(b){b.addEventListener("click",function(){if($("masterModal"))$("masterModal").hidden=true;if($("msgModal"))$("msgModal").hidden=true;});});
   if($("copyMsg"))$("copyMsg").addEventListener("click",function(){copy($("msgModalBody").textContent);});
   if ($("saveBriefing")) {
