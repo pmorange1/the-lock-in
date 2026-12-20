@@ -2372,7 +2372,8 @@ async function loadMoments() {
       ? await accountRequest(gamePath + "/moments", null)
       : await api("/api/me/players");
     var me = String((ME && ME.name) || "").toLowerCase();
-    names = (p.players || []).map(function (x) { return typeof x === "string" ? x : x.name; }).filter(function (n) { return n && n.toLowerCase() !== me; });
+    var playerList = ACCOUNT_TOKEN && ACCOUNT_GAME_ID ? (p.cast || []) : (p.players || []);
+    names = playerList.map(function (x) { return typeof x === "string" ? x : x.name; }).filter(function (n) { return n && n.toLowerCase() !== me; });
   } catch (e) { toast(e.message); }
   var opts = '<option value="">Choose\u2026</option>' + names.map(function (n) { return '<option value="' + esc(n) + '">' + esc(n) + "</option>"; }).join("");
   ["suspectA", "suspectB", "finalVote"].forEach(function (id) { var el = $(id); if (el) el.innerHTML = opts; });
