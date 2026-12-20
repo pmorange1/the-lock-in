@@ -2705,7 +2705,6 @@ if ((el = t.closest("[data-inbox-item]"))) {
     }
   });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeSheets(); });
-  on("btnJoin", join);
   on("btnAccountLogin", function () { accountLogin(false); });
   on("btnAccountRegister", function () { accountLogin(true); });
 
@@ -2719,10 +2718,6 @@ if ((el = t.closest("[data-inbox-item]"))) {
   });
   on("btnPasswordChange", submitPasswordChange);
   on("btnPasswordChangeSignOut", accountSignOut);
-
-  ["caseCode", "joinName", "joinPin"].forEach(function (id) {
-    var el = $(id); if (el) el.addEventListener("keydown", function (e) { if (e.key === "Enter") join(); });
-  });
   on("btnLogout", function () { logout(); });
   on("btnAbilityRun", function () { runAbility(false); });
   on("btnAbilityPreview", function () { runAbility(true); });
