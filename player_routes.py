@@ -1124,6 +1124,92 @@ def register_player_routes(app, load_json, require_scenario):
 
         return {"ok": True, "message": "Game section lock updated."}
 
+    @app.post("/api/gm/active-game/moments/record")
+    def gm_active_game_record_moment(request: Request, body: dict):
+        from account_store import (
+            parse_account_token,
+            is_owner_account,
+            list_account_archivist_games,
+            update_game_soft_pressure_state,
+        )
+        from game_store import read_game_json
+
+        token = request.cookies.get("lockin_owner_session")
+        if not token:
+            raise HTTPException(401, "Owner login required.")
+
+        try:
+            account = parse_account_token(token)
+        except (ValueError, KeyError, TypeError):
+            raise HTTPException(401, "Invalid owner session.")
+
+        if not is_owner_account(account["id"]):
+            raise HTTPException(403, "Owner access required.")
+
+        active = [
+            game for game in list_account_archivist_games(account["id"])
+            if game["status"] == "started"
+        ]
+
+        if len(active) != 1:
+            raise HTTPException(409, "Exactly one active game is required.")
+
+        game_id = active[0]["id"]
+        scenario = read_game_json(game_id, "scenario.json", {})
+        if not isinstance(scenario, dict):
+            raise HTTPException(409, "Game scenario is unavailable.")
+
+        players = scenario.get("players") or {}
+        archivist_role = (scenario.get("archivist") or {}).get("role")
+        investigators = {
+            item["name"]
+            for role, item in players.items()
+            if role != archivist_role
+            and isinstance(item, dict)
+            and item.get("name")
+        }
+        cast = {
+            item["name"]
+            for item in players.values()
+            if isinstance(item, dict) and item.get("name")
+        }
+
+        kind = body.get("kind")
+        player = body.get("player")
+
+        if player not in investigators:
+            raise HTTPException(400, "Choose a valid investigator.")
+
+        try:
+            if kind == "suspects":
+                first = body.get("first", "")
+                second = body.get("second", "")
+                if first not in cast or second not in cast:
+                    raise ValueError("Choose two valid cast members.")
+                update_game_soft_pressure_state(
+                    game_id, "suspects", player, [first, second]
+                )
+            elif kind == "challenge":
+                evidence_no = body.get("evidence_no")
+                valid_evidence = {
+                    item.get("no")
+                    for item in scenario.get("evidence", [])
+                    if isinstance(item, dict)
+                    and isinstance(item.get("no"), int)
+                    and item.get("day", 99) <= 4
+                }
+                if evidence_no not in valid_evidence:
+                    raise ValueError("Choose valid evidence from Days 1–4.")
+                update_game_soft_pressure_state(
+                    game_id, "challenge", player, evidence_no
+                )
+            else:
+                raise ValueError("Kind must be suspects or challenge.")
+        except ValueError as error:
+            raise HTTPException(400, str(error))
+
+        return {"ok": True, "message": "Player declaration recorded."}
+
     @app.get("/api/gm/active-game/final-votes")
     def gm_active_game_final_votes(request: Request):
         from account_store import (
