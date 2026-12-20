@@ -1391,6 +1391,7 @@ def register_player_routes(app, load_json, require_scenario):
         game_id = games[0]["id"]
 
         try:
+            verify_prepared_game(game_id)
             vote_state = get_game_final_vote_overview(game_id)
             if not vote_state["locked"]:
                 raise HTTPException(
