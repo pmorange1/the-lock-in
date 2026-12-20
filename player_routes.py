@@ -991,6 +991,50 @@ def register_player_routes(app, load_json, require_scenario):
         except (ValueError, OSError) as error:
             raise HTTPException(409, str(error))
 
+    @app.get("/api/gm/active-game/ability-log")
+    def gm_active_game_ability_log(request: Request):
+        from account_store import (
+            parse_account_token,
+            is_owner_account,
+            list_account_archivist_games,
+            list_game_ability_events,
+        )
+
+        token = request.cookies.get("lockin_owner_session")
+        if not token:
+            raise HTTPException(401, "Owner login required.")
+
+        try:
+            account = parse_account_token(token)
+        except (ValueError, KeyError, TypeError):
+            raise HTTPException(401, "Invalid owner session.")
+
+        if not is_owner_account(account["id"]):
+            raise HTTPException(403, "Owner access required.")
+
+        active = [
+            game for game in list_account_archivist_games(account["id"])
+            if game["status"] == "started"
+        ]
+
+        if len(active) > 1:
+            raise HTTPException(409, "More than one active game was found.")
+
+        if not active:
+            return {"uses": []}
+
+        events = list_game_ability_events(active[0]["id"])
+
+        return {
+            "uses": [
+                {
+                    **(item.get("event") or {}),
+                    "player": item.get("player_name"),
+                }
+                for item in events
+            ]
+        }
+
     @app.get("/api/gm/active-game/evidence")
     def gm_active_game_evidence(request: Request):
         from account_store import (
