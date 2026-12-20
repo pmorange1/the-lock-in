@@ -129,7 +129,7 @@
     if (!host) return;
 
     try {
-      var m = await api("/api/gm/moments");
+      var m = await api("/api/gm/active-game/moments");
       cache.moments = m;
 
       var fv = await api("/api/gm/active-game/final-votes");
