@@ -1887,12 +1887,11 @@ async function loadAbilities() {
   selectedAbility = null;
   if ($("abilityRunner")) $("abilityRunner").hidden = true;
   try {
-    var a = ACCOUNT_GAME_ID
-      ? await accountRequest(
-          "/api/account/games/" + encodeURIComponent(ACCOUNT_GAME_ID) + "/abilities",
-          null
-        )
-      : await api("/api/me/abilities");
+    if (!ACCOUNT_TOKEN || !ACCOUNT_GAME_ID) return;
+    var a = await accountRequest(
+      "/api/account/games/" + encodeURIComponent(ACCOUNT_GAME_ID) + "/abilities",
+      null
+    );
     var list = a.abilities || [];
     if (!list.length) { host.innerHTML = '<div class="card muted">' + esc(a.message || "No powers listed for your role.") + "</div>"; return; }
     host.innerHTML = list.map(function (ab) {
