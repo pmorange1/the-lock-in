@@ -998,12 +998,6 @@ def list_all_accounts():
         for account in accounts:
             account_id = account["id"]
 
-            memberships = db.execute("""
-                SELECT room_code, player_name, status, created_at
-                FROM room_memberships
-                WHERE account_id = ?
-                ORDER BY created_at DESC
-            """, (account_id,)).fetchall()
 
             investigator_games = db.execute("""
                 SELECT
@@ -1051,7 +1045,6 @@ def list_all_accounts():
                 "email": account["email"],
                 "created_at": account["created_at"],
                 "is_active": bool(account["is_active"]),
-                "memberships": [dict(m) for m in memberships],
                 "game_access": game_access,
             })
 
