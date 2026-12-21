@@ -498,3 +498,34 @@ body.is-join #accountJoinPanel{
 #accountAccess .btn.secondary{
   margin-top:10px;
 }
+/* ---------- 19. stronger login text contrast --------------------------- */
+.join-card,
+.join-card h1,
+.join-card p,
+.join-card label,
+.join-card .eyebrow,
+#accountAccess label{
+  color:#fff4df;
+  font-weight:600;
+}
+
+.join-card > p.muted{
+  color:#e3d7c4;
+  font-weight:500;
+}
+
+#accountAccess input{
+  color:#241c17;
+  font-weight:600;
+  font-size:1rem;
+}
+
+#accountAccess input::placeholder{
+  color:#756b61;
+  opacity:1;
+}
+
+#accountAccess .btn{
+  font-weight:700;
+  letter-spacing:.03em;
+}
