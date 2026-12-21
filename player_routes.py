@@ -3397,23 +3397,3 @@ def register_player_routes(app, load_json, require_scenario):
 
         return out
 
-
-    
-    @app.post("/api/me/final-vote")
-    def me_final_vote_post(body: FinalVoteRequest, authorization: Optional[str] = Header(default=None)):
-        p = require_player(authorization)
-        s = require_scenario()
-        from score import submit_player_final
-        try:
-            return submit_player_final(
-                s,
-                p["name"],
-                vote=body.vote,
-                exposed=body.exposed,
-                mentions_bonus=body.mentions_bonus,
-                rumour_influenced=body.rumour_influenced,
-                treated_plant_as_real=body.treated_plant_as_real,
-                lookout_path=body.lookout_path,
-            )
-        except ValueError as e:
-            raise HTTPException(400, str(e))
