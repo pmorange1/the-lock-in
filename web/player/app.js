@@ -2566,6 +2566,7 @@ if ((el = t.closest("[data-inbox-item]"))) {
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeSheets(); });
   on("btnAccountLogin", function () { accountLogin(false); });
   on("btnAccountRegister", function () { accountLogin(true); });
+  on("btnLogout", accountSignOut);
 
   
   on("btnAccountDoubleDealerCommitment", function() {
