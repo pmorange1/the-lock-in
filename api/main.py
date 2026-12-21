@@ -453,9 +453,6 @@ class AbilityUseRequest(BaseModel):
 class OfficeAnswerRequest(BaseModel):
     answer: str
 
-class HouseAnnouncementRequest(BaseModel):
-    message: str
-
 class CaseBriefingOverride(BaseModel):
     summary: str = ""
     talking_points: list[str] = []
