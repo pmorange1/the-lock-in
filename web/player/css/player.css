@@ -499,29 +499,34 @@ body.is-join #accountJoinPanel{
   margin-top:10px;
 }
 /* ---------- 19. stronger login text contrast --------------------------- */
+/* ---------- 19. readable login text ------------------------------------ */
 .join-card,
 .join-card h1,
 .join-card p,
 .join-card label,
 .join-card .eyebrow,
 #accountAccess label{
-  color:#fff4df;
+  color:#231a16;
   font-weight:600;
 }
 
 .join-card > p.muted{
-  color:#e3d7c4;
+  color:#40332b;
   font-weight:500;
 }
 
+.join-card .eyebrow{
+  color:#78251f;
+}
+
 #accountAccess input{
-  color:#241c17;
+  color:#231a16;
   font-weight:600;
   font-size:1rem;
 }
 
 #accountAccess input::placeholder{
-  color:#756b61;
+  color:#51463e;
   opacity:1;
 }
 
