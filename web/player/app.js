@@ -1301,22 +1301,16 @@ function collectInboxItems(today, evidence) {
 }
 
 async function refreshInbox() {
-  if (!TOKEN || !ME) return;
+    if (!ACCOUNT_TOKEN || !ACCOUNT_GAME_ID || !ME) return;
 
   try {
-    var results = await Promise.all([
-      api(
-        ACCOUNT_GAME_ID
-          ? "/api/account/games/" + encodeURIComponent(ACCOUNT_GAME_ID) + "/today"
-          : "/api/public/today"
-      ),
-      api(
-        ACCOUNT_GAME_ID
-          ? "/api/account/games/" + encodeURIComponent(ACCOUNT_GAME_ID) + "/public-evidence"
-          : "/api/public/evidence"
-      )
-    ]);
+    var gamePath = "/api/account/games/" +
+      encodeURIComponent(ACCOUNT_GAME_ID);
 
+    var results = await Promise.all([
+      accountRequest(gamePath + "/today", null),
+      accountRequest(gamePath + "/public-evidence", null)
+    ]);
     var today = results[0] || {};
     
 // Keep the visible case board synchronised with newly released evidence.
