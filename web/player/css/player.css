@@ -427,3 +427,13 @@ body.is-join #btnOpenPlayerGame{
   width:100%;
   min-height:50px;
 }
+/* ---------- 17. simplify signed-in landing heading -------------------- */
+body.is-join #accountJoinPanel > hr:first-child,
+body.is-join #accountJoinPanel > .eyebrow,
+body.is-join #accountJoinPanel > h2{
+  display:none;
+}
+
+body.is-join #accountJoinPanel{
+  padding-top:var(--sp-2);
+}
