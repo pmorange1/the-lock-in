@@ -2510,6 +2510,11 @@ function wire() {
   document.addEventListener("click", async function (e) {
     var t = e.target;
     var el;
+    if ((el = t.closest("#btnLogout"))) {
+      e.preventDefault();
+      accountSignOut();
+      return;
+    }
     if ((el = t.closest("[data-close-sheet]"))) { closeSheets(); return; }
     if ((el = t.closest("[data-tab]"))) { tab(el.getAttribute("data-tab")); return; }
     if ((el = t.closest("[data-go]"))) { tab(el.getAttribute("data-go")); return; }
