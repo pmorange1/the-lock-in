@@ -1,7 +1,7 @@
 /* The Lock-In — player app (single script; replaces the v52–v54 patch scripts). */
 (function () {
 "use strict";
-ME = null, DAY = 1, selectedAbility = null;
+var ME = null, DAY = 1, selectedAbility = null;
 var EVIDENCE = [], EV_NOTES = {}, OPEN_EV = null, PUBLIC_ITEMS = [];
 
 var INBOX_ITEMS = [];
