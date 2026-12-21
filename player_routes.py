@@ -2167,16 +2167,6 @@ def register_player_routes(app, load_json, require_scenario):
                 f"Ability failed: {type(error).__name__}: {error}",
             )
 
-    def require_player(authorization: Optional[str] = None) -> dict:
-        if not authorization:
-            raise HTTPException(401, "Login required")
-        token = authorization.replace("Bearer ", "").strip()
-        try:
-            from player_access import parse_token
-            return parse_token(token)
-        except ValueError as e:
-            raise HTTPException(401, str(e))
-
     
     @app.get("/api/account/games/{game_id}/dossier")
     def account_game_dossier(
