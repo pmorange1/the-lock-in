@@ -203,6 +203,8 @@ async function loadActiveGame() {
 
     panel.hidden = false;
     ACCOUNT_GAME_ID = result.game_id;
+    loadAnnouncementState();
+    ANNOUNCEMENT_UNREAD_COUNT = Object.keys(ANNOUNCEMENTS_UNREAD).length;
     var openButton = $("btnOpenPlayerGame");
 
     if (openButton) {
