@@ -6,7 +6,7 @@ const SHELL_FILES = [
   "/player/",
   "/player/manifest.webmanifest",
   "/player/css/player.css?v=2",
-  "/player/app.js?v=65",
+  "/player/app.js?v=66",
   "/player/images/brand/logo-seal.png",
   "/shared/css/tokens.css?v=3",
   "/shared/css/base.css?v=3",
