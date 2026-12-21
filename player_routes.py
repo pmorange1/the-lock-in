@@ -307,7 +307,6 @@ def register_player_routes(app, load_json, require_scenario):
                 "ok": True,
                 "token": token,
                 "account": account,
-                "memberships": [],
             }
 
         except ValueError as e:
@@ -321,7 +320,6 @@ def register_player_routes(app, load_json, require_scenario):
             authenticate_account,
             issue_account_token,
             issue_password_change_token,
-            list_memberships,
         )
 
         account = authenticate_account(body.email, body.password)
@@ -343,7 +341,6 @@ def register_player_routes(app, load_json, require_scenario):
             "must_change_password": False,
             "token": token,
             "account": account,
-            "memberships": list_memberships(account["id"]),
         }
 
     @app.post("/api/account/change-password")
@@ -353,7 +350,6 @@ def register_player_routes(app, load_json, require_scenario):
             change_account_password,
             get_account,
             issue_account_token,
-            list_memberships,
         )
 
         try:
@@ -369,7 +365,6 @@ def register_player_routes(app, load_json, require_scenario):
             "must_change_password": False,
             "token": token,
             "account": account,
-            "memberships": list_memberships(account_id),
         }
 
     @app.post("/api/upcoming-games/enrol")
