@@ -424,7 +424,7 @@ async function loadPlayerAccounts() {
           '</div>';
       }).join("");
 
-      var games = legacyGames + newGames;
+      var games = newGames;
 
       if (!games) {
         games = '<p class="muted small">Not assigned to a game yet.</p>';
