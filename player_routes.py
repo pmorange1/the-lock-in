@@ -2197,43 +2197,6 @@ def register_player_routes(app, load_json, require_scenario):
         except ValueError as e:
             raise HTTPException(401, str(e))
 
-    @app.get("/api/me")
-    def me(authorization: Optional[str] = Header(default=None)):
-        p = require_player(authorization)
-        s = load_json("scenario.json") or {}
-        sched = load_json("master_schedule.json") or []
-        from game_day import day_info
-        info = day_info(sched)
-        from office_hours import remaining
-        from game_config import OFFICE_HOURS_QUESTIONS as OHQ
-        try:
-            left = remaining(p["name"])
-        except Exception:
-            left = OHQ
-        id_no = None
-        role_key = None
-        for r, pl in (s.get("players") or {}).items():
-            if (pl.get("name") or "").lower() == (p.get("name") or "").lower():
-                id_no = pl.get("id_no") if pl.get("id_no") is not None else (s.get("ids") or {}).get(r)
-                role_key = r
-                break
-        return {
-            "name": p["name"],
-            "is_archivist": p["is_archivist"],
-            "case_name": p.get("case_name") or (s.get("case") or {}).get("name"),
-            "case_code": p.get("case_code"),
-            "total": s.get("total"),
-            "dates": info["dates"],
-            "current_day": info["current_day"],
-            "date": info["date"],
-            "total_days": info["total_days"],
-            "office_hours_left": left if not p["is_archivist"] else 0,
-            "office_hours_max": OHQ,
-            "role_label": "Archivist" if p["is_archivist"] else "Investigator",
-            "id_no": id_no,
-            "role_key": role_key,
-        }
-
     @app.get("/api/public/today")
     def public_today(authorization: Optional[str] = Header(default=None)):
         p = require_player(authorization)
