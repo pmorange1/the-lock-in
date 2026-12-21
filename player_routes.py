@@ -2512,7 +2512,7 @@ def register_player_routes(app, load_json, require_scenario):
         game_id: str,
         authorization: Optional[str] = Header(default=None),
     ):
-        require_started_game_player(game_id, authorization)
+        access = require_started_game_player(game_id, authorization)
 
         from game_store import read_game_json
         from game_day import day_info
