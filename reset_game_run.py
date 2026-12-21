@@ -10,7 +10,7 @@ DEFAULT_RUN_ARTIFACTS = [
     "private_intel_drops.json", "master_schedule.json", "day5_reveal_message.txt",
     "day5_scorecard.md", "due_now.json", "due_now_formatted.txt", "my_dossier_only.txt",
     "office_hours.json", "ability_log.json", "soft_pressure.json", "final_sheet.json",
-    "final_scores.txt", "public_evidence.json", "private_intel.json", "player_access.json",
+    "final_scores.txt", "public_evidence.json", "private_intel.json",
     "office_hours_log.json",
 ]
 
