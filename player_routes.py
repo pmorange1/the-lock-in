@@ -2231,22 +2231,6 @@ def register_player_routes(app, load_json, require_scenario):
         except ValueError as e:
             raise HTTPException(400, str(e))
     
-    @app.get("/api/me/announcements")
-    def get_house_announcements(
-        authorization: Optional[str] = Header(default=None)
-    ):
-        p = require_player(authorization)
-
-        from house_announcements import list_announcements
-
-        return {
-            "announcements": list_announcements(
-                p["case_code"],
-                limit=30
-            )
-        }
-
-
     def require_player(authorization: Optional[str] = None) -> dict:
         if not authorization:
             raise HTTPException(401, "Login required")
