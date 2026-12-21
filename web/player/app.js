@@ -986,24 +986,6 @@ function toast(msg) {
 }
 window.toast = toast;
 
-async function api(path, opts) {
-  opts = opts || {};
-  var headers = Object.assign({ "Content-Type": "application/json" }, opts.headers || {});
-  if (ACCOUNT_TOKEN) headers["X-Account-Token"] = ACCOUNT_TOKEN;
-  var res = await fetch(path, Object.assign({}, opts, { headers: headers }));
-  var text = await res.text();
-  var data = null;
-  try { data = text ? JSON.parse(text) : null; } catch (e) { data = null; }
-  if (!res.ok) {
-    var msg = (data && (data.detail || data.message)) || text || res.statusText;
-    if (typeof msg === "object") msg = Array.isArray(msg) ? msg.map(function (m) { return m.msg || JSON.stringify(m); }).join("; ") : JSON.stringify(msg);
-    var err = new Error(String(msg).slice(0, 300));
-    err.status = res.status;
-    if (res.status === 401 && ACCOUNT_TOKEN) { accountSignOut(); }
-    throw err;
-  }
-  return data;
-}
 
 /* ---------- session ---------- */
 function showJoin() {
