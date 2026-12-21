@@ -55,16 +55,33 @@
       Create account
     </button>
   </section>
-    <section id="installAppPanel" class="card" hidden>
-    <p class="eyebrow red">TAKE THE LOCK-IN WITH YOU</p>
-    <button type="button" class="btn secondary" id="btnInstallApp">
-      Install The Lock-In
-    </button>
-    <p id="installAppHelp" class="muted small" hidden>
-      On your iPhone, tap the Share button in Safari, then choose
-      Add to Home Screen and follow the instructions.
-    </p>
-  </section>
+    <section id="installAppPanel" class="card install-app-card" hidden>
+      <div class="install-app-heading">
+        <span class="eyebrow red">YOUR PRIVATE CASE COMPANION</span>
+        <h2 class="serif">Take The Lock-In with you.</h2>
+        <p class="muted">
+          Add the player app to your home screen for a full-screen,
+          app-like experience and quicker access to your investigation.
+        </p>
+      </div>
+
+      <button type="button" class="btn" id="btnInstallApp">
+        Add to my home screen
+      </button>
+
+      <div id="installAppHelp" class="install-app-help" hidden>
+        <p class="eyebrow red">INSTALL ON YOUR IPHONE</p>
+        <ol>
+          <li>Open this page in Safari.</li>
+          <li>Tap the Share icon at the bottom of the screen.</li>
+          <li>Choose <strong>Add to Home Screen</strong>.</li>
+          <li>Tap <strong>Add</strong> to finish.</li>
+        </ol>
+        <p class="muted small">
+          The Lock-In will then appear alongside your other apps.
+        </p>
+      </div>
+</section>
   <section id="passwordChangePanel" hidden>
   <hr>
   <p class="eyebrow red">SECURE YOUR ACCOUNT</p>
