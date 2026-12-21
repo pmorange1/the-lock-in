@@ -1166,6 +1166,7 @@ function inboxUnreadCount() {
 function renderInbox() {
   var count = inboxUnreadCount();
   var badge = $("evidenceInboxBadge");
+  var notificationBadge = $("notificationCountBadge");
   var alert = $("inboxAlert");
   var alertText = $("inboxAlertText");
 
@@ -1174,6 +1175,10 @@ function renderInbox() {
     badge.hidden = count === 0;
   }
 
+  if (notificationBadge) {
+    notificationBadge.textContent = count > 99 ? "99+" : String(count);
+    notificationBadge.hidden = count === 0;
+  }
   if (alert) {
     alert.hidden = count === 0;
   }
