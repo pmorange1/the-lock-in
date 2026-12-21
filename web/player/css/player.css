@@ -534,15 +534,19 @@ body.is-join #accountJoinPanel{
   font-weight:700;
   letter-spacing:.03em;
 }
-/* Improve installation panel text contrast */
+/* Dark, readable installation instructions */
 .join-card .install-app-heading h2{
-  color:#fff4df;
+  color:#231a16;
   font-weight:700;
 }
 
 .install-app-help ol,
 .install-app-help li,
 .install-app-help li strong{
-  color:#fff4df;
+  color:#231a16;
   font-weight:600;
+}
+
+.install-app-help .muted{
+  color:#40332b;
 }
