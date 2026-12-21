@@ -2111,14 +2111,10 @@ async function loadMoments() {
   }).join("") : "");
   var m = {}, fv = null;
   try {
-    m = ACCOUNT_TOKEN && ACCOUNT_GAME_ID
-      ? await accountRequest(gamePath + "/moments", null)
-      : (await api("/api/me/moments")) || {};
+    m = (await accountRequest(gamePath + "/moments", null)) || {};
   } catch (e) {}
   try {
-    fv = ACCOUNT_TOKEN && ACCOUNT_GAME_ID
-      ? await accountRequest(gamePath + "/final-vote", null)
-      : await api("/api/me/final-vote");
+    fv = await accountRequest(gamePath + "/final-vote", null);
   } catch (e) {}
   var locks = m.locks || {};
   var sus = m.suspects;
