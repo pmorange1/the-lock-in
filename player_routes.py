@@ -2581,6 +2581,80 @@ def register_player_routes(app, load_json, require_scenario):
                 "source": "house",
             })
 
+        account_id = access["account"]["id"]
+        player_name = access["player"]["player_name"]
+
+        for release in list_game_private_releases(game_id, account_id):
+            schedule_id = str(release.get("schedule_id") or "")
+            payload = release.get("payload") or {}
+            message = str(payload.get("message") or "").strip()
+
+            if (
+                not release.get("released_at")
+                or schedule_id.startswith("priv_dossier_")
+                or not message
+            ):
+                continue
+
+            lines = message.splitlines()
+            title = (lines[0].strip().strip("*_") or "Private evidence")[:70]
+
+            evidence.append({
+                "key": f"private_{schedule_id}",
+                "id": f"private_{schedule_id}",
+                "day": day,
+                "title": title,
+                "reliability": "private",
+                "text": message,
+                "display_kind": "note",
+                "image": secret_image(),
+                "source": "private",
+                "classified": True,
+            })
+
+        public_ability, private_ability = feed_game(
+            game_id,
+            account_id,
+            player_name,
+        )
+
+        for item in public_ability:
+            if item.get("title") != "Evidence addendum":
+                continue
+
+            evidence.append({
+                "key": item["id"],
+                "id": item["id"],
+                "day": item["day"],
+                "title": item["title"],
+                "reliability": "solid",
+                "text": item["text"],
+                "display_kind": "object",
+                "image": resolve_evidence_image("", "object"),
+                "source": "house",
+            })
+
+        for item in private_ability:
+            evidence.append({
+                "key": item["id"],
+                "id": item["id"],
+                "day": item["day"],
+                "title": item["title"],
+                "reliability": "private",
+                "text": item["text"],
+                "display_kind": "note",
+                "image": secret_image(),
+                "source": "private",
+                "classified": True,
+            })
+
+        evidence.sort(
+            key=lambda item: (
+                int(item.get("day") or 99),
+                str(item.get("key") or ""),
+            )
+        )
+
         return {
             "ok": True,
             "game_id": game_id,
