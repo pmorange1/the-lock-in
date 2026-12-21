@@ -10,6 +10,9 @@ var INBOX_KNOWN = {};
 var INBOX_BASELINED = false;
 var INBOX_TIMER = null;
 var HOUSE_ANNOUNCEMENTS_TIMER = null;
+var ANNOUNCEMENT_UNREAD_COUNT = 0;
+var ANNOUNCEMENTS_BASELINED = false;
+var ANNOUNCEMENTS_KNOWN = {};
 var SUB_TABS = ["abilities", "ask", "chat", "moments", "notebook", "schedule"];
 var TABS = ["home", "dossier", "evidence", "more"].concat(SUB_TABS);
 
