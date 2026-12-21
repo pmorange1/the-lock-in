@@ -2339,20 +2339,18 @@ async function loadHouseAnnouncements() {
   try {
     var result;
 
-    if (ACCOUNT_TOKEN && ACCOUNT_GAME_ID) {
-      result = await accountRequest(
-        "/api/account/games/" +
-        encodeURIComponent(ACCOUNT_GAME_ID) +
-        "/announcements",
-        null
-      );
-    } else if (TOKEN) {
-      result = await api("/api/me/announcements");
-    } else {
+    if (!ACCOUNT_TOKEN || !ACCOUNT_GAME_ID) {
       host.innerHTML =
         '<p class="muted">Sign in and open a game to see official notices.</p>';
       return;
     }
+
+    result = await accountRequest(
+      "/api/account/games/" +
+        encodeURIComponent(ACCOUNT_GAME_ID) +
+        "/announcements",
+      null
+    );
 
     var announcements = result.announcements || [];
 
