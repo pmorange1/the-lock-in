@@ -423,7 +423,7 @@ def try_build_web_data():
 
 
 class StartGameRequest(BaseModel):
-    case_id: str = "cotswolds"
+    case_id: str = "wedding"  # skin.FIRST_CASE
     start_date: Optional[str] = None
     seed: Optional[int] = None
     archivist_variant: Optional[str] = None

@@ -16,8 +16,13 @@ def verbatim(text):
     return f"{VERB_OPEN}{text.replace(VERB_OPEN, '').replace(VERB_CLOSE, '')}{VERB_CLOSE}"
 
 
+FIRST_CASE = "wedding"  # the recommended first case pack: listed first and used when none is chosen
+
+
 def list_cases():
-    return sorted(p.stem for p in CASE_DIR.glob("*.json") if not p.stem.startswith("_"))
+    """Case ids, the recommended first pack first, then the rest alphabetically."""
+    ids = sorted(p.stem for p in CASE_DIR.glob("*.json") if not p.stem.startswith("_"))
+    return sorted(ids, key=lambda c: c != FIRST_CASE)
 
 
 def load_case(case_id):

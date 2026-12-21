@@ -576,6 +576,15 @@ def check_optional_features():
         assert len(real) <= C.CAP and real.count("insight") <= C.INSIGHT_CAP, (r, got)
         if r == "killer":
             assert "shield" not in got and C.shields_for(n, "TEST-001") == 0
+    # Settled rules: two rewards max, one lead max, Wedding first, answers public by default.
+    assert (C.CAP, C.INSIGHT_CAP) == (2, 1)
+    assert list_cases()[0] == "wedding"
+    for day in range(1, 6):
+        assert C.status(s, names[inv[0]], "TEST-001", day)["daily"]["public"] == (day != 2), day
+    mine = [u for u in abilities._load()["uses"] if u.get("challenge") and u["player"] == names[inv[0]]]
+    for u in mine:
+        day = int(u["date"].split(":day")[1])
+        assert bool(u.get("public")) == (day != 2) and bool(u.get("tips")) == (day == 2), (day, u)
     # Shields are scoped to one game and need a code.
     some = next(names[r] for r in inv if C.shields_for(names[r], "TEST-001"))
     assert C.shields_for(some, "OTHER-999") == 0 and C.shields_for(some, "") == 0

@@ -19,7 +19,7 @@ def start_fresh_game(
     start_date_str=None,
     seed=None,
     archivist_variant=None,
-    case_id="cotswolds",
+    case_id="wedding",
     features=None,
 ):
     ensure_data_dir()
@@ -161,7 +161,7 @@ if __name__ == "__main__":
 
     parser.add_argument(
         "--case",
-        default="cotswolds"
+        default="wedding"
     )
 
     parser.add_argument(

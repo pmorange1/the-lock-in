@@ -2633,7 +2633,9 @@ async function loadChallenge() {
       (d.done
         ? '<p class="challenge-done">Done. Anything you earned is filed under Evidence.</p>'
         : fields + '<p class="muted small">' + esc(reward) + (c.benefits_left ? " \u00b7 " + c.benefits_left + " reward" + (c.benefits_left === 1 ? "" : "s") + " left this game" : " \u00b7 no rewards left, you can still take part") +
-          '. Nobody sees whether you take part, only what you choose to post.</p>' +
+          '.</p><p class="muted small">' + (d.public === false
+            ? "Sent privately to the guest you choose. Nobody else sees it."
+            : "Your answer is posted to the case feed for everyone. Nobody sees whether you skip.") + "</p>" +
           '<button type="button" class="btn secondary" data-ch="' + k + '">Submit</button>') +
       "</section>";
   }).join("");

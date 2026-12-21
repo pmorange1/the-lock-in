@@ -27,7 +27,7 @@ from scenario_validation import validate_scenario
 from skin import CASE_DIR, load_case, sk
 
 
-CASES = ("cotswolds", "chalet", "offsite", "wedding")
+CASES = ("wedding", "cotswolds", "chalet", "offsite")  # Wedding is the recommended first pack
 PLAYER_COUNTS = (5, 6, 7, 8)
 TEST_SEEDS = 25
 TEST_START_DATE = "2026-12-17"

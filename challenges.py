@@ -8,7 +8,13 @@ import random
 import abilities as A
 from skin import sk, verbatim
 
-CAP, INSIGHT_CAP = 2, 1  # benefits per player per game, and Insights among them
+# Settled rules (see docs/CHALLENGES.md):
+# - at most two rewards per player per game, and at most one of them a lead (Insight);
+# - the Killer can never hold a Shield (a Shield reward becomes a refreshed power instead);
+# - answers are posted to the case feed by default. Only challenges whose whole point is a
+#   private message (Day 2 "Pass a clue", the Blackmailer's note) go privately to one guest.
+CAP, INSIGHT_CAP = 2, 1
+PRIVATE_DAILY = {2}  # daily challenges delivered privately rather than posted
 
 DAILY = {
     1: dict(name="Anonymous note", prompt="Leave an anonymous note for everyone. What have you noticed since you arrived?", fields=["text"], benefit="insight"),
@@ -40,7 +46,15 @@ def _mine(st, name, code):
 def _daily_def(s, day):
     d = dict(DAILY.get(day) or DAILY[5])
     d.update(((s.get("case") or {}).get("challenges") or {}).get(str(day)) or {})  # optional per-pack wording
+    d.setdefault("public", day not in PRIVATE_DAILY)  # public unless the challenge is a private message
     return d
+
+
+def _sig_def(s, role):
+    sig = SIGNATURE.get(role)
+    if not sig:
+        return None
+    return dict(sig, name=sk(sig["name"], s), prompt=sk(sig["prompt"], s), public=sig["mode"] != "tip")
 
 
 def status(s, name, code, day, st=None):
@@ -48,8 +62,7 @@ def status(s, name, code, day, st=None):
         raise ValueError("Challenges are not switched on for this game.")
     role = _role(s, name)
     mine = _mine(st if st is not None else A._load(), name, code)
-    sig = SIGNATURE.get(role)
-    sig = dict(sig, name=sk(sig["name"], s), prompt=sk(sig["prompt"], s)) if sig else None
+    sig = _sig_def(s, role)
     daily = _daily_def(s, day)
     daily.update(name=sk(daily["name"], s), prompt=sk(daily["prompt"], s))
     return dict(
@@ -109,9 +122,10 @@ def do(s, name, code, day, kind, data, rng=None):
         n2 = s["players"][t2]["name"] if t2 else ""
         quote = verbatim(text)  # the player's own words are never re-skinned or time-shifted
         public, tips = None, []
-        if kind == "daily":
+        if kind == "daily" and not d["public"]:
+            tips = [{"name": n1, "message": f"*A CLUE FROM A FELLOW GUEST (unverified)*\n\n\u201c{quote}\u201d"}]
+        elif kind == "daily":
             if day == 1: public = f"*GUESTBOOK NOTE (anonymous)*\n\n\u201c{quote}\u201d"
-            if day == 2: tips = [{"name": n1, "message": f"*A CLUE FROM A FELLOW GUEST (unverified)*\n\n\u201c{quote}\u201d"}]
             if day == 3: public = f"*SEATING PLAN*\n{name} paired {n1} with {n2}."
             if day == 4: public = f"*STATEMENT from {name}*\n\n\u201c{quote}\u201d"
             if day == 5: public = f"*{name} vouches for {n1}.*"
