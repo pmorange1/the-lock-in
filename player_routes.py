@@ -182,26 +182,6 @@ def case_location_meta(s: dict) -> dict:
 
 def register_player_routes(app, load_json, require_scenario):
 
-    @app.middleware("http")
-    async def require_linked_account(request: Request, call_next):
-        # Game data needs a game token AND the account that owns that character.
-        path = request.url.path
-        if path == "/api/me" or path.startswith(("/api/me/", "/api/public/")):
-            from account_store import account_owns_player, parse_account_token
-            from player_access import parse_token
-            try:
-                game = request.headers.get("authorization", "").replace("Bearer ", "").strip()
-                acct = request.headers.get("x-account-token", "").strip()
-                account = parse_account_token(acct)
-                if not account_owns_player(account["id"], parse_token(game)):
-                    raise ValueError("Character not linked")
-            except ValueError:
-                return JSONResponse(
-                    {"detail": "Sign in to the account linked to this character."},
-                    status_code=401,
-                )
-        return await call_next(request)
-
     def require_account(authorization: Optional[str] = None):
         if not authorization:
             raise HTTPException(401, "Account login required.")
