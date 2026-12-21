@@ -2351,6 +2351,7 @@ function loadAnnouncementState() {
     ANNOUNCEMENTS_BASELINED = !!saved.baselined;
   } catch (e) {
     ANNOUNCEMENTS_KNOWN = {};
+    ANNOUNCEMENTS_UNREAD = {};
     
     ANNOUNCEMENTS_BASELINED = false;
   }
