@@ -477,7 +477,7 @@ def health():
     db_size = db_path.stat().st_size if db_exists else 0
     db_readable = False
     accounts_count = None
-    memberships_count = None
+    
 
     if db_exists:
         try:
@@ -491,9 +491,7 @@ def health():
                 accounts_count = db.execute(
                     "SELECT COUNT(*) FROM player_accounts"
                 ).fetchone()[0]
-                memberships_count = db.execute(
-                    "SELECT COUNT(*) FROM room_memberships"
-                ).fetchone()[0]
+                
                 db_readable = True
             finally:
                 db.close()
@@ -520,7 +518,7 @@ def health():
         "player_accounts_db_size": db_size,
         "player_accounts_db_readable": db_readable,
         "player_accounts_count": accounts_count,
-        "player_memberships_count": memberships_count,
+        
     }
 
 
