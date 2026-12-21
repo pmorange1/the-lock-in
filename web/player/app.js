@@ -2626,6 +2626,12 @@ function loadBrand() {
   });
 }
 async function boot() {
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("/player/sw.js", { scope: "/player/" })
+      .catch(function (error) {
+        console.warn("The Lock-In service worker could not be registered:", error);
+      });
+  }
   loadBrand();
   wire();
   showJoin();
