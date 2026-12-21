@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE_NAME = "lockin-player-shell-v1";
+const CACHE_NAME = "lockin-player-shell-v2";
 
 const SHELL_FILES = [
   "/player/",
