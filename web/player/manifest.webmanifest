@@ -1,0 +1,18 @@
+{
+  "id": "/player/",
+  "name": "The Lock-In",
+  "short_name": "Lock-In",
+  "description": "Your private companion for The Lock-In investigation.",
+  "start_url": "/player/",
+  "scope": "/player/",
+  "display": "standalone",
+  "background_color": "#14110f",
+  "theme_color": "#14110f",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/player/images/brand/logo-seal.png",
+      "type": "image/png"
+    }
+  ]
+}
