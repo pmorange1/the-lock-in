@@ -462,8 +462,6 @@ class CaseBriefingOverride(BaseModel):
 def health():
     data_scenario = DATA / "scenario.json"
     root_scenario = ROOT / "scenario.json"
-    data_access = DATA / "player_access.json"
-    root_access = ROOT / "player_access.json"
     db_path = DATA / "player_accounts.sqlite3"
 
     # Check whether /data is on a separate filesystem from /app.
@@ -514,10 +512,6 @@ def health():
         "has_scenario": data_scenario.exists() or root_scenario.exists(),
         "scenario_in_data": data_scenario.exists(),
         "scenario_in_root": root_scenario.exists(),
-
-        "has_player_access": data_access.exists() or root_access.exists(),
-        "player_access_in_data": data_access.exists(),
-        "player_access_in_root": root_access.exists(),
 
         "has_web": WEB.exists(),
         "has_player_ui": (WEB / "player" / "index.html").exists(),
