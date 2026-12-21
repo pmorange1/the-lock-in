@@ -27,6 +27,12 @@ CLUE_IMAGES: dict[str, tuple[tuple[str, ...], str]] = {
     "wifi":     (("wifi", "Wifi-logs"), "Desk-telephone.jpg"),
     "draft":    (("draft", "Unsent-draft"), "Handwritten-letter.jpg"),
     "herring":  (("herring", "Red-herring"), "Garden-path.jpg"),
+    # rotating clue pool (clue_pool.py)
+    "motion":     (("motion", "Motion-sensor"), "Corridor.jpg"),
+    "campower":   (("campower", "Camera-log"), "Access-logs.jpg"),
+    "calllog":    (("calllog", "Call-log"), "Desk-telephone.jpg"),
+    "bartab":     (("bartab", "Bar-tablet"), "Access-logs.jpg"),
+    "giftphotos": (("giftphotos", "Gift-photos"), "Handwritten-letter.jpg"),
 }
 KIND_FALLBACK = {
     "log": "Access-logs.jpg",

@@ -114,7 +114,8 @@ def calculate_game_final_scores(game_id):
         "overrides": score_state["overrides"],
     }
 
-    results, meta = compute_scores(scenario, sheet)
+    from challenges import shields_for_game  # empty unless the game has challenges on
+    results, meta = compute_scores(scenario, sheet, shields=shields_for_game(scenario, game_id))
     score_text = scoreboard(scenario, results, meta)
 
     return {

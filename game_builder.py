@@ -50,6 +50,7 @@ def build_game(
     enrolments: list,
     archivist_name: str,
     archivist_account_id: str | None = None,
+    features: dict | None = None,
 ):
     """Build one complete game from its enrolled accounts."""
 
@@ -174,6 +175,8 @@ def build_game(
                     archivist_name=archivist_name,
                     rng=random.Random(seed),
                     case_id=case_id,
+                    # Opt-in extras (challenges, rotating clues); empty means the standard game.
+                    forced={"features": features} if features else None,
                 )
 
                 archivist_role = scenario["archivist"]["role"]

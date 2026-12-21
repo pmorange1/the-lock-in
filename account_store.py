@@ -311,6 +311,13 @@ def init_db():
             ).fetchall()
         }
 
+        if "archivist_name" not in game_columns:
+            # Fresh databases never got this column, so creating a game failed on them.
+            db.execute("""
+                ALTER TABLE upcoming_games
+                ADD COLUMN archivist_name TEXT NOT NULL DEFAULT ''
+            """)
+
         if "started_at" not in game_columns:
             db.execute("""
                 ALTER TABLE upcoming_games
@@ -344,6 +351,13 @@ def init_db():
             db.execute("""
                 ALTER TABLE upcoming_games
                 ADD COLUMN generation_lock_token TEXT
+            """)
+
+        if "features_json" not in game_columns:
+            # Opt-in extras chosen when the game is created (challenges, rotating clues).
+            db.execute("""
+                ALTER TABLE upcoming_games
+                ADD COLUMN features_json TEXT NOT NULL DEFAULT '{}'
             """)
 
         if "generation_lock_until" not in game_columns:
@@ -927,15 +941,28 @@ def list_all_accounts():
         db.close()
 
 
+def _features(raw):
+    """Saved opt-in extras for a game; anything unreadable means none."""
+    try:
+        value = json.loads(raw or "{}")
+    except (TypeError, ValueError):
+        return {}
+    return {k: True for k, v in value.items() if v} if isinstance(value, dict) else {}
+
+
 def create_upcoming_game(
     title,
     case_id,
     start_date,
     archivist_name,
     archivist_account_id,
+    features=None,
 ):
     """Create a game and bind it to a registered Archivist account."""
     init_db()
+
+    from scenario import FEATURES
+    features = {k: True for k, v in (features or {}).items() if k in FEATURES and v}
 
     title = (title or "").strip()
     case_id = (case_id or "").strip()
@@ -992,9 +1019,10 @@ def create_upcoming_game(
                 archivist_account_id,
                 status,
                 created_at,
-                updated_at
+                updated_at,
+                features_json
             )
-            VALUES (?, ?, ?, ?, ?, ?, 'open', ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, 'open', ?, ?, ?)
             """,
             (
                 game_id,
@@ -1005,6 +1033,7 @@ def create_upcoming_game(
                 archivist_account_id,
                 now,
                 now,
+                json.dumps(features),
             ),
         )
 
@@ -1016,6 +1045,7 @@ def create_upcoming_game(
             "case_id": case_id,
             "start_date": start_date,
             "archivist_name": archivist_name,
+            "features": features,
             "status": "open",
             "created_at": now,
             "updated_at": now,
@@ -1034,13 +1064,19 @@ def list_upcoming_games():
         rows = db.execute(
             """
             SELECT id, title, case_id, start_date,
-                   archivist_name, status, created_at, updated_at
+                   archivist_name, status, created_at, updated_at,
+                   features_json
             FROM upcoming_games
             ORDER BY start_date ASC, created_at ASC
             """
         ).fetchall()
 
-        return [dict(row) for row in rows]
+        out = []
+        for row in rows:
+            item = dict(row)
+            item["features"] = _features(item.pop("features_json", None))
+            out.append(item)
+        return out
     finally:
         db.close()
 
@@ -1318,7 +1354,7 @@ def reserve_upcoming_game_start(upcoming_game_id):
             """
             SELECT id, title, case_id, start_date,
                    archivist_name, archivist_account_id,
-                   status, started_at
+                   status, started_at, features_json
             FROM upcoming_games
             WHERE id = ?
             """,
@@ -1415,6 +1451,7 @@ def reserve_upcoming_game_start(upcoming_game_id):
             "start_date": game["start_date"],
             "archivist_name": game["archivist_name"],
             "archivist_account_id": game["archivist_account_id"],
+            "features": _features(game["features_json"]),
             "status": "starting",
             "player_count": player_count,
             "total_with_archivist": player_count + 1,
@@ -1561,7 +1598,7 @@ def get_starting_upcoming_game(upcoming_game_id):
             """
             SELECT id, title, case_id, start_date,
                    archivist_name, archivist_account_id,
-                   status, started_at
+                   status, started_at, features_json
             FROM upcoming_games
             WHERE id = ?
             """,
@@ -1621,6 +1658,7 @@ def get_starting_upcoming_game(upcoming_game_id):
             "start_date": game["start_date"],
             "archivist_name": game["archivist_name"],
             "archivist_account_id": game["archivist_account_id"],
+            "features": _features(game["features_json"]),
             "status": "starting",
             "player_count": player_count,
             "total_with_archivist": player_count + 1,

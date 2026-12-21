@@ -956,7 +956,9 @@ async function createUpcomingGame() {
         case_id: caseId,
         start_date: startDate,
         archivist_name: archivistName,
-        archivist_account_id: archivistAccountId
+        archivist_account_id: archivistAccountId,
+        challenges: !!($("optChallenges") && $("optChallenges").checked),
+        clue_pool: !!($("optCluePool") && $("optCluePool").checked)
       })
     });
 
@@ -965,6 +967,8 @@ async function createUpcomingGame() {
     $("upcomingGameDate").value = "";
     $("upcomingGameArchivist").value = "";
     $("upcomingGameArchivistAccount").value = "";
+    if ($("optChallenges")) $("optChallenges").checked = false;
+    if ($("optCluePool")) $("optCluePool").checked = false;
 
   } catch (e) {
     status.textContent = "Could not publish: " + e.message;

@@ -271,7 +271,7 @@ def status_for(s, player_name, day=None):
     rows = []
     for a in ABILITIES[role]:
         n = [u for u in st["uses"] if u["player"] == s["players"][role]["name"] and u["key"] == a["key"]]
-        used = bool(n) if a["limit"] == "game" else any(u["date"] == day for u in n)
+        used = bool(n) if a["limit"] == "game" else any(u["date"] == day and not u.get("refunded") for u in n)
         rows.append((a, used))
     return role, rows
 
@@ -382,10 +382,16 @@ def status_for_game(s, player_name, account_id, game_id, day=None):
             and item.get("event", {}).get("key") == ability["key"]
         ]
 
+        # A challenge reward can refresh a daily power: it is saved as a refund_key on that day.
+        refunds = sum(
+            1 for item in history
+            if item.get("event", {}).get("refund_key") == ability["key"]
+            and item.get("event", {}).get("date") == day
+        )
         used = (
             bool(uses)
             if ability["limit"] == "game"
-            else any(item.get("date") == day for item in uses)
+            else sum(1 for item in uses if item.get("date") == day) > refunds
         )
         rows.append((ability, used))
 
