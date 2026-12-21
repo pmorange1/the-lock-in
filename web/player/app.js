@@ -2161,9 +2161,11 @@ async function submitChallenge() {
   var n = parseInt(($("challengeNo") || {}).value || "", 10);
   if (!n || n < 1) { toast("Enter the exhibit number from the Evidence tab"); return; }
   try {
-    await (ACCOUNT_TOKEN && ACCOUNT_GAME_ID
-      ? accountRequest("/api/account/games/" + encodeURIComponent(ACCOUNT_GAME_ID) + "/challenge", { evidence_no: n })
-      : api("/api/me/challenge", { method: "POST", body: JSON.stringify({ evidence_no: n }) }));
+    if (!ACCOUNT_TOKEN || !ACCOUNT_GAME_ID) return;
+    await accountRequest(
+      "/api/account/games/" + encodeURIComponent(ACCOUNT_GAME_ID) + "/challenge",
+      { evidence_no: n }
+    );
     toast("Challenge recorded");
     loadMoments();
   } catch (e) { toast(e.message); }
