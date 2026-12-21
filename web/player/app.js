@@ -2318,6 +2318,37 @@ var HOUSE_CHAT_LOADING = false;
 var HOUSE_CHAT_FIRST_LOAD = true;
 var HOUSE_ANNOUNCEMENTS_LOADING = false;
 
+function announcementStorageKey() {
+  return "lockin_announcements_v1:" + (ACCOUNT_GAME_ID || "");
+}
+
+function saveAnnouncementState() {
+  try {
+    localStorage.setItem(announcementStorageKey(), JSON.stringify({
+      known: Object.keys(ANNOUNCEMENTS_KNOWN),
+      baselined: ANNOUNCEMENTS_BASELINED
+    }));
+  } catch (e) {
+    console.warn("Could not save announcement state:", e);
+  }
+}
+
+function loadAnnouncementState() {
+  try {
+    var saved = JSON.parse(
+      localStorage.getItem(announcementStorageKey()) || "{}"
+    );
+    ANNOUNCEMENTS_KNOWN = {};
+    (saved.known || []).forEach(function(id) {
+      ANNOUNCEMENTS_KNOWN[id] = true;
+    });
+    ANNOUNCEMENTS_BASELINED = !!saved.baselined;
+  } catch (e) {
+    ANNOUNCEMENTS_KNOWN = {};
+    ANNOUNCEMENTS_BASELINED = false;
+  }
+}
+
 async function loadHouseAnnouncements() {
   if (HOUSE_ANNOUNCEMENTS_LOADING) return;
 
