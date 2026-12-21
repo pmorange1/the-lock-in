@@ -1549,8 +1549,6 @@ async function loadHome() {
         "/today",
         null
       );
-    } else {
-      d = await api("/api/public/today");
     }
 
     DAY = d.current_day || DAY || 1;
