@@ -877,61 +877,6 @@ def gm_house_chat():
         "messages": messages,
         "count": len(messages)
     }
-@app.get("/api/gm/announcements")
-def gm_list_announcements():
-    require_scenario()
-
-    from player_access import load_access
-    from house_announcements import list_announcements
-
-    access = load_access()
-
-    if not access or not access.get("case_code"):
-        raise HTTPException(
-            status_code=404,
-            detail="No active player game is available."
-        )
-
-    announcements = list_announcements(
-        access["case_code"],
-        limit=30
-    )
-
-    return {
-        "announcements": announcements,
-        "count": len(announcements)
-    }
-
-@app.post("/api/gm/announcements")
-def gm_publish_announcement(body: HouseAnnouncementRequest):
-    require_scenario()
-  
-    from player_access import load_access
-    from house_announcements import publish_announcement
-
-    access = load_access()
-
-    if not access or not access.get("case_code"):
-        raise HTTPException(
-            status_code=404,
-            detail="No active player game is available."
-        )
-
-    try:
-        announcement = publish_announcement(
-            access["case_code"],
-            body.message,
-            "THE HOUSE"
-        )
-
-        return {
-            "ok": True,
-            "announcement": announcement
-        }
-
-    except ValueError as e:
-        raise HTTPException(400, str(e))
-
 
 @app.get("/api/gm/ability-log")
 def gm_ability_log():
