@@ -2097,12 +2097,11 @@ function gate(id, openDay, done, locked) {
 async function loadMoments() {
   var names = [];
   try {
+    if (!ACCOUNT_TOKEN || !ACCOUNT_GAME_ID) return;
     var gamePath = "/api/account/games/" + encodeURIComponent(ACCOUNT_GAME_ID);
-    var p = ACCOUNT_TOKEN && ACCOUNT_GAME_ID
-      ? await accountRequest(gamePath + "/moments", null)
-      : await api("/api/me/players");
+    var p = await accountRequest(gamePath + "/moments", null);
     var me = String((ME && ME.name) || "").toLowerCase();
-    var playerList = ACCOUNT_TOKEN && ACCOUNT_GAME_ID ? (p.cast || []) : (p.players || []);
+    var playerList = p.cast || [];
     names = playerList.map(function (x) { return typeof x === "string" ? x : x.name; }).filter(function (n) { return n && n.toLowerCase() !== me; });
   } catch (e) { toast(e.message); }
   var opts = '<option value="">Choose\u2026</option>' + names.map(function (n) { return '<option value="' + esc(n) + '">' + esc(n) + "</option>"; }).join("");
