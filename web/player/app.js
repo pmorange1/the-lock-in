@@ -1981,15 +1981,11 @@ async function runAbility(preview) {
       preview: !!preview
     };
 
-    var res = ACCOUNT_GAME_ID
-      ? await accountRequest(
-          "/api/account/games/" + encodeURIComponent(ACCOUNT_GAME_ID) + "/abilities/use",
-          abilityPayload
-        )
-      : await api("/api/me/abilities/use", {
-          method: "POST",
-          body: JSON.stringify(abilityPayload)
-        });
+    if (!ACCOUNT_TOKEN || !ACCOUNT_GAME_ID) return;
+    var res = await accountRequest(
+      "/api/account/games/" + encodeURIComponent(ACCOUNT_GAME_ID) + "/abilities/use",
+      abilityPayload
+    );
 
     if (!res || res.ok !== true) {
       throw new Error("The server did not confirm this ability.");
