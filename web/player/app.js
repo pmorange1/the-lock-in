@@ -2327,6 +2327,7 @@ function saveAnnouncementState() {
   try {
     localStorage.setItem(announcementStorageKey(), JSON.stringify({
       known: Object.keys(ANNOUNCEMENTS_KNOWN),
+      unread: Object.keys(ANNOUNCEMENTS_UNREAD),
       baselined: ANNOUNCEMENTS_BASELINED
     }));
   } catch (e) {
