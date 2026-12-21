@@ -422,13 +422,6 @@ def try_build_web_data():
     return build()
 
 
-class StartGameRequest(BaseModel):
-    case_id: str = "cotswolds"
-    start_date: Optional[str] = None
-    seed: Optional[int] = None
-    archivist_variant: Optional[str] = None
-
-
 class RosterUpdate(BaseModel):
     archivist_name: Optional[str] = None
 
@@ -544,42 +537,6 @@ def health():
 def get_cases():
     from skin import list_cases, load_case
     return [{"id": c, "name": load_case(c).get("name"), "blurb": load_case(c).get("blurb")} for c in list_cases()]
-
-
-@app.post("/api/games")
-def start_game(body: StartGameRequest):
-    try:
-        from start_fresh_game import start_fresh_game
-        variant = (body.archivist_variant or "").strip() or None
-        start_fresh_game(
-            start_date_str=body.start_date,
-            seed=body.seed,
-            archivist_variant=variant,
-            case_id=body.case_id,
-        )
-        try_build_web_data()
-        s = require_scenario()
-        invites = None
-        try:
-            from player_access import invite_links, build_player_access, load_access
-            # start_fresh_game already issues the room code and PINs; only
-            # build access here if that step did not, so the code shown in
-            # the setup log matches the one players use.
-            if not load_access():
-                build_player_access(s)
-            invites = invite_links("")
-        except Exception:
-            pass
-        return {
-            "ok": True,
-            "total": s.get("total"),
-            "case": s.get("case", {}).get("id"),
-            "archivist": s.get("archivist"),
-            "motive": s.get("motive", {}).get("short"),
-            "player_invites": invites,
-        }
-    except Exception as e:
-        raise HTTPException(400, str(e))
 
 
 @app.get("/api/games/current")
