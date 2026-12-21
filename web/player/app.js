@@ -1,8 +1,7 @@
 /* The Lock-In — player app (single script; replaces the v52–v54 patch scripts). */
 (function () {
 "use strict";
-
-var TOKEN = null, ME = null, DAY = 1, selectedAbility = null;
+ME = null, DAY = 1, selectedAbility = null;
 var EVIDENCE = [], EV_NOTES = {}, OPEN_EV = null, PUBLIC_ITEMS = [];
 
 var INBOX_ITEMS = [];
@@ -13,7 +12,7 @@ var INBOX_TIMER = null;
 var HOUSE_ANNOUNCEMENTS_TIMER = null;
 var SUB_TABS = ["abilities", "ask", "chat", "moments", "notebook", "schedule"];
 var TABS = ["home", "dossier", "evidence", "more"].concat(SUB_TABS);
-var TOKEN_KEY = "lockin_token";
+
 
 var ACCOUNT_TOKEN_KEY = "lockin_account_token";
 var ACCOUNT_TOKEN = null;
