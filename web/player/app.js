@@ -956,6 +956,7 @@ function accountSignOut() {
   if ($("newAccountPassword")) $("newAccountPassword").value = "";
   if ($("confirmAccountPassword")) $("confirmAccountPassword").value = "";
   if ($("passwordChangePanel")) $("passwordChangePanel").hidden = true;
+  showJoin();
 }
 
 
