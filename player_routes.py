@@ -6,9 +6,6 @@ from typing import Optional
 from fastapi import Header, HTTPException, Query, Request
 from pydantic import BaseModel
 
-
-from fastapi.responses import JSONResponse
-
 class AccountRegisterRequest(BaseModel):
     email: str
     password: str
