@@ -437,3 +437,64 @@ body.is-join #accountJoinPanel > h2{
 body.is-join #accountJoinPanel{
   padding-top:var(--sp-2);
 }
+/* ---------- 18. refined player login screen ---------------------------- */
+#view-join{
+  align-items:center;
+  padding:var(--sp-5) var(--sp-4);
+  background:
+    radial-gradient(ellipse at 50% 15%,rgba(125,35,29,.2),transparent 55%),
+    var(--night);
+}
+
+.join-card{
+  max-width:25rem;
+  padding:34px 24px 28px;
+  border-color:rgba(201,166,107,.35);
+  box-shadow:0 24px 65px rgba(0,0,0,.55);
+}
+
+.join-card .lockin-logo{
+  margin-bottom:24px;
+}
+
+.join-card > h1{
+  margin:0 0 8px;
+  font-size:2rem;
+  line-height:1.15;
+}
+
+.join-card > p.muted{
+  margin:0 0 26px;
+  color:var(--ink-2);
+  font-size:.98rem;
+}
+
+#accountAccess{
+  margin-top:0;
+  padding-top:20px;
+  border-top:1px solid var(--paper-line);
+}
+
+#accountAccess > .eyebrow{
+  margin-bottom:16px;
+}
+
+#accountAccess label{
+  display:block;
+  margin:0 0 14px;
+  font-size:.88rem;
+  font-weight:600;
+}
+
+#accountAccess input{
+  width:100%;
+  margin-top:6px;
+}
+
+#accountAccess .btn{
+  min-height:49px;
+}
+
+#accountAccess .btn.secondary{
+  margin-top:10px;
+}
