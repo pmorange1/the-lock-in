@@ -412,16 +412,7 @@ async function loadPlayerAccounts() {
     }
 
     list.innerHTML = accounts.map(function(account) {
-      var memberships = account.memberships || [];
       var gameAccess = account.game_access || [];
-
-      var legacyGames = memberships.map(function(game) {
-        return '<div class="player-account-game">' +
-          '<strong>' + esc(game.player_name || "Player") + '</strong>' +
-          '<span>Legacy room: ' + esc(game.room_code || "Unknown") + '</span>' +
-          '<small>' + esc(game.status || "Unknown") + '</small>' +
-          '</div>';
-      }).join("");
 
       var newGames = gameAccess.map(function(game) {
         return '<div class="player-account-game">' +
