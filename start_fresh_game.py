@@ -108,11 +108,6 @@ def start_fresh_game(
             schedule_path.read_text(encoding="utf-8")
         )
 
-        if not data_file("player_access.json").is_file():
-            raise RuntimeError(
-                "Game was generated but player_access.json is missing."
-            )
-
         print(
             f"Step 4/4: Built master schedule ({len(schedule)} items)."
         )
