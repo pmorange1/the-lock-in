@@ -1,8 +1,8 @@
 
 """Build and store a new Lock-In game in its own isolated directory.
 
-This builder deliberately does not use the legacy shared game files,
-player_access.json, or reset_game_run().
+This builder creates games independently of the legacy shared game files
+and reset_game_run().
 """
 
 from __future__ import annotations
