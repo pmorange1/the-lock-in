@@ -2147,9 +2147,11 @@ async function submitSuspects() {
   if (!a || !b) { toast("Choose two suspects"); return; }
   if (a === b) { toast("Choose two different people"); return; }
   try {
-    await (ACCOUNT_TOKEN && ACCOUNT_GAME_ID
-      ? accountRequest("/api/account/games/" + encodeURIComponent(ACCOUNT_GAME_ID) + "/suspects", { suspect_a: a, suspect_b: b })
-      : api("/api/me/suspects", { method: "POST", body: JSON.stringify({ suspect_a: a, suspect_b: b }) }));
+    if (!ACCOUNT_TOKEN || !ACCOUNT_GAME_ID) return;
+    await accountRequest(
+      "/api/account/games/" + encodeURIComponent(ACCOUNT_GAME_ID) + "/suspects",
+      { suspect_a: a, suspect_b: b }
+    );
     toast("Suspects recorded");
     loadMoments();
   } catch (e) { toast(e.message); }
