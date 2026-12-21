@@ -1859,11 +1859,8 @@ def register_player_routes(app, load_json, require_scenario):
     def account_me(authorization: Optional[str] = Header(default=None)):
         account = require_account(authorization)
 
-        from account_store import list_memberships
-
         return {
             "account": account,
-            "memberships": list_memberships(account["id"]),
         }
 
     
