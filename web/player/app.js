@@ -2341,12 +2341,17 @@ function loadAnnouncementState() {
       localStorage.getItem(announcementStorageKey()) || "{}"
     );
     ANNOUNCEMENTS_KNOWN = {};
+    ANNOUNCEMENTS_UNREAD = {};
+    (saved.unread || []).forEach(function(id) {
+      ANNOUNCEMENTS_UNREAD[id] = true;
+    });
     (saved.known || []).forEach(function(id) {
       ANNOUNCEMENTS_KNOWN[id] = true;
     });
     ANNOUNCEMENTS_BASELINED = !!saved.baselined;
   } catch (e) {
     ANNOUNCEMENTS_KNOWN = {};
+    
     ANNOUNCEMENTS_BASELINED = false;
   }
 }
