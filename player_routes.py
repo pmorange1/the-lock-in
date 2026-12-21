@@ -2517,7 +2517,9 @@ def register_player_routes(app, load_json, require_scenario):
         from game_store import read_game_json
         from game_day import day_info
         from skin import sk
-        from evidence_images import resolve_evidence_image
+        from evidence_images import resolve_evidence_image, secret_image
+        from account_store import list_game_private_releases
+        from abilities import feed_game
 
         scenario = read_game_json(
             game_id,
