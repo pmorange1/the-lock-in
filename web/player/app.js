@@ -2571,6 +2571,7 @@ if ((el = t.closest("[data-inbox-item]"))) {
   });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeSheets(); });
   on("btnAccountLogin", function () { accountLogin(false); });
+  on("btnAccountSignOut", accountSignOut);
   on("btnAccountRegister", function () { accountLogin(true); });
 
 
