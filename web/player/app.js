@@ -2625,6 +2625,53 @@ function loadBrand() {
     root.classList.add("has-seal-art");
   });
 }
+
+var deferredInstallPrompt = null;
+
+(function setupInstallExperience() {
+  var panel = $("installAppPanel");
+  var button = $("btnInstallApp");
+  var help = $("installAppHelp");
+
+  if (!panel || !button) return;
+
+  var isInstalled =
+    window.matchMedia("(display-mode: standalone)").matches ||
+    navigator.standalone === true;
+
+  if (isInstalled) return;
+
+  var isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+
+  if (isIOS) {
+    panel.hidden = false;
+  }
+
+  window.addEventListener("beforeinstallprompt", function (event) {
+    event.preventDefault();
+    deferredInstallPrompt = event;
+    panel.hidden = false;
+    button.hidden = false;
+    if (help) help.hidden = true;
+  });
+
+  button.addEventListener("click", async function () {
+    if (!deferredInstallPrompt) {
+      if (help) help.hidden = false;
+      return;
+    }
+
+    deferredInstallPrompt.prompt();
+    await deferredInstallPrompt.userChoice;
+    deferredInstallPrompt = null;
+    panel.hidden = true;
+  });
+
+  window.addEventListener("appinstalled", function () {
+    panel.hidden = true;
+    deferredInstallPrompt = null;
+  });
+})();
 async function boot() {
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("/player/sw.js", { scope: "/player/" })
