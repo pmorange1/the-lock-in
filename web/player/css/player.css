@@ -404,3 +404,26 @@ body.is-join #appShell,body.is-join #view-app{display:none}
 .install-app-help .muted{
   color:var(--bone-2);
 }
+
+/* ---------- 16. clean account landing screen -------------------------- */
+body.is-join #activeGamePanel > .card{
+  display:none;
+}
+
+body.is-join #activeGamePanel{
+  padding-top:var(--sp-3);
+}
+
+body.is-join #activeGameTitle{
+  margin:var(--sp-3) 0 6px;
+  font-size:1.5rem;
+}
+
+body.is-join #activeGameDate{
+  margin-bottom:var(--sp-3);
+}
+
+body.is-join #btnOpenPlayerGame{
+  width:100%;
+  min-height:50px;
+}
