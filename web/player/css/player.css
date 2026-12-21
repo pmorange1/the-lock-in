@@ -550,3 +550,10 @@ body.is-join #accountJoinPanel{
 .install-app-help .muted{
   color:#40332b;
 }
+/* Daily and signature challenges (opt-in games only) */
+.challenge-cards{display:grid;gap:var(--sp-3);margin:var(--sp-3) 0}
+.challenge-card{padding:var(--sp-4);background:var(--paper);color:var(--ink);border:1px solid var(--paper-line);border-left:4px solid var(--oxblood);border-radius:var(--r-card)}
+.challenge-card h3{font-size:1.2rem;margin:2px 0 6px}
+.challenge-card label{display:grid;gap:4px;margin:var(--sp-2) 0}
+.challenge-card .btn{width:100%;margin-top:var(--sp-2)}
+.challenge-done{font-weight:600;color:var(--oxblood)}

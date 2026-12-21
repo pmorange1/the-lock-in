@@ -22,7 +22,7 @@ jobs:
         with:
           node-version: "20"
 
-      - run: pip install -r requirements.txt
+      - run: pip install -r requirements.txt httpx
 
       - name: Compile Python
         run: python -m py_compile *.py api/*.py scripts/*.py
@@ -38,3 +38,6 @@ jobs:
 
       - name: Scenario generation and validation
         run: python case_tools.py check-all
+
+      - name: Account game challenges (end to end)
+        run: python scripts/check_account_challenges.py

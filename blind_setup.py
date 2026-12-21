@@ -11,9 +11,11 @@ from skin import sk
 
 
 
-def build_blind_game(seed=None, archivist_variant=None, forced=None, case_id="cotswolds"):
+def build_blind_game(seed=None, archivist_variant=None, forced=None, case_id="cotswolds", features=None):
     rng = random.Random(seed) if seed is not None else random.SystemRandom()
     players, arch_name = validate_for_start()
+    if features:
+        forced = {**(forced or {}), "features": features}
     s = build_scenario(players, arch_name, rng, archivist_variant, forced, case_id)
     packets = []
     for role in s["ids"]:

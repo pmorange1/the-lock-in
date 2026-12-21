@@ -17,6 +17,14 @@ class UpcomingGameRequest(BaseModel):
     start_date: str
     archivist_name: str
     archivist_account_id: str
+    challenges: bool = False   # opt-in: daily and signature challenges
+    clue_pool: bool = False    # opt-in: three rotating extra clues
+
+
+class GameChallengeRequest(BaseModel):
+    text: Optional[str] = None
+    target: Optional[str] = None
+    target2: Optional[str] = None
 
 class UpcomingGameEnrolmentRequest(BaseModel):
     upcoming_game_id: str
@@ -548,6 +556,7 @@ def register_player_routes(app, load_json, require_scenario):
                         enrolments=start_data["enrolments"],
                         archivist_name=start_data["archivist_name"],
                         archivist_account_id=start_data["archivist_account_id"],
+                        features=start_data.get("features") or {},
                     )
 
                 except Exception:
@@ -1840,6 +1849,7 @@ def register_player_routes(app, load_json, require_scenario):
                 body.start_date,
                 body.archivist_name,
                 body.archivist_account_id,
+                features={"challenges": body.challenges, "clue_pool": body.clue_pool},
             )
         except ValueError as e:
             raise HTTPException(400, str(e))
@@ -2988,6 +2998,62 @@ def register_player_routes(app, load_json, require_scenario):
         }
 
 
+
+    def _game_challenge_context(game_id, authorization):
+        access = require_started_game_player(game_id, authorization)
+        from game_store import load_account_game_scenario, read_game_json
+        from game_day import day_info
+        try:
+            scenario = load_account_game_scenario(game_id, access["account"]["id"])
+        except ValueError as error:
+            raise HTTPException(403, str(error))
+        schedule = read_game_json(game_id, "master_schedule.json", [])
+        day_number = day_info(schedule)["current_day"]
+        day_key = f"{access['game'].get('case_id')}:day{day_number}"  # same stamp as abilities
+        return access, scenario, day_number, day_key
+
+    @app.get("/api/account/games/{game_id}/daily-challenges")
+    def account_game_daily_challenges(
+        game_id: str,
+        authorization: Optional[str] = Header(default=None),
+    ):
+        import challenges
+        access, scenario, day_number, day_key = _game_challenge_context(game_id, authorization)
+        if not challenges.enabled(scenario):
+            return {"enabled": False}
+        try:
+            return challenges.status_game(
+                scenario, access["player"]["player_name"], game_id, day_number, day_key,
+            )
+        except ValueError as error:
+            raise HTTPException(400, str(error))
+
+    @app.post("/api/account/games/{game_id}/daily-challenges/{kind}")
+    def account_game_daily_challenge_do(
+        game_id: str,
+        kind: str,
+        body: GameChallengeRequest,
+        authorization: Optional[str] = Header(default=None),
+    ):
+        import challenges
+        if kind not in ("daily", "signature"):
+            raise HTTPException(404, "Unknown challenge.")
+        access, scenario, day_number, day_key = _game_challenge_context(game_id, authorization)
+        if not challenges.enabled(scenario):
+            raise HTTPException(404, "Challenges are not switched on for this game.")
+        try:
+            return challenges.do_game(
+                scenario,
+                access["player"]["player_name"],
+                access["account"]["id"],
+                game_id,
+                day_number,
+                day_key,
+                kind,
+                body.model_dump() if hasattr(body, "model_dump") else body.dict(),
+            )
+        except ValueError as error:
+            raise HTTPException(400, str(error))
 
     @app.post("/api/account/games/{game_id}/suspects")
     def account_game_suspects(

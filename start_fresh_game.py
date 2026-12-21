@@ -19,7 +19,8 @@ def start_fresh_game(
     start_date_str=None,
     seed=None,
     archivist_variant=None,
-    case_id="cotswolds"
+    case_id="wedding",
+    features=None,
 ):
     ensure_data_dir()
 
@@ -66,7 +67,8 @@ def start_fresh_game(
         build_blind_game(
             seed=seed,
             archivist_variant=archivist_variant,
-            case_id=case_id
+            case_id=case_id,
+            features=features,
         )
 
         scenario_path = data_file("scenario.json")
@@ -154,7 +156,7 @@ if __name__ == "__main__":
 
     parser.add_argument(
         "--case",
-        default="cotswolds"
+        default="wedding"
     )
 
     parser.add_argument(

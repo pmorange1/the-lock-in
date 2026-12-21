@@ -918,6 +918,19 @@ def validate_scenario(
 
         allowed_evidence = required_evidence | {"herring"}
 
+        if (scenario.get("features") or {}).get("clue_pool"):
+            # Rotating extra clues (opt-in): exactly three, each tagged with its pool.
+            pool_keys = {
+                item.get("key") for item in evidence
+                if isinstance(item, dict) and item.get("pool")
+            }
+            _check(
+                len(pool_keys) == 3,
+                "A rotating-clue game must have exactly three extra clues.",
+                errors,
+            )
+            allowed_evidence = allowed_evidence | pool_keys
+
         _check(
             set(keys) <= allowed_evidence,
             "Evidence contains an unexpected item.",
