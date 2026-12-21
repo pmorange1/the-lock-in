@@ -772,7 +772,7 @@ def list_claimed_player_names(room_code):
 
 def issue_account_token(account_id, ttl_s=60 * 60 * 24 * 30):
     """Issue a revocable permanent account session."""
-    from player_access import _secret
+    from account_auth import _secret
     import time
 
     init_db()
@@ -815,7 +815,7 @@ def issue_account_token(account_id, ttl_s=60 * 60 * 24 * 30):
 
 def parse_account_token(token):
     """Validate a permanent account session and its current version."""
-    from player_access import _secret
+    from account_auth import _secret
     import time
 
     if not token:
@@ -879,7 +879,7 @@ def parse_account_token(token):
 
 def issue_password_change_token(account_id, ttl_s=15 * 60):
     """Issue a short-lived token only for changing a temporary password."""
-    from player_access import _secret
+    from account_auth import _secret
     import time
 
     init_db()
@@ -919,7 +919,7 @@ def issue_password_change_token(account_id, ttl_s=15 * 60):
 
 def parse_password_change_token(token):
     """Validate a restricted token that permits password changes only."""
-    from player_access import _secret
+    from account_auth import _secret
     import time
 
     if not token:
