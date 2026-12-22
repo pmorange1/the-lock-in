@@ -2496,6 +2496,52 @@ function loadAnnouncementState() {
     ANNOUNCEMENTS_BASELINED = false;
   }
 }
+function houseChatStorageKey() {
+  return "lockin_house_chat_v1:" +
+    (ACCOUNT_GAME_ID || "") + ":" +
+    encodeURIComponent(
+      $("activePlayerName").textContent.trim().toLowerCase()
+    );
+}
+
+function saveHouseChatState() {
+  try {
+    localStorage.setItem(houseChatStorageKey(), JSON.stringify({
+      known: Object.keys(HOUSE_CHAT_KNOWN),
+      unread: Object.keys(HOUSE_CHAT_UNREAD),
+      baselined: HOUSE_CHAT_BASELINED
+    }));
+  } catch (e) {
+    console.warn("Could not save House Chat state:", e);
+  }
+}
+
+function loadHouseChatState() {
+  try {
+    var saved = JSON.parse(
+      localStorage.getItem(houseChatStorageKey()) || "{}"
+    );
+
+    HOUSE_CHAT_KNOWN = {};
+    HOUSE_CHAT_UNREAD = {};
+
+    (saved.known || []).forEach(function(id) {
+      HOUSE_CHAT_KNOWN[id] = true;
+    });
+
+    (saved.unread || []).forEach(function(id) {
+      HOUSE_CHAT_UNREAD[id] = true;
+    });
+
+    HOUSE_CHAT_BASELINED = !!saved.baselined;
+    HOUSE_CHAT_UNREAD_COUNT = Object.keys(HOUSE_CHAT_UNREAD).length;
+  } catch (e) {
+    HOUSE_CHAT_KNOWN = {};
+    HOUSE_CHAT_UNREAD = {};
+    HOUSE_CHAT_BASELINED = false;
+    HOUSE_CHAT_UNREAD_COUNT = 0;
+  }
+}
 
 async function loadHouseAnnouncements() {
   if (HOUSE_ANNOUNCEMENTS_LOADING) return;
