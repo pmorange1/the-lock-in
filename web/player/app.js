@@ -316,6 +316,7 @@ async function loadAccountGameReleases(gameId) {
 
     RELEASES_BASELINED = true;
     RELEASE_UNREAD_COUNT = Object.keys(RELEASES_UNREAD).length;
+    saveReleaseState();
     renderInbox();
 
     renderReleases(
