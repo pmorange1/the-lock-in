@@ -1230,8 +1230,9 @@ function renderInbox() {
   var alertText = $("inboxAlertText");
 
   if (badge) {
-    badge.textContent = count > 99 ? "99+" : String(count);
-    badge.hidden = count === 0;
+    badge.textContent =
+      unreadEvidenceCount > 99 ? "99+" : String(unreadEvidenceCount);
+    badge.hidden = unreadEvidenceCount === 0;
   }
 
 var totalUnread =
