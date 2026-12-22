@@ -2436,6 +2436,12 @@ async function loadHouseAnnouncements() {
           '</article>';
       }).join("");
     }
+    if (!$("tab-home").hidden && !document.hidden) {
+      ANNOUNCEMENTS_UNREAD = {};
+      ANNOUNCEMENT_UNREAD_COUNT = 0;
+      saveAnnouncementState();
+      renderInbox();
+    }
 
   } catch (e) {
     host.innerHTML = errHtml(e);
