@@ -243,8 +243,6 @@ async function loadActiveGame() {
     ACCOUNT_RELEASES_TIMER = setInterval(function () {
       if (ACCOUNT_TOKEN && ACCOUNT_GAME_ID) {
         loadAccountGameReleases(ACCOUNT_GAME_ID);
-        loadAccountFinalVote(ACCOUNT_GAME_ID);
-        loadAccountMoments(ACCOUNT_GAME_ID);
       }
     }, 30000);
   } catch (e) {
