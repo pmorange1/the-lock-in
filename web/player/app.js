@@ -976,6 +976,12 @@ function accountSignOut() {
     ACCOUNT_RELEASES_TIMER = null;
   }
   ACCOUNT_GAME_ID = null;
+
+  RELEASES_KNOWN = {};
+  RELEASES_UNREAD = {};
+  RELEASES_BASELINED = false;
+  RELEASE_UNREAD_COUNT = 0;
+
   saveAccountToken(null);
   NOTEBOOK_NOTES = [];
   NOTEBOOK_AVAILABLE = false;
