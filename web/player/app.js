@@ -1442,7 +1442,6 @@ if (homePanel && !homePanel.hidden) {
     if (!INBOX_BASELINED) {
       items.forEach(function (item) {
         INBOX_KNOWN[item.id] = true;
-        INBOX_READ[item.id] = true;
       });
 
       INBOX_BASELINED = true;
