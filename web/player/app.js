@@ -2874,6 +2874,11 @@ function wire() {
   document.addEventListener("click", async function (e) {
     var t = e.target;
     var el;
+    if ((el = t.closest("#btnCancelConversation"))) {
+      document.getElementById("conversationRecipients").hidden = true;
+      document.getElementById("conversationList").hidden = false;
+      return;
+    }
     if ((el = t.closest("#btnLogout"))) {
       e.preventDefault();
       accountSignOut();
