@@ -223,6 +223,20 @@ body.is-join #appShell,body.is-join #view-app{display:none}
 .more-card > span:last-child{display:grid;gap:2px}
 .more-card b{font:600 1.15rem var(--font-display)}
 .more-card small{color:var(--bone-2);font-size:.82rem}
+.more-card-badge{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-width:20px;
+  height:20px;
+  margin-top:5px;
+  padding:0 6px;
+  border-radius:10px;
+  background:#8f302b;
+  color:#fff;
+  font:700 .72rem var(--font-ui);
+}
+.more-card-badge[hidden]{display:none}
 .more-ico{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:12px;font-size:1.1rem;color:var(--gold);background:radial-gradient(circle at 50% 35%,#3a2b21,#211812);border:1px solid rgba(201,166,107,.45)}
 #btnLogout{margin-top:var(--sp-4)}
 
