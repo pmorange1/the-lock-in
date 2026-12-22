@@ -1223,6 +1223,17 @@ function inboxUnreadCount() {
 
 function renderInbox() {
   var count = inboxUnreadCount();
+  var unreadEvidenceCount = INBOX_ITEMS.filter(function(item) {
+    return item.type === "evidence" && !INBOX_READ[item.id];
+  }).length;
+
+  dashMeta(
+    "dashEvidenceMeta",
+    unreadEvidenceCount
+      ? unreadEvidenceCount + " new"
+      : "",
+    true
+  );
   var badge = $("evidenceInboxBadge");
   var notificationBadge = $("notificationCountBadge");
   var alert = $("inboxAlert");
