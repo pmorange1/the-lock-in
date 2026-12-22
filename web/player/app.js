@@ -2134,6 +2134,15 @@ async function loadAsk() {
     if (btn) btn.disabled = r.remaining <= 0;
     var hist = (r.history || []).slice().reverse();
     setHtml("ohHistory", hist.map(function (q) {
+    // Reading replies here also clears their Inbox notifications.
+    hist.forEach(function (q) {
+      if (!(q.reply || q.answer) || q.id == null) return;
+      var id = "ask:" + q.id;
+      INBOX_KNOWN[id] = true;
+      INBOX_READ[id] = true;
+    });
+    inboxSaveState();
+    renderInbox();
       var a = q.reply || q.answer;
       return '<div class="card ask-entry"><p class="eyebrow">YOU ASKED' + (q.day ? " \u00b7 DAY " + esc(q.day) : "") + "</p><p>" + fmt(q.question || q.q || "") + "</p>" +
         (a ? '<p class="eyebrow red">THE ARCHIVIST</p><p>' + fmt(a) + "</p>" : '<p class="muted small">Waiting for the Archivist\u2026</p>') + "</div>";
