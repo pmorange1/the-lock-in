@@ -219,6 +219,10 @@ async function loadActiveGame() {
           await loadMe();
           showApp();
           tab("home");
+
+          RELEASES_UNREAD = {};
+          RELEASE_UNREAD_COUNT = 0;
+          renderInbox();
         } catch (e) {
           accountMessage(
             "accountJoinErr",
