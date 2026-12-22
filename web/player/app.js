@@ -1247,6 +1247,13 @@ if (chatBadge) {
       : String(HOUSE_CHAT_UNREAD_COUNT);
   chatBadge.hidden = HOUSE_CHAT_UNREAD_COUNT === 0;
 }
+  dashMeta(
+    "dashChatMeta",
+    HOUSE_CHAT_UNREAD_COUNT
+      ? HOUSE_CHAT_UNREAD_COUNT + " new"
+      : "",
+    true
+  );
 
   if (notificationBadge) {
     notificationBadge.textContent =
