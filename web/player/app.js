@@ -1185,7 +1185,7 @@ function renderInbox() {
     badge.hidden = count === 0;
   }
 
-  var totalUnread = count + ANNOUNCEMENT_UNREAD_COUNT;
+  var totalUnread = count + ANNOUNCEMENT_UNREAD_COUNT + RELEASE_UNREAD_COUNT;
 
   if (notificationBadge) {
     notificationBadge.textContent =
