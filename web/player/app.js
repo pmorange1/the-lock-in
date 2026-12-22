@@ -297,6 +297,24 @@ async function loadAccountGameReleases(gameId) {
       null
     );
 
+    var releaseItems = (result.public || [])
+      .concat(result.private || []);
+
+    releaseItems.forEach(function(item) {
+      var id = item.schedule_id;
+      if (!id) return;
+
+      if (RELEASES_BASELINED && !RELEASES_KNOWN[id]) {
+        RELEASES_UNREAD[id] = true;
+      }
+
+      RELEASES_KNOWN[id] = true;
+    });
+
+    RELEASES_BASELINED = true;
+    RELEASE_UNREAD_COUNT = Object.keys(RELEASES_UNREAD).length;
+    renderInbox();
+
     renderReleases(
       publicList,
       result.public,
