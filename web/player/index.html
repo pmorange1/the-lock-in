@@ -485,18 +485,19 @@
     </div>
     <div id="tab-more" class="tab-panel" hidden>
       <div class="toolkit-intro"><h1 class="serif">Field toolkit</h1><p>What you carry with you through the house.</p></div>
-      <button type="button" class="more-card" data-go="abilities"><span class="more-ico" aria-hidden="true">✦</span><span><b>Role powers</b><small>Use what only your character can do</small></span></button>
-      <button type="button" class="more-card" data-go="ask"><span class="more-ico" aria-hidden="true">?</span><span><b>Ask the Archivist</b><small>Put a question during office hours</small></span></button>
-      
+      <button type="button" class="more-card" data-go="abilities"><span class="more-ico" aria-hidden="true">✦</span><span><b>Role powers</b><small>Use what only your character can do</small><span id="abilitiesNoticeBadge" class="more-card-badge" hidden></span></span></button>
+      <button type="button" class="more-card" data-go="ask"><span class="more-ico" aria-hidden="true">?</span><span><b>Ask the Archivist</b><small>Put a question during office hours</small><span id="askNoticeBadge" class="more-card-badge" hidden></span></span></button>
+
       <button type="button" class="more-card" data-go="chat">
           <span class="more-ico" aria-hidden="true">✉</span>
           <span>
               <b>House Chat</b>
               <small>Discuss the investigation with everyone in the house</small>
+              <span id="chatNoticeBadge" class="more-card-badge" hidden></span>
           </span>
       </button>
 
-      <button type="button" class="more-card" data-go="moments"><span class="more-ico" aria-hidden="true">⚖︎</span><span><b>Votes and decisions</b><small>Suspects, challenge and final vote</small></span></button>
+      <button type="button" class="more-card" data-go="moments"><span class="more-ico" aria-hidden="true">⚖︎</span><span><b>Votes and decisions</b><small>Suspects, challenge and final vote</small><span id="momentsNoticeBadge" class="more-card-badge" hidden></span></span></button>
       <button type="button" class="more-card" data-go="notebook"><span class="more-ico" aria-hidden="true">✎</span><span><b>Private notebook</b><small>Saved to this game</small></span></button>
       <button type="button" class="btn secondary" id="btnLogout">Log out</button>
     </div>
