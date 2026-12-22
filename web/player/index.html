@@ -496,6 +496,20 @@
             Back
           </button>
         </div>
+        <form id="conversationCompose" hidden>
+          <label for="conversationText">Your message</label>
+          <textarea
+            id="conversationText"
+            rows="3"
+            maxlength="2000"
+            placeholder="Write a private message…"
+            disabled
+          ></textarea>
+
+          <button type="submit" class="btn" disabled>
+            Send Message
+          </button>
+        </form>
 
         <div id="conversationMessages" class="stack"></div>
       </div>
