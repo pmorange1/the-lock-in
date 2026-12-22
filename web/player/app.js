@@ -2726,6 +2726,17 @@ async function loadHouseChat() {
       null
     );
     var messages = result.messages || [];
+    // Opening House Chat marks the displayed incoming messages as read.
+    messages.forEach(function(m) {
+      if (m.id == null || (ME && m.player_name === ME.name)) return;
+
+      HOUSE_CHAT_KNOWN[m.id] = true;
+      delete HOUSE_CHAT_UNREAD[m.id];
+    });
+
+    HOUSE_CHAT_UNREAD_COUNT = Object.keys(HOUSE_CHAT_UNREAD).length;
+    saveHouseChatState();
+    renderInbox();
 
     if (!messages.length) {
       host.innerHTML =
