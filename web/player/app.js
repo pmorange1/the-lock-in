@@ -18,6 +18,9 @@ var RELEASES_KNOWN = {};
 var RELEASES_UNREAD = {};
 var RELEASES_BASELINED = false;
 var RELEASE_UNREAD_COUNT = 0;
+var HOUSE_CHAT_UNREAD_COUNT = 0;
+var HOUSE_CHAT_KNOWN = {};
+var HOUSE_CHAT_BASELINED = false;
 var SUB_TABS = ["abilities", "ask", "chat", "moments", "notebook", "schedule"];
 var TABS = ["home", "dossier", "evidence", "more"].concat(SUB_TABS);
 
