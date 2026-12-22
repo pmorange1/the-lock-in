@@ -2879,6 +2879,11 @@ function wire() {
       document.getElementById("conversationList").hidden = false;
       return;
     }
+    if ((el = t.closest("#btnBackToConversations"))) {
+      document.getElementById("conversationThread").hidden = true;
+      document.getElementById("conversationList").hidden = false;
+      return;
+    }
     if ((el = t.closest("#btnLogout"))) {
       e.preventDefault();
       accountSignOut();
