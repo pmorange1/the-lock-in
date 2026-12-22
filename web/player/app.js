@@ -213,6 +213,7 @@ async function loadActiveGame() {
     ACCOUNT_GAME_ID = result.game_id;
     loadReleaseState();
     loadAnnouncementState();
+    loadHouseChatState();
     ANNOUNCEMENT_UNREAD_COUNT = Object.keys(ANNOUNCEMENTS_UNREAD).length;
     var openButton = $("btnOpenPlayerGame");
 
