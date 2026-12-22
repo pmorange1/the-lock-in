@@ -2618,8 +2618,10 @@ async function loadHouseAnnouncements() {
     var announcements = result.announcements || [];
         if (!ANNOUNCEMENTS_BASELINED) {
           announcements.forEach(function(a) {
-            if (a.id) ANNOUNCEMENTS_KNOWN[a.id] = true;
-          });
+            if (a.id) {
+              ANNOUNCEMENTS_KNOWN[a.id] = true;
+              ANNOUNCEMENTS_UNREAD[a.id] = true;
+            }
           ANNOUNCEMENTS_BASELINED = true;
           saveAnnouncementState();
         } else {
