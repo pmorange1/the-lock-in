@@ -2635,6 +2635,54 @@ async function loadHouseAnnouncements() {
     HOUSE_ANNOUNCEMENTS_LOADING = false;
   }
 }
+
+async function refreshHouseChatNotifications() {
+  if (
+    !ACCOUNT_TOKEN ||
+    !ACCOUNT_GAME_ID ||
+    !$("tab-chat").hidden
+  ) return;
+
+  try {
+    var result = await accountRequest(
+      "/api/account/games/" +
+        encodeURIComponent(ACCOUNT_GAME_ID) +
+        "/house-chat",
+      null
+    );
+
+    var messages = result.messages || [];
+
+    if (!HOUSE_CHAT_BASELINED) {
+      messages.forEach(function(m) {
+        if (m.id != null && (!ME || m.player_name !== ME.name)) {
+          HOUSE_CHAT_KNOWN[m.id] = true;
+        }
+      });
+      HOUSE_CHAT_BASELINED = true;
+    } else {
+      messages.forEach(function(m) {
+        if (
+          m.id != null &&
+          (!ME || m.player_name !== ME.name) &&
+          !HOUSE_CHAT_KNOWN[m.id]
+        ) {
+          HOUSE_CHAT_KNOWN[m.id] = true;
+          HOUSE_CHAT_UNREAD[m.id] = true;
+        }
+      });
+    }
+
+    HOUSE_CHAT_UNREAD_COUNT =
+      Object.keys(HOUSE_CHAT_UNREAD).length;
+
+    saveHouseChatState();
+    renderInbox();
+
+  } catch (e) {
+    console.warn("House Chat notification check failed:", e);
+  }
+}
 async function loadHouseChat() {
   if (HOUSE_CHAT_LOADING || $("tab-chat").hidden) return;
 
