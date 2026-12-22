@@ -627,3 +627,10 @@ body.is-join #accountJoinPanel{
   letter-spacing: .04em;
   text-transform: uppercase;
 }
+.conversation-messages {
+  max-height: 55vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scroll-behavior: smooth;
+}
