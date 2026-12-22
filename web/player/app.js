@@ -328,7 +328,11 @@ async function loadAccountGameReleases(gameId) {
       result.private,
       "No private messages have been released yet."
     );
-    if (!$("activeGamePanel").hidden && !document.hidden) {
+    if (
+      !$("view-join").hidden &&
+      !$("activeGamePanel").hidden &&
+      !document.hidden
+    ) {
       RELEASES_UNREAD = {};
       RELEASE_UNREAD_COUNT = 0;
       renderInbox();
