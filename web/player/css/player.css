@@ -564,3 +564,29 @@ body.is-join #accountJoinPanel{
 .install-app-help .muted{
   color:#40332b;
 }
+/* ---------- Player conversations ---------- */
+
+.conversation-messages {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 150px;
+  padding: 16px 0;
+}
+
+.conversation-empty {
+  text-align: center;
+  padding: 30px 18px;
+  border: 1px dashed var(--paper-line);
+  border-radius: 12px;
+  background: rgba(255,255,255,.35);
+}
+
+.conversation-empty .eyebrow {
+  margin-bottom: 10px;
+}
+
+.conversation-empty .muted {
+  margin: 0;
+  line-height: 1.6;
+}
