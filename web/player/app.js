@@ -1181,9 +1181,12 @@ function renderInbox() {
     badge.hidden = count === 0;
   }
 
+  var totalUnread = count + ANNOUNCEMENT_UNREAD_COUNT;
+
   if (notificationBadge) {
-    notificationBadge.textContent = count > 99 ? "99+" : String(count);
-    notificationBadge.hidden = count === 0;
+    notificationBadge.textContent =
+      totalUnread > 99 ? "99+" : String(totalUnread);
+    notificationBadge.hidden = totalUnread === 0;
   }
   if (alert) {
     alert.hidden = count === 0;
