@@ -2371,7 +2371,9 @@ var HOUSE_CHAT_FIRST_LOAD = true;
 var HOUSE_ANNOUNCEMENTS_LOADING = false;
 
 function announcementStorageKey() {
-  return "lockin_announcements_v1:" + (ACCOUNT_GAME_ID || "");
+  return "lockin_announcements_v2:" +
+    (ACCOUNT_GAME_ID || "") + ":" +
+    encodeURIComponent($("activePlayerName").textContent.trim().toLowerCase());
 }
 
 function saveAnnouncementState() {
