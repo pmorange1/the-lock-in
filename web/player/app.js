@@ -1438,9 +1438,13 @@ function startInboxWatcher() {
 
   inboxLoadState();
   refreshInbox();
+  refreshHouseChatNotifications();
 
   // Check for newly released items while the player app is open.
-  INBOX_TIMER = setInterval(refreshInbox, 25000);
+  INBOX_TIMER = setInterval(function () {
+  refreshInbox();
+  refreshHouseChatNotifications();
+}, 25000);
 }
 
 function stopInboxWatcher() {
