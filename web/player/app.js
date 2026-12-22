@@ -988,6 +988,8 @@ function accountSignOut() {
   ANNOUNCEMENT_UNREAD_COUNT = 0;
 
   saveAccountToken(null);
+  renderInbox();
+
   NOTEBOOK_NOTES = [];
   NOTEBOOK_AVAILABLE = false;
   nbClearForm();
