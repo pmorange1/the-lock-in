@@ -1233,7 +1233,20 @@ function renderInbox() {
     badge.hidden = count === 0;
   }
 
-  var totalUnread = count + ANNOUNCEMENT_UNREAD_COUNT + RELEASE_UNREAD_COUNT;
+var totalUnread =
+  count +
+  ANNOUNCEMENT_UNREAD_COUNT +
+  RELEASE_UNREAD_COUNT +
+  HOUSE_CHAT_UNREAD_COUNT;
+
+var chatBadge = $("chatNoticeBadge");
+if (chatBadge) {
+  chatBadge.textContent =
+    HOUSE_CHAT_UNREAD_COUNT > 99
+      ? "99+"
+      : String(HOUSE_CHAT_UNREAD_COUNT);
+  chatBadge.hidden = HOUSE_CHAT_UNREAD_COUNT === 0;
+}
 
   if (notificationBadge) {
     notificationBadge.textContent =
