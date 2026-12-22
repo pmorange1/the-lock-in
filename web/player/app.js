@@ -982,6 +982,11 @@ function accountSignOut() {
   RELEASES_BASELINED = false;
   RELEASE_UNREAD_COUNT = 0;
 
+  ANNOUNCEMENTS_KNOWN = {};
+  ANNOUNCEMENTS_UNREAD = {};
+  ANNOUNCEMENTS_BASELINED = false;
+  ANNOUNCEMENT_UNREAD_COUNT = 0;
+
   saveAccountToken(null);
   NOTEBOOK_NOTES = [];
   NOTEBOOK_AVAILABLE = false;
