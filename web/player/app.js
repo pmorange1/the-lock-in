@@ -1376,6 +1376,30 @@ if (homePanel && !homePanel.hidden) {
       : (results[1] && results[1].evidence) || [];
 
     var items = collectInboxItems(today, evidence);
+    // Add answered Archivist questions to the same Inbox.
+    try {
+      var askResult = await accountRequest(
+        gamePath + "/office-hours",
+        null
+      );
+
+      (askResult.history || []).forEach(function (q) {
+        var answer = q.reply || q.answer;
+        if (q.id == null || !answer) return;
+
+        items.push({
+          id: "ask:" + q.id,
+          type: "ask",
+          section: "ask",
+          title: "The Archivist has replied",
+          preview: q.question || "Your question has been answered.",
+          text: answer,
+          question: q.question || q.q || ""
+        });
+      });
+    } catch (askError) {
+      console.warn("Ask notifications could not be refreshed:", askError);
+    }
 
     // First visit: establish a baseline, rather than flagging
     // the entire existing case file as new.
