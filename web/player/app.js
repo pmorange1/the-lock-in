@@ -2704,6 +2704,7 @@ async function refreshHouseChatNotifications() {
       messages.forEach(function(m) {
         if (m.id != null && (!ME || m.player_name !== ME.name)) {
           HOUSE_CHAT_KNOWN[m.id] = true;
+          HOUSE_CHAT_UNREAD[m.id] = true;
         }
       });
       HOUSE_CHAT_BASELINED = true;
