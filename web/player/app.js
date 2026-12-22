@@ -337,6 +337,7 @@ async function loadAccountGameReleases(gameId) {
     ) {
       RELEASES_UNREAD = {};
       RELEASE_UNREAD_COUNT = 0;
+      saveReleaseState();
       renderInbox();
     }
   } catch (error) {
