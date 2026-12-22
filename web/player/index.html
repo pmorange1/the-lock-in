@@ -518,7 +518,12 @@
           </button>
         </form>
 
-        <div id="conversationMessages" class="stack"></div>
+        <div id="conversationMessages" class="conversation-messages" aria-live="polite">
+          <div class="conversation-empty">
+            <p class="eyebrow">PRIVATE CONVERSATION</p>
+            <p class="muted">No messages yet. Messages will appear here when the conversation begins.</p>
+          </div>
+        </div>
       </div>
 
       <div id="conversationList" class="stack">
