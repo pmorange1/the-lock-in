@@ -1941,6 +1941,19 @@ async function loadEvidence() {
 function openEvidence(idx) {
   var e = EVIDENCE[idx]; if (!e) return;
   OPEN_EV = e;
+  var evidenceSource = evSource(e);
+  var evidenceKey = evKey(e);
+  var matchingInboxItem = INBOX_ITEMS.find(function(item) {
+    return item.type === "evidence" &&
+      item.source === evidenceSource &&
+      item.key === evidenceKey;
+  });
+
+  if (matchingInboxItem && !INBOX_READ[matchingInboxItem.id]) {
+    INBOX_READ[matchingInboxItem.id] = true;
+    inboxSaveState();
+    renderInbox();
+  }
   var priv = evSource(e) === "private";
   setText("evModalMeta", [e.no != null ? "EXHIBIT #" + e.no : (priv ? "TOP SECRET" : "YOUR FIND"), e.day ? "DAY " + e.day : "", (REL_LABEL[e.reliability] || "").toUpperCase()].filter(Boolean).join(" \u00b7 "));
   setText("evModalTitle", e.title || "Evidence");
