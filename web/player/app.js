@@ -2370,6 +2370,48 @@ var HOUSE_CHAT_LOADING = false;
 var HOUSE_CHAT_FIRST_LOAD = true;
 var HOUSE_ANNOUNCEMENTS_LOADING = false;
 
+function releaseStorageKey() {
+  return "lockin_releases_v1:" +
+    (ACCOUNT_GAME_ID || "") + ":" +
+    encodeURIComponent($("activePlayerName").textContent.trim().toLowerCase());
+}
+
+function saveReleaseState() {
+  try {
+    localStorage.setItem(releaseStorageKey(), JSON.stringify({
+      known: Object.keys(RELEASES_KNOWN),
+      unread: Object.keys(RELEASES_UNREAD),
+      baselined: RELEASES_BASELINED
+    }));
+  } catch (e) {
+    console.warn("Could not save release state:", e);
+  }
+}
+
+function loadReleaseState() {
+  try {
+    var saved = JSON.parse(
+      localStorage.getItem(releaseStorageKey()) || "{}"
+    );
+
+    RELEASES_KNOWN = {};
+    RELEASES_UNREAD = {};
+
+    (saved.known || []).forEach(function(id) {
+      RELEASES_KNOWN[id] = true;
+    });
+
+    (saved.unread || []).forEach(function(id) {
+      RELEASES_UNREAD[id] = true;
+    });
+
+    RELEASES_BASELINED = !!saved.baselined;
+    RELEASE_UNREAD_COUNT = Object.keys(RELEASES_UNREAD).length;
+  } catch (e) {
+    console.warn("Could not load release state:", e);
+  }
+}
+
 function announcementStorageKey() {
   return "lockin_announcements_v2:" +
     (ACCOUNT_GAME_ID || "") + ":" +
