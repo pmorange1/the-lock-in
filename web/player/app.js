@@ -330,6 +330,11 @@ async function loadAccountGameReleases(gameId) {
       result.private,
       "No private messages have been released yet."
     );
+    if (!$("activeGamePanel").hidden && !document.hidden) {
+      RELEASES_UNREAD = {};
+      RELEASE_UNREAD_COUNT = 0;
+      renderInbox();
+    }
   } catch (error) {
     publicList.textContent = "Could not load house messages.";
     privateList.textContent = "Could not load private messages.";
