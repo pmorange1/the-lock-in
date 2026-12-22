@@ -21,6 +21,7 @@ var RELEASE_UNREAD_COUNT = 0;
 var HOUSE_CHAT_UNREAD_COUNT = 0;
 var HOUSE_CHAT_KNOWN = {};
 var HOUSE_CHAT_BASELINED = false;
+var HOUSE_CHAT_UNREAD = {};
 var SUB_TABS = ["abilities", "ask", "chat", "moments", "notebook", "schedule"];
 var TABS = ["home", "dossier", "evidence", "more"].concat(SUB_TABS);
 
