@@ -1466,6 +1466,11 @@ async function openInboxItem(id) {
     openSheet("intelModal");
     return;
   }
+  if (item.type === "ask") {
+    tab("ask");
+    await loadAsk();
+    return;
+  }
 
   // Open the actual evidence exhibit.
   tab("evidence", true);
