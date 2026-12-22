@@ -2482,7 +2482,11 @@ async function loadHouseAnnouncements() {
           '</article>';
       }).join("");
     }
-    if (!$("tab-home").hidden && !document.hidden) {
+    if (
+      !$("appShell").hidden &&
+      !$("tab-home").hidden &&
+      !document.hidden
+    ) {
       ANNOUNCEMENTS_UNREAD = {};
       ANNOUNCEMENT_UNREAD_COUNT = 0;
       saveAnnouncementState();
