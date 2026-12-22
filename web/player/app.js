@@ -2621,7 +2621,8 @@ async function loadHouseAnnouncements() {
             if (a.id) {
               ANNOUNCEMENTS_KNOWN[a.id] = true;
               ANNOUNCEMENTS_UNREAD[a.id] = true;
-            });
+            }
+          });
           ANNOUNCEMENTS_BASELINED = true;
           saveAnnouncementState();
         } else {
