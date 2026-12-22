@@ -14,6 +14,10 @@ var ANNOUNCEMENT_UNREAD_COUNT = 0;
 var ANNOUNCEMENTS_BASELINED = false;
 var ANNOUNCEMENTS_KNOWN = {};
 var ANNOUNCEMENTS_UNREAD = {};
+var RELEASES_KNOWN = {};
+var RELEASES_UNREAD = {};
+var RELEASES_BASELINED = false;
+var RELEASE_UNREAD_COUNT = 0;
 var SUB_TABS = ["abilities", "ask", "chat", "moments", "notebook", "schedule"];
 var TABS = ["home", "dossier", "evidence", "more"].concat(SUB_TABS);
 
