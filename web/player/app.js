@@ -2220,6 +2220,41 @@ function gate(id, openDay, done, locked) {
   var st = card.querySelector(".moment-state");
   if (st) st.textContent = locked ? "CLOSED" : done ? "RECORDED" : waiting ? "OPENS DAY " + openDay : "OPEN NOW";
 }
+async function loadConversationPlayers() {
+  var button = $("btnNewConversation");
+  var list = $("conversationPlayerList");
+
+  if (!ACCOUNT_TOKEN || !ACCOUNT_GAME_ID || !button || !list) return;
+
+  button.disabled = true;
+  list.innerHTML = '<p class="muted">Loading players…</p>';
+
+  try {
+    var path = "/api/account/games/" +
+      encodeURIComponent(ACCOUNT_GAME_ID) + "/moments";
+    var data = await accountRequest(path, null);
+    var me = String((ME && ME.name) || "").toLowerCase();
+
+    var names = (data.cast || [])
+      .filter(function (name) {
+        return typeof name === "string" &&
+          name.trim() &&
+          name.toLowerCase() !== me;
+      });
+
+    list.innerHTML = names.length
+      ? names.map(function (name) {
+          return '<button type="button" class="btn" data-conversation-player="' +
+            esc(name) + '">' + esc(name) + '</button>';
+        }).join("")
+      : '<p class="muted">No other players are available.</p>';
+
+    button.disabled = names.length === 0;
+  } catch (error) {
+    list.innerHTML = '<p class="muted">Unable to load players.</p>';
+    toast(error.message);
+  }
+}
 async function loadMoments() {
   var names = [];
   try {
