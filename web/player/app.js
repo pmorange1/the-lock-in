@@ -1552,6 +1552,7 @@ function tab(name, skipLoad) {
       loadMoments();
     }
   }
+    else if (name === "conversations") loadConversationPlayers();
   else if (name === "notebook") loadNotebook();
   else if (name === "schedule") renderSchedule();
 }
@@ -2912,6 +2913,21 @@ function wire() {
     if ((el = t.closest("#btnCancelConversation"))) {
       document.getElementById("conversationRecipients").hidden = true;
       document.getElementById("conversationList").hidden = false;
+      return;
+    }
+    if ((el = t.closest("#btnNewConversation"))) {
+      document.getElementById("conversationList").hidden = true;
+      document.getElementById("conversationRecipients").hidden = false;
+      loadConversationPlayers();
+      return;
+    }
+
+    if ((el = t.closest("[data-conversation-player]"))) {
+      document.getElementById("conversationRecipients").hidden = true;
+      document.getElementById("conversationThread").hidden = false;
+      document.getElementById("conversationList").hidden = true;
+      document.getElementById("conversationPlayerName").textContent =
+        el.getAttribute("data-conversation-player");
       return;
     }
     if ((el = t.closest("#btnBackToConversations"))) {
