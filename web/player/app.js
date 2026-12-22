@@ -2148,10 +2148,7 @@ async function loadAsk() {
     });
     inboxSaveState();
     renderInbox();
-      var a = q.reply || q.answer;
-      return '<div class="card ask-entry"><p class="eyebrow">YOU ASKED' + (q.day ? " \u00b7 DAY " + esc(q.day) : "") + "</p><p>" + fmt(q.question || q.q || "") + "</p>" +
-        (a ? '<p class="eyebrow red">THE ARCHIVIST</p><p>' + fmt(a) + "</p>" : '<p class="muted small">Waiting for the Archivist\u2026</p>') + "</div>";
-    }).join("") || '<p class="muted small">No questions yet. Questions are private between you and the Archivist.</p>');
+      
   } catch (e) { setText("ohRemaining", ""); setHtml("ohHistory", errHtml(e)); }
 }
 async function sendQuestion() {
