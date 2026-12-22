@@ -1884,7 +1884,7 @@ function renderEvidence() {
   var f = currentFilter();
   var list = EVIDENCE.filter(function (e) { return f === "all" || evSource(e) === f; });
   setText("evidenceCountBadge", list.length);
-  dashMeta("dashEvidenceMeta", list.length ? list.length + (list.length === 1 ? " item" : " items") : "");
+  
   if (!list.length) {
     host.innerHTML = '<div class="card muted">' + (EVIDENCE.length ? "Nothing in this filter yet." : "No evidence on the board yet. The house posts new exhibits each day.") + "</div>";
     return;
