@@ -732,3 +732,22 @@ body.is-join #accountJoinPanel{
   font: 600 .65rem var(--font-mono);
   letter-spacing: .08em;
 }
+.inbox-icon-evidence {
+  background: #eadbd0;
+  color: #842c25;
+}
+
+.inbox-icon-private {
+  background: #e5e0ed;
+  color: #55456f;
+}
+
+.inbox-icon-ask {
+  background: #e8e3cf;
+  color: #75602c;
+}
+
+.inbox-icon-message {
+  background: #dce7e3;
+  color: #365b50;
+}
