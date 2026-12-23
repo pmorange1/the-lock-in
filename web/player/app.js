@@ -2226,15 +2226,19 @@ function gate(id, openDay, done, locked) {
 }
 function renderConversationList() {
   var list = $("conversationListItems");
+  var template = $("conversationItemTemplate");
   if (!list) return;
 
-  list.innerHTML =
-    '<div class="card">' +
-      '<h3>No conversations yet</h3>' +
-      '<p class="muted">' +
-        'Your conversations with other players will appear here.' +
-      '</p>' +
-    '</div>';
+  list.innerHTML = "";
+
+  if (!template) {
+    list.innerHTML =
+      '<div class="card">' +
+        '<h3>No conversations yet</h3>' +
+        '<p class="muted">Your conversations with other players will appear here.</p>' +
+      '</div>';
+    return;
+  }
 }
 async function loadConversationPlayers() {
   var button = $("btnNewConversation");
