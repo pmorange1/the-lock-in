@@ -1286,7 +1286,21 @@ if (chatBadge) {
     return;
   }
 
-  host.innerHTML = INBOX_ITEMS.slice().reverse().map(function (item) {
+  var orderedInboxItems = INBOX_ITEMS.slice().reverse();
+
+  orderedInboxItems.sort(function (a, b) {
+    function priority(item) {
+      var unread = !INBOX_READ[item.id];
+
+      if (unread && item.type === "evidence") return 0;
+      if (unread) return 1;
+      return 2;
+    }
+
+    return priority(a) - priority(b);
+  });
+
+  host.innerHTML = orderedInboxItems.map(function (item) {
     var unread = !INBOX_READ[item.id];
 
     return (
