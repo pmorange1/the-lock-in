@@ -751,3 +751,44 @@ body.is-join #accountJoinPanel{
   background: #dce7e3;
   color: #365b50;
 }
+.inbox-empty {
+  text-align: center;
+  padding: 30px 20px;
+  border: 1px dashed var(--paper-line);
+  border-radius: var(--r-card);
+  background: var(--paper-3);
+}
+
+.inbox-empty-icon {
+  display: block;
+  font-size: 2rem;
+  color: var(--oxblood);
+  margin-bottom: 12px;
+}
+
+.inbox-empty .eyebrow {
+  display: block;
+  margin-bottom: 10px;
+}
+
+.inbox-empty strong {
+  display: block;
+  font: 600 1.2rem var(--font-display);
+}
+
+.inbox-empty p {
+  max-width: 280px;
+  margin: 10px auto 18px;
+  color: var(--ink-2);
+  line-height: 1.5;
+}
+
+.inbox-empty-stamp {
+  display: inline-block;
+  padding: 5px 10px;
+  border: 1px solid var(--oxblood);
+  color: var(--oxblood);
+  font: 600 .65rem var(--font-mono);
+  letter-spacing: .12em;
+  transform: rotate(-2deg);
+}
