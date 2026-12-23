@@ -1321,8 +1321,10 @@ if (chatBadge) {
               item.type === "private"
                 ? "PRIVATE REPLY"
                 : item.type === "message"
-                  ? "HOUSE MESSAGE"
-                  : "NEW EXHIBIT"
+                    ? "HOUSE MESSAGE"
+                    : item.type === "ask"
+                      ? "ARCHIVIST REPLY"
+                      : "NEW EXHIBIT"
             ) +
             (item.day ? " · DAY " + esc(item.day) : "") +
           '</span>' +
