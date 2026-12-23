@@ -2927,6 +2927,12 @@ async function sendHouseChat() {
 function on(id, fn) { var el = $(id); if (el) el.addEventListener("click", fn); }
 function wire() {
   document.addEventListener("click", async function (e) {
+        
+    if (e.target.closest("#btnNotificationLater")) {
+      var invite = $("notificationInvite");
+      if (invite) invite.hidden = true;
+      return;
+    }
     var t = e.target;
     var el;
     if ((el = t.closest("#btnCancelConversation"))) {
