@@ -713,3 +713,14 @@ body.is-join #accountJoinPanel{
 #notificationInvite[hidden] {
   display: none;
 }
+
+.inbox-new-evidence {
+  display: inline-block;
+  width: fit-content;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: #842c25;
+  color: #fffaf2;
+  font: 600 .65rem var(--font-mono);
+  letter-spacing: .08em;
+}
