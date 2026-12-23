@@ -311,7 +311,15 @@ body.is-join #appShell,body.is-join #view-app{display:none}
 .inbox-item-copy{flex:1;display:grid;gap:2px;min-width:0}
 .inbox-item-type{font:500 .6rem var(--font-mono);letter-spacing:.12em;color:var(--gold-deep)}
 .inbox-item-copy strong{font:600 1.05rem var(--font-display)}
-.inbox-item-copy small{color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.inbox-item-copy small {
+  color: var(--ink-2);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  white-space: normal;
+  line-height: 1.4;
+}
 .inbox-unread-dot{width:8px;height:8px;border-radius:50%;background:var(--oxblood)}
 .inbox-item-arrow{color:var(--ink-2)}
 .inbox-empty{display:grid;justify-items:center;gap:4px;padding:var(--sp-5);text-align:center;color:var(--ink-2)}
