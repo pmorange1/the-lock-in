@@ -696,3 +696,20 @@ body.is-join #accountJoinPanel{
   scrollbar-width: thin;
   scroll-behavior: smooth;
 }
+#notificationInvite {
+  border-left: 4px solid #a64035;
+  margin-bottom: 16px;
+}
+
+#notificationInvite ul {
+  padding-left: 20px;
+  line-height: 1.7;
+}
+
+#notificationInvite .btn {
+  margin-top: 8px;
+}
+
+#notificationInvite[hidden] {
+  display: none;
+}
