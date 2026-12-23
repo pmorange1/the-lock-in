@@ -265,6 +265,7 @@ async function loadAccountGameReleases(gameId) {
   var privateList = $("accountPrivateReleases");
 
   if (!publicList || !privateList || !gameId) return;
+  if (!ACCOUNT_TOKEN || ACCOUNT_GAME_ID !== gameId) return;
   if (ACCOUNT_RELEASES_REFRESHING) return;
 
   function renderReleases(container, items, emptyText) {
