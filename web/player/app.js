@@ -1299,6 +1299,9 @@ if (chatBadge) {
         '</span>' +
 
         '<span class="inbox-item-copy">' +
+          (unread && item.type === "evidence"
+            ? '<span class="inbox-new-evidence">NEW EVIDENCE</span>'
+            : '') +
           '<span class="inbox-item-type">' +
             esc(item.type === "message" ? "HOUSE MESSAGE" : "NEW EXHIBIT") +
             (item.day ? " · DAY " + esc(item.day) : "") +
