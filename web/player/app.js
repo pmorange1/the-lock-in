@@ -1293,8 +1293,9 @@ if (chatBadge) {
       var unread = !INBOX_READ[item.id];
 
       if (unread && item.type === "evidence") return 0;
-      if (unread) return 1;
-      return 2;
+      if (unread && item.type === "ask") return 1;
+      if (unread) return 2;
+      return 3;
     }
 
     return priority(a) - priority(b);
