@@ -542,6 +542,20 @@
         </div>
       </div>
     </div>
+    <template id="conversationItemTemplate">
+      <button type="button" class="conversation-list-item">
+        <div class="row-between">
+          <h3 class="conversation-name"></h3>
+          <span class="conversation-time"></span>
+        </div>
+
+        <p class="conversation-preview"></p>
+
+        <span class="conversation-unread" hidden>
+          New message
+        </span>
+      </button>
+    </template>
     <div id="tab-dossier" class="tab-panel" hidden>
       <div class="panel-head">
         <p class="eyebrow red">EYES ONLY</p>
