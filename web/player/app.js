@@ -1310,7 +1310,15 @@ if (chatBadge) {
         '" data-inbox-item="' + esc(item.id) + '">' +
 
         '<span class="inbox-item-icon">' +
-          (item.type === "message" ? "✉" : "▤") +
+          (
+            item.type === "evidence"
+              ? "▤"
+              : item.type === "private"
+                ? "↗"
+                : item.type === "ask"
+                  ? "✎"
+                  : "✉"
+          ) +
         '</span>' +
 
         '<span class="inbox-item-copy">' +
