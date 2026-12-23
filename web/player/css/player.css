@@ -565,6 +565,43 @@ body.is-join #accountJoinPanel{
   color:#40332b;
 }
 /* ---------- Player conversations ---------- */
+#conversationListItems {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.conversation-list-item {
+  width: 100%;
+  padding: 14px;
+  text-align: left;
+  border: 1px solid var(--paper-line);
+  border-radius: 12px;
+  background: rgba(255,255,255,.45);
+  color: #241d18;
+  cursor: pointer;
+}
+
+.conversation-list-item:hover {
+  background: rgba(255,255,255,.75);
+}
+
+.conversation-list-item h3 {
+  margin: 0 0 4px;
+}
+
+.conversation-preview {
+  font-size: .9rem;
+  color: #40332b;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.conversation-time {
+  font-size: .75rem;
+  color: #66584e;
+}
 
 .conversation-messages {
   display: flex;
