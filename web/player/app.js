@@ -305,7 +305,7 @@ async function loadAccountGameReleases(gameId) {
       "/api/account/games/" + encodeURIComponent(gameId) + "/releases",
       null
     );
-
+    if (!ACCOUNT_TOKEN || ACCOUNT_GAME_ID !== gameId) return;
     var releaseItems = (result.public || [])
       .concat(result.private || []);
 
