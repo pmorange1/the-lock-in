@@ -1538,7 +1538,6 @@ async function openInboxItem(id) {
   }
   if (item.type === "ask") {
     tab("ask");
-    await loadAsk();
     return;
   }
 
