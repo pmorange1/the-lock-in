@@ -1422,6 +1422,8 @@ async function refreshInbox() {
   ) return;
 
   INBOX_REFRESHING = true;
+  var refreshGameId = ACCOUNT_GAME_ID;
+  var refreshToken = ACCOUNT_TOKEN;
 
   try {
     var gamePath = "/api/account/games/" +
