@@ -1317,7 +1317,13 @@ if (chatBadge) {
             ? '<span class="inbox-new-evidence">NEW EVIDENCE</span>'
             : '') +
           '<span class="inbox-item-type">' +
-            esc(item.type === "message" ? "HOUSE MESSAGE" : "NEW EXHIBIT") +
+            esc(
+              item.type === "private"
+                ? "PRIVATE REPLY"
+                : item.type === "message"
+                  ? "HOUSE MESSAGE"
+                  : "NEW EXHIBIT"
+            ) +
             (item.day ? " · DAY " + esc(item.day) : "") +
           '</span>' +
           '<strong>' + esc(item.title) + '</strong>' +
@@ -1355,7 +1361,7 @@ function collectInboxItems(today, evidence) {
 
     items.push({
       id: "private:" + message.id,
-      type: "message",
+      type: "private",
       sourceId: String(message.id),
       title: message.title || "Private message",
       preview: message.preview || message.text || "",
@@ -1506,8 +1512,11 @@ async function openInboxItem(id) {
 
   closeSheets();
 
-  if (item.type === "message") {
-    setText("intelKind", "HOUSE MESSAGE");
+  if (item.type === "message" || item.type === "private") {
+    setText(
+      "intelKind",
+      item.type === "private" ? "PRIVATE REPLY" : "HOUSE MESSAGE"
+    );
     setText("intelTitle", item.title);
     setHtml("intelBody", fmt(item.text || item.preview || ""));
     openSheet("intelModal");
