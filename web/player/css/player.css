@@ -792,3 +792,17 @@ body.is-join #accountJoinPanel{
   letter-spacing: .12em;
   transform: rotate(-2deg);
 }
+.inbox-item-copy strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.inbox-item-icon,
+.inbox-unread-dot,
+.inbox-item-arrow {
+  flex-shrink: 0;
+}
+
+.inbox-item {
+  min-width: 0;
+}
