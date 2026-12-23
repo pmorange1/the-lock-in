@@ -1433,6 +1433,11 @@ async function refreshInbox() {
       accountRequest(gamePath + "/today", null),
       accountRequest(gamePath + "/public-evidence", null)
     ]);
+    if (
+      !ACCOUNT_TOKEN ||
+      ACCOUNT_TOKEN !== refreshToken ||
+      ACCOUNT_GAME_ID !== refreshGameId
+    ) return;
     var today = results[0] || {};
     
 // Keep the visible case board synchronised with newly released evidence.
