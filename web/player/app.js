@@ -31,6 +31,7 @@ var ACCOUNT_TOKEN_KEY = "lockin_account_token";
 var ACCOUNT_TOKEN = null;
 var ACCOUNT_GAME_ID = null;
 var ACCOUNT_RELEASES_TIMER = null;
+var ACCOUNT_RELEASES_REFRESHING = false;
 var PASSWORD_CHANGE_TOKEN = null;
 
 function accountMessage(id, message) {
@@ -263,7 +264,9 @@ async function loadAccountGameReleases(gameId) {
   var publicList = $("accountPublicReleases");
   var privateList = $("accountPrivateReleases");
 
-  if (!publicList || !privateList || !gameId) return;
+  if (ACCOUNT_RELEASES_REFRESHING) return;
+
+  ACCOUNT_RELEASES_REFRESHING = true;
 
   function renderReleases(container, items, emptyText) {
     container.textContent = "";
@@ -334,12 +337,14 @@ async function loadAccountGameReleases(gameId) {
       result.private,
       "No private messages have been released yet."
     );
-  } catch (error) {
-    publicList.textContent = "Could not load house messages.";
-    privateList.textContent = "Could not load private messages.";
-    console.error("Could not load account game releases:", error);
+    } catch (error) {
+      publicList.textContent = "Could not load house messages.";
+      privateList.textContent = "Could not load private messages.";
+      console.error("Could not load account game releases:", error);
+    } finally {
+      ACCOUNT_RELEASES_REFRESHING = false;
+    }
   }
-}
   async function loadAccountFinalVote(gameId) {
   var panel = $("accountFinalVotePanel");
   if (!panel || !gameId) return;
