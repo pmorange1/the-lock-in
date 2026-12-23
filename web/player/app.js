@@ -1279,9 +1279,11 @@ if (chatBadge) {
   if (!INBOX_ITEMS.length) {
     host.innerHTML =
       '<div class="inbox-empty">' +
-      '<span>✉</span>' +
-      '<strong>Your inbox is clear</strong>' +
-      '<p>New evidence and messages will appear here when the house releases them.</p>' +
+        '<span class="inbox-empty-icon">✉</span>' +
+        '<span class="eyebrow">CASE CORRESPONDENCE</span>' +
+        '<strong>No new correspondence</strong>' +
+        '<p>Evidence, House announcements and replies from the Archivist will be filed here when they arrive.</p>' +
+        '<span class="inbox-empty-stamp">ALL CAUGHT UP</span>' +
       '</div>';
     return;
   }
