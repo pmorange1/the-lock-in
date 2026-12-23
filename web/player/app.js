@@ -1552,7 +1552,10 @@ function tab(name, skipLoad) {
       loadMoments();
     }
   }
-    else if (name === "conversations") loadConversationPlayers();
+  else if (name === "conversations") {
+    renderConversationList();
+    loadConversationPlayers();
+  }
   else if (name === "notebook") loadNotebook();
   else if (name === "schedule") renderSchedule();
 }
