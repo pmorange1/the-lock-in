@@ -2221,6 +2221,18 @@ function gate(id, openDay, done, locked) {
   var st = card.querySelector(".moment-state");
   if (st) st.textContent = locked ? "CLOSED" : done ? "RECORDED" : waiting ? "OPENS DAY " + openDay : "OPEN NOW";
 }
+function renderConversationList() {
+  var list = $("conversationListItems");
+  if (!list) return;
+
+  list.innerHTML =
+    '<div class="card">' +
+      '<h3>No conversations yet</h3>' +
+      '<p class="muted">' +
+        'Your conversations with other players will appear here.' +
+      '</p>' +
+    '</div>';
+}
 async function loadConversationPlayers() {
   var button = $("btnNewConversation");
   var list = $("conversationPlayerList");
