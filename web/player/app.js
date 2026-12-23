@@ -9,6 +9,7 @@ var INBOX_READ = {};
 var INBOX_KNOWN = {};
 var INBOX_BASELINED = false;
 var INBOX_TIMER = null;
+var INBOX_REFRESHING = false;
 var HOUSE_ANNOUNCEMENTS_TIMER = null;
 var ANNOUNCEMENT_UNREAD_COUNT = 0;
 var ANNOUNCEMENTS_BASELINED = false;
@@ -1408,7 +1409,14 @@ function collectInboxItems(today, evidence) {
 }
 
 async function refreshInbox() {
-    if (!ACCOUNT_TOKEN || !ACCOUNT_GAME_ID || !ME) return;
+  if (
+    INBOX_REFRESHING ||
+    !ACCOUNT_TOKEN ||
+    !ACCOUNT_GAME_ID ||
+    !ME
+  ) return;
+
+  INBOX_REFRESHING = true;
 
   try {
     var gamePath = "/api/account/games/" +
@@ -1486,10 +1494,12 @@ if (homePanel && !homePanel.hidden) {
     inboxSaveState();
     renderInbox();
 
-  } catch (e) {
-    console.warn("Inbox refresh failed:", e);
+    } catch (e) {
+      console.warn("Inbox refresh failed:", e);
+    } finally {
+      INBOX_REFRESHING = false;
+    }
   }
-}
 
 function startInboxWatcher() {
   if (INBOX_TIMER) clearInterval(INBOX_TIMER);
