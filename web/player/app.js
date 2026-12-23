@@ -1484,6 +1484,11 @@ if (homePanel && !homePanel.hidden) {
     } catch (askError) {
       console.warn("Ask notifications could not be refreshed:", askError);
     }
+    if (
+      !ACCOUNT_TOKEN ||
+      ACCOUNT_TOKEN !== refreshToken ||
+      ACCOUNT_GAME_ID !== refreshGameId
+    ) return;
 
     // First visit: establish a baseline, rather than flagging
     // the entire existing case file as new.
