@@ -1309,7 +1309,8 @@ if (chatBadge) {
         (unread ? ' is-unread' : '') +
         '" data-inbox-item="' + esc(item.id) + '">' +
 
-        '<span class="inbox-item-icon">' +
+        '<span class="inbox-item-icon inbox-icon-' +
+          esc(item.type) + '">' +
           (
             item.type === "evidence"
               ? "▤"
