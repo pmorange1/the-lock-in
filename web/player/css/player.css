@@ -618,6 +618,16 @@ body.is-join #accountJoinPanel{
   display: none;
 }
 
+.conversation-list-item:focus-visible {
+  outline: 3px solid #8b2424;
+  outline-offset: 3px;
+}
+
+.conversation-name {
+  font-weight: 700;
+  color: #241d18;
+}
+
 .conversation-messages {
   display: flex;
   flex-direction: column;
