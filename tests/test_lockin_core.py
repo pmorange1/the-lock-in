@@ -47,6 +47,37 @@ class Votes(unittest.TestCase):
         with self.assertRaises(outcomes.BallotError):
             box.lock("zed", "ben", "money")
         self.assertTrue(box.has_voted("ana"))
+        
+    
+    def test_cannot_vote_after_ballot_is_unsealed(self):
+        box = outcomes.BallotBox(G)
+        box.lock("ana", "ben", "money")
+        box.unseal()
+
+        with self.assertRaises(outcomes.BallotError):
+            box.lock("cat", "ben", "money")
+
+    def test_inconclusive_result_is_neutral(self):
+        result = outcomes.collective_outcome(
+            {
+                "ana": {
+                    "killer": "ben",
+                    "motive": "money",
+                    "abstain": False,
+                },
+                "cat": {
+                    "killer": "ben",
+                    "motive": "money",
+                    "abstain": False,
+                },
+            },
+            "ben",
+            "money",
+        )
+
+        self.assertEqual(result["result"], "inconclusive")
+        self.assertFalse(result["killer_role_victory"])
+
 
     def test_objectives_are_2_1_0_and_partial_must_be_predefined(self):
         o = dict(full="x", partial=None, failed="z")
