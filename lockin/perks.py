@@ -12,7 +12,18 @@ PERKS = {
     "discovery": "conceal",
     "protection": "expose",
 }
+
 COUNTERS = set(PERKS.values())
+
+# Which active effect each counter can answer.
+COUNTER_EFFECTS = {
+    "challenge": "information",
+    "deflect": "influence",
+    "conceal": "discovery",
+    "expose": "influence",
+    "protection": "influence",
+}
+
 MAX_GAME_DAY = 5
 MAX_DURATION_DAYS = 5
 
@@ -69,51 +80,59 @@ class PerkLedger:
         if not self._valid_day(day):
             raise PerkError("A valid game day from 1 to 5 is required.")
 
-        if perk in PERKS:
-            if not isinstance(target, str) or not target.strip():
-                raise PerkError("A perk needs a valid target.")
+        # Counter actions are handled before ordinary perk effects.
+        if against is not None:
+            if not isinstance(against, int) or isinstance(against, bool):
+                raise PerkError("A counter must identify an active effect.")
+
+            effect = next(
+                (item for item in self.active if item["id"] == against),
+                None,
+            )
 
             if (
-                not isinstance(duration_days, int)
-                or isinstance(duration_days, bool)
-                or not 1 <= duration_days <= MAX_DURATION_DAYS
+                effect is None
+                or effect["until_day"] <= day
+                or effect["countered_by"] is not None
+                or COUNTER_EFFECTS.get(perk) != effect["perk"]
             ):
-                raise PerkError("Duration must be between 1 and 5 days.")
+                raise PerkError(
+                    "This counter does not answer an active effect."
+                )
 
             entry = {
                 "id": len(self.used) + 1,
                 "guest": guest,
                 "perk": perk,
-                "target": target,
+                "target": effect["target"],
                 "day": day,
-                "until_day": day + duration_days,
+                "until_day": day,
                 "countered_by": None,
+                "against": against,
             }
 
+            # Consume only after all counter checks pass.
             self.held.pop(guest)
+            effect["countered_by"] = guest
             self.used.append(entry)
-            self.active.append(entry)
             return entry
 
-        # A counter must identify a matching, still-active effect.
-        if (
-            not isinstance(against, int)
-            or isinstance(against, bool)
-        ):
-            raise PerkError("A counter must identify an active effect.")
+        # Ordinary temporary perk effect.
+        if perk not in PERKS:
+            raise PerkError("This counter requires a matching active effect.")
 
-        effect = next(
-            (item for item in self.active if item["id"] == against),
-            None,
-        )
+        if not isinstance(target, str) or not target.strip():
+            raise PerkError("A perk needs a valid target.")
 
         if (
-            effect is None
-            or effect["until_day"] <= day
-            or effect["countered_by"] is not None
-            or PERKS.get(effect["perk"]) != perk
+            not isinstance(duration_days, int)
+            or isinstance(duration_days, bool)
+            or not 1 <= duration_days <= MAX_DURATION_DAYS
         ):
-            raise PerkError("This counter does not answer an active effect.")
+            raise PerkError("Duration must be between 1 and 5 days.")
+
+        # Never let a temporary effect run beyond the five-day game.
+        until_day = min(day + duration_days, MAX_GAME_DAY + 1)
 
         entry = {
             "id": len(self.used) + 1,
@@ -121,15 +140,13 @@ class PerkLedger:
             "perk": perk,
             "target": target,
             "day": day,
-            "until_day": day,
+            "until_day": until_day,
             "countered_by": None,
-            "against": against,
         }
 
-        # Only consume the counter after every validation succeeds.
         self.held.pop(guest)
-        effect["countered_by"] = guest
         self.used.append(entry)
+        self.active.append(entry)
         return entry
 
     def expire(self, day, game_over=False):
