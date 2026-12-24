@@ -92,6 +92,81 @@ class Ledger:
             visibility=visibility,
             reply=None,
         )
+    
+    def deflect_accusation(self, aid, accused, effect_id, until_day):
+        record = self.records.get(aid)
+
+        if record is None or record.get("type") != "accusation":
+            raise ConsequenceError("Unknown accusation.")
+
+        if record["accused"] != accused:
+            raise ConsequenceError("Only the accused can deflect this accusation.")
+
+        if not isinstance(until_day, int) or isinstance(until_day, bool) or not 2 <= until_day <= 10:
+            raise ConsequenceError("Invalid deflection expiry.")
+
+        current = record.get("deflection")
+        if current and current["status"] == "active":
+            raise ConsequenceError("This accusation is already deflected.")
+
+        record["deflection"] = {
+            "effect_id": effect_id,
+            "until_day": until_day,
+            "status": "active",
+        }
+        record["log"].append({
+            "event": "deflected",
+            "by": accused,
+            "until_day": until_day,
+        })
+        return record
+
+    def end_deflection(self, aid, effect_id, by, reason="countered"):
+        record = self.records.get(aid)
+        if record is None or record.get("type") != "accusation":
+            raise ConsequenceError("Unknown accusation.")
+
+        deflection = record.get("deflection")
+        if (
+            not deflection
+            or deflection["status"] != "active"
+            or deflection["effect_id"] != effect_id
+        ):
+            raise ConsequenceError("No matching active deflection.")
+
+        if reason not in ("countered", "expired"):
+            raise ConsequenceError("Invalid deflection end reason.")
+
+        deflection["status"] = reason
+        record["log"].append({
+            "event": "deflection_ended",
+            "by": by,
+            "reason": reason,
+        })
+        return record
+
+    def expire_deflections(self, day):
+        if not isinstance(day, int) or isinstance(day, bool) or not 1 <= day <= 5:
+            raise ConsequenceError("A valid game day is required.")
+
+        expired = []
+        for aid, record in self.records.items():
+            deflection = record.get("deflection")
+            if (
+                deflection
+                and deflection["status"] == "active"
+                and deflection["until_day"] <= day
+            ):
+                self.end_deflection(
+                    aid,
+                    deflection["effect_id"],
+                    "system",
+                    reason="expired",
+                )
+                expired.append(aid)
+
+        return expired
+
 
     def reply(self, aid, who, text):
         a = self.records[aid]
@@ -123,7 +198,7 @@ class Ledger:
         d["log"].append(dict(event=kind, note=note))
         return d
 
-    def visible_to(self, viewer, house_record_only=False):
+    def visible_to(self, viewer, house_record_only=False, day=None):
         """Return only records authorised by the shared access policy."""
         out = []
 
@@ -143,6 +218,23 @@ class Ledger:
                 participants=people,
                 house_record_only=house_record_only,
             ):
+                deflection = record.get("deflection")
+                if deflection and deflection["status"] == "active":
+                    still_active = (
+                        day is None or day < deflection["until_day"]
+                    )
+                    protected = {
+                        record.get("accuser"),
+                        record.get("accused"),
+                    }
+                    if (
+                        still_active
+                        and viewer not in protected
+                        and not self.access.is_archivist(viewer)
+                    ):
+                        continue
                 out.append(record)
 
         return out
+
+
