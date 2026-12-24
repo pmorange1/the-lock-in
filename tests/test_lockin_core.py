@@ -416,6 +416,76 @@ class EvidenceTests(unittest.TestCase):
                 "There is a problem.",
             )
 
+    
+    def test_private_evidence_cannot_be_promoted_to_house(self):
+        with self.assertRaises(evidence.EvidenceError):
+            self.ledger.discover(
+                "letter-1",
+                "ben",
+                day=1,
+                visibility="house",
+            )
+
+        with self.assertRaises(evidence.EvidenceError):
+            self.ledger.challenge(
+                "letter-1",
+                "ben",
+                "context",
+                "This needs wider attention.",
+                visibility="participants",
+                recipients=["cat"],
+            )
+
+    def test_participant_evidence_cannot_be_promoted_to_house(self):
+        self.ledger.add(
+            "photo-1",
+            "ana",
+            "Photograph",
+            "A photograph",
+            "The hallway",
+            visibility="participants",
+            recipients=["ben"],
+        )
+
+        with self.assertRaises(evidence.EvidenceError):
+            self.ledger.discover(
+                "photo-1",
+                "ben",
+                day=2,
+                visibility="house",
+            )
+
+    def test_discovery_cannot_add_unauthorised_recipients(self):
+        with self.assertRaises(evidence.EvidenceError):
+            self.ledger.discover(
+                "letter-1",
+                "ben",
+                day=1,
+                visibility="private",
+                recipients=["cat"],
+            )
+
+    def test_house_evidence_can_be_discovered_by_house_members(self):
+        self.ledger.add(
+            "house-1",
+            "arch",
+            "House statement",
+            "An official statement",
+            "The House",
+            visibility="house",
+            house_original=True,
+        )
+
+        discovery = self.ledger.discover(
+            "house-1",
+            "cat",
+            day=1,
+            visibility="house",
+        )
+
+        self.assertEqual(discovery["discoverer"], "cat")
+
+
 
 
 
