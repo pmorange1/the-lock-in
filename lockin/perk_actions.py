@@ -220,7 +220,13 @@ class PerkActionService:
         self.perks.expire(day, game_over=game_over)
 
         if game_over:
-            self.evidence.expire_concealments(5)
+            for concealment in self.evidence.concealments:
+                if concealment["status"] == "active":
+                    self.evidence.end_concealment(
+                        concealment["id"],
+                        "system",
+                        reason="expired",
+                    )
         else:
             self.evidence.expire_concealments(day)
 
