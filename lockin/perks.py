@@ -1,11 +1,20 @@
-"""Challenges and perks (Game Bible 11). Optional, social-first, no points.
 
-Each perk is single-use, a guest holds at most one unused perk, every temporary
-effect has a duration, and a counter can't be countered (no endless cycle).
+"""Challenges and perks for The Lock-In v2.
+
+Perks are single-use. Each guest may hold one unused perk.
+Invalid actions never consume a perk. Temporary effects expire by day
+or when the game ends. Counters cannot themselves be countered.
 """
 
-PERKS = {"information": "challenge", "influence": "deflect", "discovery": "conceal", "protection": "expose"}
+PERKS = {
+    "information": "challenge",
+    "influence": "deflect",
+    "discovery": "conceal",
+    "protection": "expose",
+}
 COUNTERS = set(PERKS.values())
+MAX_GAME_DAY = 5
+MAX_DURATION_DAYS = 5
 
 
 class PerkError(ValueError):
@@ -13,37 +22,127 @@ class PerkError(ValueError):
 
 
 class PerkLedger:
-    """Hidden from other guests; the Archivist sees the full ledger."""
+    """Tracks grants, uses and temporary effects."""
 
     def __init__(self):
-        self.held = {}      # guest -> unused perk
-        self.used = []      # history
-        self.active = []    # temporary effects
+        self.held = {}
+        self.used = []
+        self.active = []
+
+    @staticmethod
+    def _valid_person(person):
+        return isinstance(person, str) and bool(person.strip())
+
+    @staticmethod
+    def _valid_day(day):
+        return (
+            isinstance(day, int)
+            and not isinstance(day, bool)
+            and 1 <= day <= MAX_GAME_DAY
+        )
 
     def grant(self, guest, perk):
+        if not self._valid_person(guest):
+            raise PerkError("A valid guest is required.")
+
         if perk not in PERKS and perk not in COUNTERS:
             raise PerkError("Unknown perk.")
+
         if guest in self.held:
             raise PerkError("This guest already holds an unused perk.")
+
         self.held[guest] = perk
 
-    def use(self, guest, target=None, day=None, duration_days=1, against=None):
-        perk = self.held.pop(guest, None)
-        if not perk:
+    def use(
+        self,
+        guest,
+        target=None,
+        day=None,
+        duration_days=1,
+        against=None,
+    ):
+        perk = self.held.get(guest)
+
+        if perk is None:
             raise PerkError("No unused perk to use.")
-        if perk in COUNTERS:
-            effect = next((e for e in self.active if e["id"] == against), None)
-            if not effect or PERKS.get(effect["perk"]) != perk:
-                self.held[guest] = perk
-                raise PerkError("This counter does not answer that effect.")
-            effect["countered_by"] = guest  # counters limit or redirect; nothing counters them
-        entry = dict(id=len(self.used) + 1, guest=guest, perk=perk, target=target, day=day,
-                     until_day=(day or 0) + duration_days, countered_by=None)
-        self.used.append(entry)
+
+        if not self._valid_day(day):
+            raise PerkError("A valid game day from 1 to 5 is required.")
+
         if perk in PERKS:
+            if not isinstance(target, str) or not target.strip():
+                raise PerkError("A perk needs a valid target.")
+
+            if (
+                not isinstance(duration_days, int)
+                or isinstance(duration_days, bool)
+                or not 1 <= duration_days <= MAX_DURATION_DAYS
+            ):
+                raise PerkError("Duration must be between 1 and 5 days.")
+
+            entry = {
+                "id": len(self.used) + 1,
+                "guest": guest,
+                "perk": perk,
+                "target": target,
+                "day": day,
+                "until_day": day + duration_days,
+                "countered_by": None,
+            }
+
+            self.held.pop(guest)
+            self.used.append(entry)
             self.active.append(entry)
+            return entry
+
+        # A counter must identify a matching, still-active effect.
+        if (
+            not isinstance(against, int)
+            or isinstance(against, bool)
+        ):
+            raise PerkError("A counter must identify an active effect.")
+
+        effect = next(
+            (item for item in self.active if item["id"] == against),
+            None,
+        )
+
+        if (
+            effect is None
+            or effect["until_day"] <= day
+            or effect["countered_by"] is not None
+            or PERKS.get(effect["perk"]) != perk
+        ):
+            raise PerkError("This counter does not answer an active effect.")
+
+        entry = {
+            "id": len(self.used) + 1,
+            "guest": guest,
+            "perk": perk,
+            "target": target,
+            "day": day,
+            "until_day": day,
+            "countered_by": None,
+            "against": against,
+        }
+
+        # Only consume the counter after every validation succeeds.
+        self.held.pop(guest)
+        effect["countered_by"] = guest
+        self.used.append(entry)
         return entry
 
     def expire(self, day, game_over=False):
-        """Drop effects whose duration has passed. Everything expires at game end."""
-        self.active = [] if game_over else [e for e in self.active if e["until_day"] > day]
+        """Remove expired effects; all effects end when the game ends."""
+        if game_over:
+            self.active = []
+            return
+
+        if not self._valid_day(day):
+            raise PerkError("A valid game day from 1 to 5 is required.")
+
+        self.active = [
+            effect
+            for effect in self.active
+            if effect["until_day"] > day
+        ]
