@@ -160,25 +160,33 @@ class Consequences(unittest.TestCase):
 
 
 
+
 class Perks(unittest.TestCase):
     def test_one_unused_perk_single_use_and_counter(self):
         P = perks.PerkLedger()
-        P.grant("ana", "protection")
+        P.grant("ana", "influence")
+
         with self.assertRaises(perks.PerkError):
             P.grant("ana", "information")
-        e = P.use("ana", target="her letter", day=2, duration_days=1)
+
+        effect = P.use(
+            "ana", target="the accusation", day=2, duration_days=1
+        )
+
         with self.assertRaises(perks.PerkError):
             P.use("ana")
-        P.grant("ben", "expose")
-        P.use("ben", day=2, against=e["id"])
-        self.assertEqual(e["countered_by"], "ben")
+
+        P.grant("ben", "protection")
+        P.use("ben", day=2, against=effect["id"])
+        self.assertEqual(effect["countered_by"], "ben")
+
         P.grant("cat", "conceal")
         with self.assertRaises(perks.PerkError):
-            P.use("cat", day=2, against=e["id"])  # wrong counter
+            P.use("cat", day=2, against=effect["id"])
+
         P.expire(3)
         self.assertEqual(P.active, [])
 
-    
     def test_invalid_use_does_not_consume_perk(self):
         P = perks.PerkLedger()
         P.grant("ana", "information")
@@ -207,39 +215,38 @@ class Perks(unittest.TestCase):
 
     def test_counter_cannot_be_used_twice_or_after_expiry(self):
         P = perks.PerkLedger()
-        P.grant("ana", "protection")
+        P.grant("ana", "influence")
         effect = P.use(
             "ana",
-            target="letter-1",
+            target="the accusation",
             day=2,
             duration_days=1,
         )
 
-        P.grant("ben", "expose")
+        P.grant("ben", "protection")
         P.use("ben", day=2, against=effect["id"])
 
-        P.grant("cat", "expose")
+        P.grant("cat", "protection")
         with self.assertRaises(perks.PerkError):
             P.use("cat", day=2, against=effect["id"])
 
-        self.assertEqual(P.held["cat"], "expose")
+        self.assertEqual(P.held["cat"], "protection")
 
     def test_effect_cannot_be_countered_after_expiry(self):
         P = perks.PerkLedger()
-        P.grant("ana", "protection")
+        P.grant("ana", "influence")
         effect = P.use(
             "ana",
-            target="letter-1",
+            target="the accusation",
             day=2,
             duration_days=1,
         )
 
-        P.grant("ben", "expose")
+        P.grant("ben", "protection")
         with self.assertRaises(perks.PerkError):
             P.use("ben", day=3, against=effect["id"])
 
-        self.assertEqual(P.held["ben"], "expose")
-
+        self.assertEqual(P.held["ben"], "protection")
 
 
 class Messaging(unittest.TestCase):
