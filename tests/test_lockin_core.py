@@ -2,7 +2,7 @@
 import unittest
 from datetime import date, datetime, timezone
 
-from lockin import outcomes, relationships, consequences, perks, messaging, schedule, roles, scenarios
+from lockin import outcomes, relationships, consequences, perks, messaging, schedule, roles, scenarios,access
 
 G = ["ana", "ben", "cat", "dev", "eve"]
 
@@ -287,3 +287,55 @@ class RolesAndScenarios(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AccessPolicyTests(unittest.TestCase):
+    def test_missing_viewer_is_denied(self):
+        policy = __import__(
+            "lockin.access", fromlist=["AccessPolicy"]
+        ).AccessPolicy()
+
+        self.assertFalse(
+            policy.can_view_consequence(
+                None, "private", {"ana", "ben"}
+            )
+        )
+
+    def test_unconfigured_archivist_does_not_grant_access(self):
+        ledger = consequences.Ledger()
+
+        private = ledger.propose_commitment(
+            "ana", ["ben"], "keep the letter private",
+            visibility="private"
+        )
+
+        self.assertNotIn(private, ledger.visible_to(None))
+
+    def test_archivist_cannot_read_private_conversation(self):
+        policy = __import__(
+            "lockin.access", fromlist=["AccessPolicy"]
+        ).AccessPolicy(archivist_id="arch")
+
+        self.assertFalse(
+            policy.can_read_conversation("arch", {"arch", "ana"})
+        )
+
+    def test_conversation_members_can_read(self):
+        policy = __import__(
+            "lockin.access", fromlist=["AccessPolicy"]
+        ).AccessPolicy(archivist_id="arch")
+
+        self.assertTrue(
+            policy.can_read_conversation("ana", {"ana", "ben"})
+        )
+
+    def test_unknown_visibility_is_denied(self):
+        policy = __import__(
+            "lockin.access", fromlist=["AccessPolicy"]
+        ).AccessPolicy(archivist_id="arch")
+
+        self.assertFalse(
+            policy.can_view_consequence(
+                "arch", "unknown", {"ana"}
+            )
+        )
