@@ -179,6 +179,7 @@ class EvidenceLedger:
             discoverer,
             day=day,
         ):
+            raise EvidenceError("You cannot access this evidence.")
         if visibility not in VISIBILITY:
             raise EvidenceError("Unknown discovery visibility.")
 
@@ -234,6 +235,7 @@ class EvidenceLedger:
             challenger,
             day=day,
         ):
+            raise EvidenceError("You cannot access this evidence.")
 
         if challenge_type not in CHALLENGE_TYPES:
             raise EvidenceError("Unknown challenge type.")
