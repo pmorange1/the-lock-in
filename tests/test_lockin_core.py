@@ -688,5 +688,88 @@ class PerkActionIntegrationTests(unittest.TestCase):
 
         self.assertEqual(self.evidence.challenges, [])
 
+
+class InfluenceDeflectTests(unittest.TestCase):
+    def setUp(self):
+        self.perks = perks.PerkLedger()
+        self.evidence = evidence.EvidenceLedger(archivist="arch")
+        self.consequences = consequences.Ledger(archivist="arch")
+        self.service = PerkActionService(
+            self.perks,
+            self.evidence,
+            self.consequences,
+        )
+        self.accusation = self.consequences.accuse(
+            "ana",
+            "ben",
+            "hid the photograph",
+            "the witness account",
+        )
+
+    def test_only_accused_can_deflect(self):
+        self.perks.grant("cat", "influence")
+
+        with self.assertRaises(perks.PerkError):
+            self.service.deflect("cat", self.accusation["id"], 2)
+
+        self.assertEqual(self.perks.held["cat"], "influence")
+
+    def test_deflection_hides_accusation_from_house(self):
+        self.perks.grant("ben", "influence")
+        self.service.deflect("ben", self.accusation["id"], 2)
+
+        self.assertIn(self.accusation, self.consequences.visible_to("ana", day=2))
+        self.assertIn(self.accusation, self.consequences.visible_to("ben", day=2))
+        self.assertIn(self.accusation, self.consequences.visible_to("arch", day=2))
+        self.assertNotIn(self.accusation, self.consequences.visible_to("cat", day=2))
+
+        self.assertEqual(self.accusation["visibility"], "house")
+
+    def test_accused_can_still_reply_during_deflection(self):
+        self.perks.grant("ben", "influence")
+        self.service.deflect("ben", self.accusation["id"], 2)
+
+        self.consequences.reply(
+            self.accusation["id"],
+            "ben",
+            "I did not hide it.",
+        )
+        self.assertEqual(self.accusation["reply"], "I did not hide it.")
+
+    def test_deflection_expires_and_house_access_returns(self):
+        self.perks.grant("ben", "influence")
+        self.service.deflect(
+            "ben",
+            self.accusation["id"],
+            2,
+            duration_days=1,
+        )
+
+        self.assertNotIn(self.accusation, self.consequences.visible_to("cat", day=2))
+
+        self.service.expire(3)
+
+        self.assertIn(self.accusation, self.consequences.visible_to("cat", day=3))
+        self.assertEqual(
+            self.accusation["deflection"]["status"],
+            "expired",
+        )
+
+    def test_protection_exposes_and_ends_deflection(self):
+        self.perks.grant("ben", "influence")
+        self.service.deflect(self.accusation["accused"], self.accusation["id"], 2)
+
+        effect_id = self.accusation["deflection"]["effect_id"]
+        self.perks.grant("cat", "protection")
+        self.service.expose("cat", self.accusation["id"], effect_id, 2)
+
+        self.assertIn(self.accusation, self.consequences.visible_to("cat", day=2))
+        self.assertEqual(
+            self.accusation["deflection"]["status"],
+            "countered",
+        )
+        self.assertNotIn("cat", self.perks.held)
+
+
 if __name__ == "__main__":
     unittest.main()
