@@ -696,6 +696,180 @@ class PerkActionIntegrationTests(unittest.TestCase):
         self.assertEqual(self.evidence.challenges, [])
 
 
+    def test_discovery_perk_conceals_and_then_expires(self):
+        self.evidence.add(
+            "house-letter",
+            "arch",
+            "House letter",
+            "Original house letter",
+            "Found in the library",
+            visibility="house",
+            house_original=True,
+        )
+
+        discovery = self.evidence.discover(
+            "house-letter",
+            "ana",
+            day=2,
+            visibility="house",
+        )
+
+        original_content = self.evidence.evidence[
+            "house-letter"
+        ]["content"]
+        original_provenance = list(
+            self.evidence.evidence["house-letter"]["provenance"]
+        )
+
+        self.perks.grant("ana", "discovery")
+        concealment = self.service.conceal(
+            "ana",
+            discovery["id"],
+            day=2,
+            duration_days=1,
+        )
+
+        self.assertEqual(concealment["status"], "active")
+        self.assertIn(
+            discovery,
+            self.evidence.visible_discoveries("ana", day=2),
+        )
+        self.assertIn(
+            discovery,
+            self.evidence.visible_discoveries("arch", day=2),
+        )
+        self.assertNotIn(
+            discovery,
+            self.evidence.visible_discoveries("ben", day=2),
+        )
+        self.assertNotIn(
+            discovery,
+            self.evidence.visible_discoveries(
+                "arch",
+                house_record_only=True,
+                day=2,
+            ),
+        )
+
+        self.assertNotIn("ana", self.perks.held)
+        self.assertEqual(len(self.perks.used), 1)
+
+        self.assertEqual(
+            self.evidence.evidence["house-letter"]["content"],
+            original_content,
+        )
+        self.assertEqual(
+            self.evidence.evidence["house-letter"]["provenance"],
+            original_provenance,
+        )
+
+        self.service.expire(3)
+
+        self.assertEqual(concealment["status"], "expired")
+        self.assertIn(
+            discovery,
+            self.evidence.visible_discoveries("ben", day=3),
+        )
+
+    def test_failed_conceal_does_not_consume_discovery(self):
+        self.evidence.add(
+            "house-letter",
+            "arch",
+            "House letter",
+            "Original house letter",
+            "Found in the library",
+            visibility="house",
+            house_original=True,
+        )
+
+        discovery = self.evidence.discover(
+            "house-letter",
+            "ana",
+            day=2,
+            visibility="house",
+        )
+
+        self.perks.grant("ben", "discovery")
+
+        with self.assertRaises(perks.PerkError):
+            self.service.conceal(
+                "ben",
+                discovery["id"],
+                day=2,
+            )
+
+        self.assertEqual(self.perks.held["ben"], "discovery")
+        self.assertEqual(self.perks.used, [])
+        self.assertEqual(self.evidence.concealments, [])
+
+    def test_invalid_conceal_duration_does_not_consume_discovery(self):
+        self.evidence.add(
+            "house-letter",
+            "arch",
+            "House letter",
+            "Original house letter",
+            "Found in the library",
+            visibility="house",
+            house_original=True,
+        )
+
+        discovery = self.evidence.discover(
+            "house-letter",
+            "ana",
+            day=2,
+            visibility="house",
+        )
+
+        self.perks.grant("ana", "discovery")
+
+        with self.assertRaises(perks.PerkError):
+            self.service.conceal(
+                "ana",
+                discovery["id"],
+                day=2,
+                duration_days=0,
+            )
+
+        self.assertEqual(self.perks.held["ana"], "discovery")
+        self.assertEqual(self.perks.used, [])
+        self.assertEqual(self.evidence.concealments, [])
+
+    def test_game_over_ends_active_concealments(self):
+        self.evidence.add(
+            "house-letter",
+            "arch",
+            "House letter",
+            "Original house letter",
+            "Found in the library",
+            visibility="house",
+            house_original=True,
+        )
+
+        discovery = self.evidence.discover(
+            "house-letter",
+            "ana",
+            day=2,
+            visibility="house",
+        )
+
+        self.perks.grant("ana", "discovery")
+        concealment = self.service.conceal(
+            "ana",
+            discovery["id"],
+            day=2,
+            duration_days=5,
+        )
+
+        self.service.expire(5, game_over=True)
+
+        self.assertEqual(concealment["status"], "expired")
+        self.assertIn(
+            discovery,
+            self.evidence.visible_discoveries("ben", day=5),
+        )
+
+
+
 class InfluenceDeflectTests(unittest.TestCase):
     def setUp(self):
         self.perks = perks.PerkLedger()
