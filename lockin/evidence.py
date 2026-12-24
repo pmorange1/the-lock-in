@@ -35,6 +35,21 @@ class EvidenceLedger:
     def _valid_person(person):
         return isinstance(person, str) and bool(person.strip())
 
+    @classmethod
+    def _valid_people(cls, people):
+        return all(cls._valid_person(person) for person in people)
+
+    def _can_access_evidence(self, evidence_id, viewer):
+        item = self.evidence.get(evidence_id)
+        if item is None:
+            return False
+
+        return self.access.can_view_consequence(
+            viewer,
+            item["visibility"],
+            participants=item["recipients"],
+        )
+
     def add(
         self,
         evidence_id,
@@ -59,13 +74,18 @@ class EvidenceLedger:
         if visibility not in VISIBILITY:
             raise EvidenceError("Unknown evidence visibility.")
 
-        if not all(isinstance(value, str) and value.strip()
-                   for value in (title, content, source)):
+        if not all(
+            isinstance(value, str) and value.strip()
+            for value in (title, content, source)
+        ):
             raise EvidenceError("Title, content and source are required.")
 
-        people = set(recipients) | {creator}
+        try:
+            people = set(recipients) | {creator}
+        except TypeError as exc:
+            raise EvidenceError("Invalid evidence recipients.") from exc
 
-        if not all(self._valid_person(person) for person in people):
+        if not self._valid_people(people):
             raise EvidenceError("Evidence recipients must be valid players.")
 
         if house_original and visibility != "house":
@@ -88,22 +108,32 @@ class EvidenceLedger:
 
         return self.evidence[evidence_id]
 
-    def discover(self, evidence_id, discoverer, day, visibility="private",
-                 recipients=()):
-        item = self.evidence.get(evidence_id)
-
-        if item is None:
+    def discover(
+        self,
+        evidence_id,
+        discoverer,
+        day,
+        visibility="private",
+        recipients=(),
+    ):
+        if evidence_id not in self.evidence:
             raise EvidenceError("Unknown evidence item.")
 
         if not self._valid_person(discoverer):
             raise EvidenceError("A valid discoverer is required.")
 
+        if not self._can_access_evidence(evidence_id, discoverer):
+            raise EvidenceError("Discoverer cannot access this evidence.")
+
         if visibility not in VISIBILITY:
             raise EvidenceError("Unknown discovery visibility.")
 
-        people = set(recipients) | {discoverer}
+        try:
+            people = set(recipients) | {discoverer}
+        except TypeError as exc:
+            raise EvidenceError("Invalid discovery recipients.") from exc
 
-        if not all(self._valid_person(person) for person in people):
+        if not self._valid_people(people):
             raise EvidenceError("Discovery recipients must be valid players.")
 
         discovery = {
@@ -117,18 +147,30 @@ class EvidenceLedger:
 
         self._next_discovery_id += 1
         self.discoveries.append(discovery)
-        item["provenance"].append(
+
+        self.evidence[evidence_id]["provenance"].append(
             {"event": "discovered", "by": discoverer, "day": day}
         )
 
         return discovery
 
-    def challenge(self, evidence_id, challenger, challenge_type, claim):
+    def challenge(
+        self,
+        evidence_id,
+        challenger,
+        challenge_type,
+        claim,
+        visibility="private",
+        recipients=(),
+    ):
         if evidence_id not in self.evidence:
             raise EvidenceError("Unknown evidence item.")
 
         if not self._valid_person(challenger):
             raise EvidenceError("A valid challenger is required.")
+
+        if not self._can_access_evidence(evidence_id, challenger):
+            raise EvidenceError("Challenger cannot access this evidence.")
 
         if challenge_type not in CHALLENGE_TYPES:
             raise EvidenceError("Unknown challenge type.")
@@ -136,12 +178,25 @@ class EvidenceLedger:
         if not isinstance(claim, str) or not claim.strip():
             raise EvidenceError("A challenge needs an explanation.")
 
+        if visibility not in VISIBILITY:
+            raise EvidenceError("Unknown challenge visibility.")
+
+        try:
+            people = set(recipients) | {challenger}
+        except TypeError as exc:
+            raise EvidenceError("Invalid challenge recipients.") from exc
+
+        if not self._valid_people(people):
+            raise EvidenceError("Challenge recipients must be valid players.")
+
         challenge = {
             "id": self._next_challenge_id,
             "evidence_id": evidence_id,
             "challenger": challenger,
             "type": challenge_type,
             "claim": claim,
+            "visibility": visibility,
+            "recipients": people,
             "status": "unresolved",
         }
 
@@ -150,29 +205,37 @@ class EvidenceLedger:
         return challenge
 
     def visible_evidence(self, viewer, house_record_only=False):
-        visible = []
-
-        for item in self.evidence.values():
+        return [
+            item
+            for item in self.evidence.values()
             if self.access.can_view_consequence(
                 viewer,
                 item["visibility"],
                 participants=item["recipients"],
                 house_record_only=house_record_only,
-            ):
-                visible.append(item)
-
-        return visible
+            )
+        ]
 
     def visible_discoveries(self, viewer, house_record_only=False):
-        visible = []
-
-        for discovery in self.discoveries:
+        return [
+            discovery
+            for discovery in self.discoveries
             if self.access.can_view_consequence(
                 viewer,
                 discovery["visibility"],
                 participants=discovery["recipients"],
                 house_record_only=house_record_only,
-            ):
-                visible.append(discovery)
+            )
+        ]
 
-        return visible
+    def visible_challenges(self, viewer, house_record_only=False):
+        return [
+            challenge
+            for challenge in self.challenges
+            if self.access.can_view_consequence(
+                viewer,
+                challenge["visibility"],
+                participants=challenge["recipients"],
+                house_record_only=house_record_only,
+            )
+        ]
