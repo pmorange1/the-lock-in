@@ -353,6 +353,16 @@ class EvidenceLedger:
         if not self._valid_person(by):
             raise EvidenceError("A valid actor is required.")
 
+        if reason == "countered" and by != concealment["concealer"]:
+            raise EvidenceError(
+                "Only the discoverer can end this concealment."
+            )
+
+        if reason == "expired" and by != "system":
+            raise EvidenceError(
+                "Only the system can expire concealment."
+            )
+
         concealment["status"] = reason
         concealment["ended_by"] = by
         return concealment
