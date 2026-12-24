@@ -12,6 +12,7 @@ never edited.
 """
 
 import itertools
+from .access import AccessPolicy
 
 _ids = itertools.count(1)
 
@@ -55,6 +56,7 @@ class Conversation:
 class PostOffice:
     def __init__(self, archivist=None):
         self.archivist = archivist
+        self.access = AccessPolicy(archivist)
         self.conversations = {}
         self.blocks = set()
 
@@ -179,26 +181,21 @@ class PostOffice:
         return message["id"]
 
     def read(self, cid, viewer):
-        """Return only messages sent during the viewer's latest membership."""
+        """Return messages from the viewer's latest membership only."""
         conversation = self._get(cid)
-
-        if (
-            viewer == self.archivist
-            and viewer not in conversation.intervals
-        ):
-            raise MessagingError(
-                "The Archivist has no access to private conversations."
-            )
-
         spans = conversation.intervals.get(viewer)
 
         if not spans:
             raise MessagingError("Conversation not found.")
 
-        # Only the latest membership interval is visible. Earlier intervals
-        # are deliberately excluded, even when the same person rejoins.
-        latest_span = spans[-1]
-        joined, left = latest_span
+        if not self.access.can_read_conversation(
+            viewer, conversation.intervals.keys()
+        ):
+            raise MessagingError(
+                "You are not authorised to read this conversation."
+            )
+
+        joined, left = spans[-1]
 
         return [
             message
