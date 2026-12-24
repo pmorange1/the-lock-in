@@ -5,9 +5,10 @@ from .perks import PerkError, PerkLedger
 
 
 class PerkActionService:
-    def __init__(self, perk_ledger, evidence_ledger):
+    def __init__(self, perk_ledger, evidence_ledger, consequences_ledger=None):
         self.perks = perk_ledger
         self.evidence = evidence_ledger
+        self.consequences = consequences_ledger 
 
     def challenge(
         self,
@@ -53,3 +54,113 @@ class PerkActionService:
         ]
 
         return challenge
+    
+    def deflect(self, guest, accusation_id, day, duration_days=1):
+        if self.consequences is None:
+            raise PerkError("A consequence ledger is required.")
+
+        if self.perks.held.get(guest) != "influence":
+            raise PerkError("Influence perk required.")
+
+        if not self.perks._valid_day(day):
+            raise PerkError("A valid game day is required.")
+
+        if (
+            not isinstance(duration_days, int)
+            or isinstance(duration_days, bool)
+            or not 1 <= duration_days <= 5
+        ):
+            raise PerkError("Duration must be between 1 and 5 days.")
+
+        record = self.consequences.records.get(accusation_id)
+        if (
+            record is None
+            or record.get("type") != "accusation"
+            or record.get("accused") != guest
+        ):
+            raise PerkError("Only the accused can deflect an existing accusation.")
+
+        target = f"accusation:{accusation_id}"
+
+        effect = self.perks.use(
+            guest,
+            target=target,
+            day=day,
+            duration_days=duration_days,
+        )
+
+        self.consequences.deflect_accusation(
+            accusation_id,
+            guest,
+            effect["id"],
+            effect["until_day"],
+        )
+        return record
+
+    def expose(self, guest, accusation_id, effect_id, day):
+        if self.consequences is None:
+            raise PerkError("A consequence ledger is required.")
+
+        if self.perks.held.get(guest) != "protection":
+            raise PerkError("Protection perk required.")
+
+        if not self.perks._valid_day(day):
+            raise PerkError("A valid game day is required.")
+
+        target = f"accusation:{accusation_id}"
+        effect = next(
+            (item for item in self.perks.active if item["id"] == effect_id),
+            None,
+        )
+
+        record = self.consequences.records.get(accusation_id)
+        deflection = record.get("deflection") if record else None
+
+        if (
+            effect is None
+            or effect["perk"] != "influence"
+            or effect["target"] != target
+            or effect["until_day"] <= day
+            or deflection is None
+            or deflection["status"] != "active"
+            or deflection["effect_id"] != effect_id
+        ):
+            raise PerkError("No matching active deflection to expose.")
+
+        self.perks.use(
+            guest,
+            target=target,
+            day=day,
+            against=effect_id,
+        )
+
+        self.consequences.end_deflection(
+            accusation_id,
+            effect_id,
+            guest,
+            reason="countered",
+        )
+
+        self.perks.active = [
+            item for item in self.perks.active
+            if item["id"] != effect_id
+        ]
+        return record
+
+    def expire(self, day, game_over=False):
+        self.perks.expire(day, game_over=game_over)
+
+        if self.consequences is not None:
+            if game_over:
+                for aid, record in self.consequences.records.items():
+                    deflection = record.get("deflection")
+                    if deflection and deflection["status"] == "active":
+                        self.consequences.end_deflection(
+                            aid,
+                            deflection["effect_id"],
+                            "system",
+                            reason="expired",
+                        )
+            else:
+                self.consequences.expire_deflections(day)
+
