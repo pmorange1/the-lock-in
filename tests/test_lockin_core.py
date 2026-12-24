@@ -377,7 +377,7 @@ class EvidenceTests(unittest.TestCase):
             "ben",
             "context",
             "The date may be misleading.",
-            visibility="participants",
+            visibility="private",
             recipients=["ana"],
         )
 
