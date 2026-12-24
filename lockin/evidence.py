@@ -434,14 +434,56 @@ class EvidenceLedger:
         return visible
 
 
-    def visible_challenges(self, viewer, house_record_only=False):
-        return [
-            challenge
-            for challenge in self.challenges
-            if self.access.can_view_consequence(
+    def visible_challenges(
+        self,
+        viewer,
+        house_record_only=False,
+        day=None,
+    ):
+        visible = []
+
+        for challenge in self.challenges:
+            if not self.access.can_view_consequence(
                 viewer,
                 challenge["visibility"],
                 participants=challenge["recipients"],
                 house_record_only=house_record_only,
-            )
-        ]
+            ):
+                continue
+
+            related_discoveries = [
+                discovery
+                for discovery in self.discoveries
+                if discovery["evidence_id"] == challenge["evidence_id"]
+            ]
+
+            concealed_discoveries = [
+                discovery
+                for discovery in related_discoveries
+                if any(
+                    concealment["discovery_id"] == discovery["id"]
+                    and concealment["status"] == "active"
+                    and (
+                        day is None
+                        or day < concealment["until_day"]
+                    )
+                    for concealment in self.concealments
+                )
+            ]
+
+            if concealed_discoveries:
+                if house_record_only:
+                    continue
+
+                if (
+                    not any(
+                        discovery["discoverer"] == viewer
+                        for discovery in concealed_discoveries
+                    )
+                    and not self.access.is_archivist(viewer)
+                ):
+                    continue
+
+            visible.append(challenge)
+
+        return visible
