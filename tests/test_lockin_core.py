@@ -765,6 +765,11 @@ class PerkActionIntegrationTests(unittest.TestCase):
 
         self.service.expire(3)
 
+        self.assertIn(
+            self.evidence.evidence["house-letter"],
+            self.evidence.visible_evidence("ben", day=3),
+        )
+
         self.assertEqual(concealment["status"], "expired")
         self.assertIn(
             discovery,
