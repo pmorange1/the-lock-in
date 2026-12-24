@@ -910,6 +910,66 @@ class PerkActionIntegrationTests(unittest.TestCase):
             self.evidence.visible_discoveries("ben", day=5),
         )
 
+    def test_concealed_evidence_blocks_discovery_and_challenge(self):
+        self.evidence.add(
+            "house-letter",
+            "arch",
+            "House letter",
+            "Original house letter",
+            "Found in the library",
+            visibility="house",
+            house_original=True,
+        )
+
+        discovery = self.evidence.discover(
+            "house-letter",
+            "ana",
+            day=2,
+            visibility="house",
+        )
+
+        self.perks.grant("ana", "discovery")
+        self.service.conceal(
+            "ana",
+            discovery["id"],
+            day=2,
+            duration_days=2,
+        )
+
+        with self.assertRaises(evidence.EvidenceError):
+            self.evidence.discover(
+                "house-letter",
+                "ben",
+                day=2,
+                visibility="house",
+            )
+
+        self.perks.grant("ben", "information")
+
+        with self.assertRaises(evidence.EvidenceError):
+            self.service.challenge(
+                "ben",
+                "house-letter",
+                "context",
+                "I want to challenge this.",
+                day=2,
+            )
+
+        self.assertEqual(self.evidence.challenges, [])
+        self.assertEqual(self.perks.held["ben"], "information")
+
+        # The discoverer and Archivist retain access.
+        self.assertTrue(
+            self.evidence._can_access_evidence(
+                "house-letter", "ana", day=2
+            )
+        )
+        self.assertTrue(
+            self.evidence._can_access_evidence(
+                "house-letter", "arch", day=2
+            )
+        )
+
 
 
 class InfluenceDeflectTests(unittest.TestCase):
