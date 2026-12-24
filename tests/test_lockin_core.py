@@ -714,6 +714,14 @@ class PerkActionIntegrationTests(unittest.TestCase):
             visibility="house",
         )
 
+        challenge = self.evidence.challenge(
+            "house-letter",
+            "ana",
+            "context",
+            "The letter's date may be misleading.",
+            visibility="house",
+        )
+
         original_content = self.evidence.evidence[
             "house-letter"
         ]["content"]
@@ -762,6 +770,18 @@ class PerkActionIntegrationTests(unittest.TestCase):
                 day=2,
             ),
         )
+        self.assertIn(
+            challenge,
+            self.evidence.visible_challenges("ana", day=2),
+        )
+        self.assertIn(
+            challenge,
+            self.evidence.visible_challenges("arch", day=2),
+        )
+        self.assertNotIn(
+            challenge,
+            self.evidence.visible_challenges("ben", day=2),
+        )
 
         self.assertNotIn("ana", self.perks.held)
         self.assertEqual(len(self.perks.used), 1)
@@ -776,6 +796,11 @@ class PerkActionIntegrationTests(unittest.TestCase):
         )
 
         self.service.expire(3)
+
+        self.assertIn(
+            challenge,
+            self.evidence.visible_challenges("ben", day=3),
+        )
 
         self.assertIn(
             self.evidence.evidence["house-letter"],
