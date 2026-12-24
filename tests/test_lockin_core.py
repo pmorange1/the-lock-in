@@ -2,7 +2,7 @@
 import unittest
 from datetime import date, datetime, timezone
 
-from lockin import outcomes, relationships, consequences, perks, messaging, schedule, roles, scenarios,access
+from lockin import outcomes, relationships, consequences, perks, messaging, schedule, roles, scenarios, access, evidence
 
 G = ["ana", "ben", "cat", "dev", "eve"]
 
@@ -324,6 +324,97 @@ class RolesAndScenarios(unittest.TestCase):
             ),
             [],
         )
+
+
+class EvidenceTests(unittest.TestCase):
+    def setUp(self):
+        self.ledger = evidence.EvidenceLedger(archivist="arch")
+        self.original = self.ledger.add(
+            "letter-1",
+            "ana",
+            "The letter",
+            "An original private letter",
+            "Found in the study",
+            visibility="private",
+            recipients=["ben"],
+        )
+
+    def test_private_evidence_blocks_unauthorised_discovery(self):
+        with self.assertRaises(evidence.EvidenceError):
+            self.ledger.discover("letter-1", "cat", day=1)
+
+        self.assertEqual(self.ledger.discoveries, [])
+
+    def test_authorised_recipient_can_discover(self):
+        discovery = self.ledger.discover(
+            "letter-1", "ben", day=1
+        )
+
+        self.assertEqual(discovery["discoverer"], "ben")
+        self.assertEqual(len(self.original["provenance"]), 2)
+
+    def test_archivist_can_access_private_evidence(self):
+        discovery = self.ledger.discover(
+            "letter-1", "arch", day=1
+        )
+
+        self.assertEqual(discovery["discoverer"], "arch")
+
+    def test_private_evidence_blocks_unauthorised_challenge(self):
+        with self.assertRaises(evidence.EvidenceError):
+            self.ledger.challenge(
+                "letter-1",
+                "cat",
+                "authenticity",
+                "This letter is false.",
+            )
+
+        self.assertEqual(self.ledger.challenges, [])
+
+    def test_challenge_visibility_is_enforced(self):
+        challenge = self.ledger.challenge(
+            "letter-1",
+            "ben",
+            "context",
+            "The date may be misleading.",
+            visibility="participants",
+            recipients=["ana"],
+        )
+
+        self.assertIn(challenge, self.ledger.visible_challenges("ana"))
+        self.assertIn(challenge, self.ledger.visible_challenges("ben"))
+        self.assertNotIn(challenge, self.ledger.visible_challenges("cat"))
+        self.assertIn(challenge, self.ledger.visible_challenges("arch"))
+
+    def test_challenge_does_not_change_original_evidence(self):
+        original_content = self.original["content"]
+        original_source = self.original["source"]
+
+        self.ledger.challenge(
+            "letter-1",
+            "ben",
+            "contradiction",
+            "The account conflicts with another statement.",
+        )
+
+        self.assertEqual(self.original["content"], original_content)
+        self.assertEqual(self.original["source"], original_source)
+        self.assertEqual(
+            self.ledger.challenges[0]["status"],
+            "unresolved",
+        )
+
+    def test_unknown_evidence_cannot_be_discovered_or_challenged(self):
+        with self.assertRaises(evidence.EvidenceError):
+            self.ledger.discover("missing", "ana", day=1)
+
+        with self.assertRaises(evidence.EvidenceError):
+            self.ledger.challenge(
+                "missing",
+                "ana",
+                "context",
+                "There is a problem.",
+            )
 
 
 
