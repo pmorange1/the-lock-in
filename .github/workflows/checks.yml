@@ -38,3 +38,6 @@ jobs:
 
       - name: Scenario generation and validation
         run: python case_tools.py check-all
+
+      - name: v2 rules (lockin package)
+        run: python -m unittest discover tests -v

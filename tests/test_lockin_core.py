@@ -1,0 +1,207 @@
+"""Tests for the v2 rules package (lockin/). Run: python -m unittest discover tests"""
+import unittest
+from datetime import date, datetime, timezone
+
+from lockin import outcomes, relationships, consequences, perks, messaging, schedule, roles, scenarios
+
+G = ["ana", "ben", "cat", "dev", "eve"]
+
+
+class Votes(unittest.TestCase):
+    def ballots(self, picks):
+        box = outcomes.BallotBox(G + ["fay", "gus"])
+        for g, p in picks.items():
+            box.lock(g, abstain=True) if p is None else box.lock(g, *p)
+        return box.unseal()
+
+    def test_strict_majority_of_valid_votes_solves(self):
+        r = outcomes.collective_outcome(self.ballots({"ana": ("ben", "money"), "cat": ("ben", "money"),
+                                                     "dev": ("eve", "love"), "eve": None}), "ben", "money")
+        self.assertEqual((r["result"], r["valid"]), ("solved", 3))  # abstention left out of the 3
+        self.assertFalse(r["killer_role_victory"])
+
+    def test_fewer_than_three_valid_is_inconclusive(self):
+        r = outcomes.collective_outcome(self.ballots({"ana": ("ben", "money"), "cat": ("ben", "money"),
+                                                     "dev": None, "eve": None}), "ben", "money")
+        self.assertEqual(r["result"], "inconclusive")
+
+    def test_tie_is_unsolved(self):
+        r = outcomes.collective_outcome(self.ballots({"ana": ("ben", "money"), "cat": ("ben", "money"),
+                                                     "dev": ("eve", "love"), "eve": ("eve", "love")}), "ben", "money")
+        self.assertEqual(r["result"], "unsolved")
+        self.assertTrue(r["killer_role_victory"])
+
+    def test_right_killer_wrong_motive_is_partial(self):
+        r = outcomes.collective_outcome(self.ballots({"ana": ("ben", "love"), "cat": ("ben", "money"),
+                                                     "dev": ("ben", "fear")}), "ben", "money")
+        self.assertEqual(r["result"], "partial")
+        self.assertTrue(r["killer_role_victory"])
+
+    def test_ballot_is_locked_and_complete(self):
+        box = outcomes.BallotBox(G)
+        with self.assertRaises(outcomes.BallotError):
+            box.lock("ana", "ben", None)
+        box.lock("ana", "ben", "money")
+        with self.assertRaises(outcomes.BallotError):
+            box.lock("ana", "cat", "money")
+        with self.assertRaises(outcomes.BallotError):
+            box.lock("zed", "ben", "money")
+        self.assertTrue(box.has_voted("ana"))
+
+    def test_objectives_are_2_1_0_and_partial_must_be_predefined(self):
+        o = dict(full="x", partial=None, failed="z")
+        self.assertEqual(outcomes.objective_score(o, "full"), 2)
+        self.assertEqual(outcomes.objective_score(o, "failed"), 0)
+        with self.assertRaises(ValueError):
+            outcomes.objective_score(o, "partial")
+        self.assertEqual(outcomes.objective_score(dict(o, partial="y"), "partial"), 1)
+
+
+class Relationships(unittest.TestCase):
+    def test_accusation_alone_changes_nothing(self):
+        b = relationships.RelationshipBook()
+        self.assertEqual(b.record("ana", "ben", "accusation"), "trust")
+        self.assertEqual(b.record("ana", "ben", "lie"), "trust")
+
+    def test_breach_worsens_and_recovery_needs_recognition(self):
+        b = relationships.RelationshipBook()
+        b.record("ana", "ben", "formal_breach")
+        self.assertEqual(b.record("ana", "ben", "betrayal"), "broken")
+        self.assertEqual(b.record("ana", "ben", "meaningful_amends"), "broken")
+        self.assertEqual(b.record("ana", "ben", "meaningful_amends", recognised_by_other=True), "strained")
+        self.assertEqual(b.state("ben", "ana"), "trust")  # views are per person
+        self.assertEqual(len(b.history), 4)
+
+
+class Consequences(unittest.TestCase):
+    def test_commitment_needs_every_party_before_a_breach_counts(self):
+        L = consequences.Ledger()
+        c = L.propose_commitment("ana", ["ben"], "keep quiet about the letter")
+        with self.assertRaises(consequences.ConsequenceError):
+            L.breach(c["id"], "ben")  # not formal yet
+        self.assertEqual(L.confirm(c["id"], "ben"), "formal")
+        L.renegotiate(c["id"], "ben", "keep quiet until Day 4")
+        self.assertEqual(c["status"], "proposed")
+        L.confirm(c["id"], "ana")
+        self.assertEqual(L.breach(c["id"], "ana")["status"], "breached")
+
+    def test_accusation_reply_and_repeat(self):
+        L = consequences.Ledger()
+        a = L.accuse("ana", "ben", "was in the study", "the torn invitation")
+        with self.assertRaises(consequences.ConsequenceError):
+            L.reply(a["id"], "cat", "not me")
+        L.reply(a["id"], "ben", "I was in the garden")
+        with self.assertRaises(consequences.ConsequenceError):
+            L.accuse("ana", "ben", "was in the study", "the torn invitation")
+        L.accuse("ana", "ben", "was in the study", "the new photograph")
+
+    def test_disclosure_keeps_original_and_private_stays_private(self):
+        L = consequences.Ledger()
+        d = L.disclose("ana", "the debt", "partial", "Ben owed him money", "participants")
+        L.correct(d["id"], "ana", "It was a loan, not a debt", "correction")
+        self.assertEqual(d["content"], "Ben owed him money")
+        p = L.propose_commitment("cat", ["dev"], "share notes", visibility="private")
+        self.assertNotIn(p, L.visible_to("eve"))
+        self.assertIn(p, L.visible_to("dev"))
+
+
+class Perks(unittest.TestCase):
+    def test_one_unused_perk_single_use_and_counter(self):
+        P = perks.PerkLedger()
+        P.grant("ana", "protection")
+        with self.assertRaises(perks.PerkError):
+            P.grant("ana", "information")
+        e = P.use("ana", target="her letter", day=2, duration_days=1)
+        with self.assertRaises(perks.PerkError):
+            P.use("ana")
+        P.grant("ben", "expose")
+        P.use("ben", day=2, against=e["id"])
+        self.assertEqual(e["countered_by"], "ben")
+        P.grant("cat", "conceal")
+        with self.assertRaises(perks.PerkError):
+            P.use("cat", day=2, against=e["id"])  # wrong counter
+        P.expire(3)
+        self.assertEqual(P.active, [])
+
+
+class Messaging(unittest.TestCase):
+    def test_group_needs_all_approvals_and_hides_pre_join_history(self):
+        po = messaging.PostOffice(archivist="arch")
+        g = po.open_group("ana", at=1)
+        po.invite(g, "ana", "ben")
+        self.assertTrue(po.approve(g, "ana", "ben", at=2))
+        po.send(g, "ana", "before cat", at=3)
+        po.invite(g, "ana", "cat")
+        self.assertFalse(po.approve(g, "ana", "cat", at=4))
+        self.assertTrue(po.approve(g, "ben", "cat", at=5))
+        po.send(g, "ben", "welcome", at=6)
+        self.assertEqual([m["text"] for m in po.read(g, "cat")], ["welcome"])
+        po.leave(g, "cat", at=7)
+        po.send(g, "ana", "after cat left", at=8)
+        po.invite(g, "ana", "cat"); po.approve(g, "ben", "cat", at=9)
+        self.assertEqual([m["text"] for m in po.read(g, "cat")], ["welcome"])  # rejoin restores nothing
+
+    def test_archivist_and_outsiders_cannot_read(self):
+        po = messaging.PostOffice(archivist="arch")
+        d = po.open_direct("ana", "ben", at=1)
+        po.send(d, "ana", "secret", at=2)
+        for who in ("arch", "cat"):
+            with self.assertRaises(messaging.MessagingError):
+                po.read(d, who)
+
+    def test_block_stops_new_messages_but_keeps_history(self):
+        po = messaging.PostOffice()
+        d = po.open_direct("ana", "ben", at=1)
+        po.send(d, "ana", "hello", at=2)
+        po.block("ben", "ana")
+        with self.assertRaises(messaging.MessagingError):
+            po.send(d, "ana", "again", at=3)
+        with self.assertRaises(messaging.MessagingError):
+            po.open_direct("ana", "ben", at=4)
+        self.assertEqual(len(po.read(d, "ben")), 1)
+        po.close_all()
+        with self.assertRaises(messaging.MessagingError):
+            po.send(d, "ben", "late", at=5)
+
+
+class Schedule(unittest.TestCase):
+    def test_london_times_follow_bst(self):
+        self.assertEqual(schedule.release_time(date(2027, 7, 1), 1).astimezone(timezone.utc).hour, 8)
+        self.assertEqual(schedule.release_time(date(2027, 1, 4), 1).astimezone(timezone.utc).hour, 9)
+        s = schedule.house_status(datetime(2027, 7, 2, 20, 30, tzinfo=timezone.utc), date(2027, 7, 1))
+        self.assertEqual((s["day"], s["phase"]), (2, "closed"))  # 21:30 London
+
+    def test_releases_run_once_and_not_while_paused(self):
+        sent = []
+        log = schedule.ReleaseLog("g1", 3)
+        log.paused = True
+        self.assertEqual(log.run("d1-open", lambda: sent.append(1)), "paused")
+        log.paused = False
+        self.assertEqual(log.run("d1-open", lambda: sent.append(1)), "released")
+        self.assertEqual(log.run("d1-open", lambda: sent.append(1)), "already_released")
+        with self.assertRaises(ValueError):
+            log.run("d1-open", lambda: None, game_id="g2", schedule_version=3)
+        self.assertEqual(sent, [1])
+
+
+class RolesAndScenarios(unittest.TestCase):
+    def test_allocation_rules(self):
+        ok = dict(zip(G, ["killer", "witness", "lookout", "insider", "confidant"]))
+        self.assertEqual(roles.validate_allocation(ok), [])
+        self.assertTrue(roles.validate_allocation(dict(ok, eve="killer")))
+        self.assertTrue(roles.validate_allocation(dict(ok, eve="misinformed")))
+        self.assertTrue(roles.validate_allocation({"a": "killer"}))
+        self.assertTrue(roles.validate_allocation(ok, archivist_role="witness"))
+        self.assertNotIn("ability", str(roles.public_role_guide()))
+
+    def test_five_foundations(self):
+        self.assertEqual(len(scenarios.FOUNDATIONS), 5)
+
+    @unittest.expectedFailure
+    def test_role_count_matches_bible(self):
+        # Game Bible 6 says 15 roles; its catalogue lists 14. Remove expectedFailure once confirmed.
+        self.assertEqual(len(roles.ROLES), roles.ROLE_COUNT_SPECIFIED)
+
+
+if __name__ == "__main__":
+    unittest.main()
