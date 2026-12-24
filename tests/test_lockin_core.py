@@ -3,6 +3,7 @@ import unittest
 from datetime import date, datetime, timezone
 
 from lockin import outcomes, relationships, consequences, perks, messaging, schedule, roles, scenarios, access, evidence
+from lockin.perk_actions import PerkActionService
 
 G = ["ana", "ben", "cat", "dev", "eve"]
 
@@ -548,16 +549,6 @@ class EvidenceTests(unittest.TestCase):
 
         self.assertEqual(discovery["discoverer"], "cat")
 
-
-
-
-
-if __name__ == "__main__":
-    unittest.main()
-
-  
-
-
 class AccessPolicyTests(unittest.TestCase):
     def test_missing_viewer_is_denied(self):
         policy = __import__(
@@ -608,3 +599,94 @@ class AccessPolicyTests(unittest.TestCase):
                 "arch", "unknown", {"ana"}
             )
         )
+
+class PerkActionIntegrationTests(unittest.TestCase):
+    def setUp(self):
+        self.perks = perks.PerkLedger()
+        self.evidence = evidence.EvidenceLedger(archivist="arch")
+        self.service = PerkActionService(
+            self.perks,
+            self.evidence,
+        )
+
+        self.evidence.add(
+            "letter-1",
+            "ana",
+            "The letter",
+            "Original letter content",
+            "Found in the study",
+            visibility="private",
+            recipients=["ben"],
+        )
+
+    def test_information_perk_creates_real_challenge(self):
+        self.perks.grant("ben", "information")
+
+        challenge = self.service.challenge(
+            "ben",
+            "letter-1",
+            "context",
+            "The date may be misleading.",
+            day=2,
+        )
+
+        self.assertEqual(len(self.evidence.challenges), 1)
+        self.assertIs(self.evidence.challenges[0], challenge)
+        self.assertNotIn("ben", self.perks.held)
+        self.assertEqual(len(self.perks.used), 1)
+        self.assertEqual(self.perks.active, [])
+
+    def test_failed_challenge_does_not_consume_information(self):
+        self.perks.grant("cat", "information")
+
+        with self.assertRaises(evidence.EvidenceError):
+            self.service.challenge(
+                "cat",
+                "letter-1",
+                "context",
+                "I cannot access this letter.",
+                day=2,
+            )
+
+        self.assertEqual(
+            self.perks.held["cat"],
+            "information",
+        )
+        self.assertEqual(self.perks.used, [])
+        self.assertEqual(self.evidence.challenges, [])
+
+    def test_information_cannot_bypass_evidence_permissions(self):
+        self.perks.grant("cat", "information")
+
+        with self.assertRaises(evidence.EvidenceError):
+            self.service.challenge(
+                "cat",
+                "letter-1",
+                "context",
+                "I want to challenge this.",
+                day=2,
+                visibility="house",
+            )
+
+        self.assertEqual(
+            self.perks.held["cat"],
+            "information",
+        )
+        self.assertEqual(self.evidence.challenges, [])
+
+    def test_information_requires_information_perk(self):
+        self.perks.grant("ben", "protection")
+
+        with self.assertRaises(perks.PerkError):
+            self.service.challenge(
+                "ben",
+                "letter-1",
+                "context",
+                "The date may be misleading.",
+                day=2,
+            )
+
+        self.assertEqual(self.evidence.challenges, [])
+
+if __name__ == "__main__":
+    unittest.main()
