@@ -28,6 +28,8 @@ class EvidenceLedger:
         self.evidence = {}
         self.discoveries = []
         self.challenges = []
+        self.concealments = []
+        self._next_concealment_id = 1
         self._next_discovery_id = 1
         self._next_challenge_id = 1
 
@@ -240,6 +242,143 @@ class EvidenceLedger:
         self.challenges.append(challenge)
         return challenge
 
+    
+    def conceal_discovery(
+        self,
+        discovery_id,
+        concealer,
+        day,
+        duration_days=1,
+    ):
+        discovery = next(
+            (
+                item for item in self.discoveries
+                if item["id"] == discovery_id
+            ),
+            None,
+        )
+
+        if discovery is None:
+            raise EvidenceError("Unknown discovery.")
+
+        if not self._valid_person(concealer):
+            raise EvidenceError("A valid concealer is required.")
+
+        if discovery["discoverer"] != concealer:
+            raise EvidenceError("Only the discoverer can conceal this record.")
+
+        if (
+            not isinstance(day, int)
+            or isinstance(day, bool)
+            or not 1 <= day <= 5
+        ):
+            raise EvidenceError("A valid game day from 1 to 5 is required.")
+
+        if (
+            not isinstance(duration_days, int)
+            or isinstance(duration_days, bool)
+            or not 1 <= duration_days <= 5
+        ):
+            raise EvidenceError("Duration must be between 1 and 5 days.")
+
+        if any(
+            item["discovery_id"] == discovery_id
+            and item["status"] == "active"
+            and item["until_day"] > day
+            for item in self.concealments
+        ):
+            raise EvidenceError("This discovery is already concealed.")
+
+        concealment = {
+            "id": self._next_concealment_id,
+            "discovery_id": discovery_id,
+            "concealer": concealer,
+            "day": day,
+            "until_day": min(day + duration_days, 6),
+            "status": "active",
+        }
+
+        self._next_concealment_id += 1
+        self.concealments.append(concealment)
+        return concealment
+
+    def end_concealment(self, concealment_id, by, reason="countered"):
+        concealment = next(
+            (
+                item for item in self.concealments
+                if item["id"] == concealment_id
+            ),
+            None,
+        )
+
+        if concealment is None or concealment["status"] != "active":
+            raise EvidenceError("No active concealment exists.")
+
+        if reason not in {"countered", "expired"}:
+            raise EvidenceError("Invalid concealment end reason.")
+
+        if not self._valid_person(by):
+            raise EvidenceError("A valid actor is required.")
+
+        concealment["status"] = reason
+        concealment["ended_by"] = by
+        return concealment
+
+    def expire_concealments(self, day):
+        if (
+            not isinstance(day, int)
+            or isinstance(day, bool)
+            or not 1 <= day <= 5
+        ):
+            raise EvidenceError("A valid game day from 1 to 5 is required.")
+
+        for concealment in self.concealments:
+            if (
+                concealment["status"] == "active"
+                and concealment["until_day"] <= day
+            ):
+                concealment["status"] = "expired"
+                concealment["ended_by"] = "system"
+
+    def visible_discoveries(
+        self,
+        viewer,
+        house_record_only=False,
+        day=None,
+    ):
+        visible = []
+
+        for discovery in self.discoveries:
+            if not self.access.can_view_consequence(
+                viewer,
+                discovery["visibility"],
+                participants=discovery["recipients"],
+                house_record_only=house_record_only,
+            ):
+                continue
+
+            active_concealment = any(
+                item["discovery_id"] == discovery["id"]
+                and item["status"] == "active"
+                and (day is None or day < item["until_day"])
+                for item in self.concealments
+            )
+
+            if active_concealment:
+                if house_record_only:
+                    continue
+
+                if (
+                    viewer not in discovery["recipients"]
+                    and not self.access.is_archivist(viewer)
+                ):
+                    continue
+
+            visible.append(discovery)
+
+        return visible
+
+
     def visible_evidence(self, viewer, house_record_only=False):
         return [
             item
@@ -252,17 +391,6 @@ class EvidenceLedger:
             )
         ]
 
-    def visible_discoveries(self, viewer, house_record_only=False):
-        return [
-            discovery
-            for discovery in self.discoveries
-            if self.access.can_view_consequence(
-                viewer,
-                discovery["visibility"],
-                participants=discovery["recipients"],
-                house_record_only=house_record_only,
-            )
-        ]
 
     def visible_challenges(self, viewer, house_record_only=False):
         return [
