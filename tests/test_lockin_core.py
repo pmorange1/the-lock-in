@@ -166,7 +166,7 @@ class Messaging(unittest.TestCase):
         self.assertFalse(po.approve(g, "ana", "cat", at=4))
         self.assertTrue(po.approve(g, "ben", "cat", at=5))
         po.send(g, "ben", "welcome", at=6)
-        self.assertEqual([m["text"] for m in po.read(g, "cat")], ["welcome"])
+        self.assertEqual(po.read(g, "cat"), [])  # rejoining does not restore earlier history
         po.leave(g, "cat", at=7)
         po.send(g, "ana", "after cat left", at=8)
         po.invite(g, "ana", "cat"); po.approve(g, "ben", "cat", at=9)
@@ -193,6 +193,21 @@ class Messaging(unittest.TestCase):
         po.close_all()
         with self.assertRaises(messaging.MessagingError):
             po.send(d, "ben", "late", at=5)
+            
+    
+    def test_direct_conversation_closes_when_either_person_leaves(self):
+        po = messaging.PostOffice()
+        conversation = po.open_direct("ana", "ben", at=1)
+
+        po.send(conversation, "ana", "Hello", at=2)
+        po.leave(conversation, "ben", at=3)
+
+        with self.assertRaises(messaging.MessagingError):
+            po.send(conversation, "ana", "Are you there?", at=4)
+
+        with self.assertRaises(messaging.MessagingError):
+            po.send(conversation, "ben", "One last message", at=4)
+
 
 
 class Schedule(unittest.TestCase):
