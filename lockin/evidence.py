@@ -1,0 +1,178 @@
+
+"""Evidence and discovery records for The Lock-In v2.
+
+Evidence originals are preserved. Discoveries record who found an item and
+when. Challenges record player claims; they never alter the underlying truth.
+"""
+
+from .access import AccessPolicy
+
+VISIBILITY = {"private", "participants", "house"}
+
+CHALLENGE_TYPES = {
+    "authenticity",
+    "context",
+    "contradiction",
+    "unreliable_account",
+    "unsupported_interpretation",
+}
+
+
+class EvidenceError(ValueError):
+    pass
+
+
+class EvidenceLedger:
+    def __init__(self, archivist=None):
+        self.access = AccessPolicy(archivist)
+        self.evidence = {}
+        self.discoveries = []
+        self.challenges = []
+        self._next_discovery_id = 1
+        self._next_challenge_id = 1
+
+    @staticmethod
+    def _valid_person(person):
+        return isinstance(person, str) and bool(person.strip())
+
+    def add(
+        self,
+        evidence_id,
+        creator,
+        title,
+        content,
+        source,
+        visibility="private",
+        recipients=(),
+        house_original=False,
+        day=None,
+    ):
+        if not self._valid_person(creator):
+            raise EvidenceError("Evidence needs a valid creator.")
+
+        if not isinstance(evidence_id, str) or not evidence_id.strip():
+            raise EvidenceError("Evidence needs a unique ID.")
+
+        if evidence_id in self.evidence:
+            raise EvidenceError("Evidence ID already exists.")
+
+        if visibility not in VISIBILITY:
+            raise EvidenceError("Unknown evidence visibility.")
+
+        if not all(isinstance(value, str) and value.strip()
+                   for value in (title, content, source)):
+            raise EvidenceError("Title, content and source are required.")
+
+        people = set(recipients) | {creator}
+
+        if not all(self._valid_person(person) for person in people):
+            raise EvidenceError("Evidence recipients must be valid players.")
+
+        if house_original and visibility != "house":
+            raise EvidenceError("House originals must have House visibility.")
+
+        self.evidence[evidence_id] = {
+            "id": evidence_id,
+            "creator": creator,
+            "title": title,
+            "content": content,
+            "source": source,
+            "visibility": visibility,
+            "recipients": people,
+            "house_original": bool(house_original),
+            "day": day,
+            "provenance": [
+                {"event": "created", "by": creator, "day": day}
+            ],
+        }
+
+        return self.evidence[evidence_id]
+
+    def discover(self, evidence_id, discoverer, day, visibility="private",
+                 recipients=()):
+        item = self.evidence.get(evidence_id)
+
+        if item is None:
+            raise EvidenceError("Unknown evidence item.")
+
+        if not self._valid_person(discoverer):
+            raise EvidenceError("A valid discoverer is required.")
+
+        if visibility not in VISIBILITY:
+            raise EvidenceError("Unknown discovery visibility.")
+
+        people = set(recipients) | {discoverer}
+
+        if not all(self._valid_person(person) for person in people):
+            raise EvidenceError("Discovery recipients must be valid players.")
+
+        discovery = {
+            "id": self._next_discovery_id,
+            "evidence_id": evidence_id,
+            "discoverer": discoverer,
+            "day": day,
+            "visibility": visibility,
+            "recipients": people,
+        }
+
+        self._next_discovery_id += 1
+        self.discoveries.append(discovery)
+        item["provenance"].append(
+            {"event": "discovered", "by": discoverer, "day": day}
+        )
+
+        return discovery
+
+    def challenge(self, evidence_id, challenger, challenge_type, claim):
+        if evidence_id not in self.evidence:
+            raise EvidenceError("Unknown evidence item.")
+
+        if not self._valid_person(challenger):
+            raise EvidenceError("A valid challenger is required.")
+
+        if challenge_type not in CHALLENGE_TYPES:
+            raise EvidenceError("Unknown challenge type.")
+
+        if not isinstance(claim, str) or not claim.strip():
+            raise EvidenceError("A challenge needs an explanation.")
+
+        challenge = {
+            "id": self._next_challenge_id,
+            "evidence_id": evidence_id,
+            "challenger": challenger,
+            "type": challenge_type,
+            "claim": claim,
+            "status": "unresolved",
+        }
+
+        self._next_challenge_id += 1
+        self.challenges.append(challenge)
+        return challenge
+
+    def visible_evidence(self, viewer, house_record_only=False):
+        visible = []
+
+        for item in self.evidence.values():
+            if self.access.can_view_consequence(
+                viewer,
+                item["visibility"],
+                participants=item["recipients"],
+                house_record_only=house_record_only,
+            ):
+                visible.append(item)
+
+        return visible
+
+    def visible_discoveries(self, viewer, house_record_only=False):
+        visible = []
+
+        for discovery in self.discoveries:
+            if self.access.can_view_consequence(
+                viewer,
+                discovery["visibility"],
+                participants=discovery["recipients"],
+                house_record_only=house_record_only,
+            ):
+                visible.append(discovery)
+
+        return visible
