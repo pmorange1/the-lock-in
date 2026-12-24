@@ -5,6 +5,7 @@ Records consequential events only: formal commitments, accusations and disclosur
 The Archivist may inspect these records, but never private messages or notebooks.
 """
 import itertools
+from .access import AccessPolicy
 
 VISIBILITY = ("private", "participants", "house")
 _ids = itertools.count(1)
@@ -17,6 +18,7 @@ class ConsequenceError(ValueError):
 class Ledger:
     def __init__(self, archivist=None):
         self.archivist = archivist
+        self.access = AccessPolicy(archivist)
         self.records = {}
 
     def _add(self, **rec):
@@ -122,25 +124,25 @@ class Ledger:
         return d
 
     def visible_to(self, viewer, house_record_only=False):
-        """Return only records this viewer is authorised to inspect."""
+        """Return only records authorised by the shared access policy."""
         out = []
 
-        for r in self.records.values():
-            if house_record_only:
-                if r["visibility"] == "house":
-                    out.append(r)
-                continue
-
-            if viewer == self.archivist:
-                out.append(r)
-                continue
-
+        for record in self.records.values():
             people = (
-                r.get("parties")
-                or {r.get("accuser"), r.get("accused"), r.get("by")} - {None}
+                record.get("parties")
+                or {
+                    record.get("accuser"),
+                    record.get("accused"),
+                    record.get("by"),
+                } - {None}
             )
 
-            if r["visibility"] == "house" or viewer in people:
-                out.append(r)
+            if self.access.can_view_consequence(
+                viewer,
+                record.get("visibility"),
+                participants=people,
+                house_record_only=house_record_only,
+            ):
+                out.append(record)
 
         return out
