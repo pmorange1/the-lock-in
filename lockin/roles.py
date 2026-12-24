@@ -61,9 +61,14 @@ def public_role_guide():
     ]
 
 
-def validate_allocation(guest_roles, archivist_role=None):
-    """Check a story-first allocation. guest_roles: {guest_id: role_key}."""
+def validate_allocation(
+    guest_roles,
+    archivist_role=None,
+    duplicate_role_details=None,
+):
+    """Validate roles and require meaningful distinctions between duplicates."""
     problems = []
+    duplicate_role_details = duplicate_role_details or {}
     n = len(guest_roles)
 
     if not MIN_GUESTS <= n <= MAX_GUESTS:
@@ -87,5 +92,44 @@ def validate_allocation(guest_roles, archivist_role=None):
         problems.append(
             "The Archivist is outside the guest draw and holds no guest role."
         )
+
+    for role in set(roles):
+        holders = [
+            guest for guest, assigned_role in guest_roles.items()
+            if assigned_role == role
+        ]
+
+        if len(holders) < 2:
+            continue
+
+        details = [
+            duplicate_role_details.get(guest)
+            for guest in holders
+        ]
+
+        fields = ("knowledge", "objective", "ability")
+
+        valid = all(
+            isinstance(item, dict)
+            and all(
+                isinstance(item.get(field), str)
+                and item[field].strip()
+                for field in fields
+            )
+            for item in details
+        )
+
+        if valid:
+            valid = all(
+                len({item[field].strip() for item in details})
+                == len(details)
+                for field in fields
+            )
+
+        if not valid:
+            problems.append(
+                f"Duplicate role '{role}' needs distinct knowledge, "
+                "objective and ability for every guest."
+            )
 
     return problems
