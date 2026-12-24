@@ -49,6 +49,31 @@ class EvidenceLedger:
             item["visibility"],
             participants=item["recipients"],
         )
+        
+    
+    def _validate_sharing_scope(self, item, visibility, people):
+        levels = {
+            "private": 0,
+            "participants": 1,
+            "house": 2,
+        }
+
+        if levels[visibility] > levels[item["visibility"]]:
+            raise EvidenceError(
+                "A record cannot be shared more widely than its evidence."
+            )
+
+        if item["visibility"] != "house":
+            authorised = set(item["recipients"])
+
+            if self.access.archivist_id is not None:
+                authorised.add(self.access.archivist_id)
+
+            if not people.issubset(authorised):
+                raise EvidenceError(
+                    "A record cannot include unauthorised recipients."
+                )
+
 
     def add(
         self,
@@ -87,6 +112,12 @@ class EvidenceLedger:
 
         if not self._valid_people(people):
             raise EvidenceError("Evidence recipients must be valid players.")
+            
+        self._validate_sharing_scope(
+            self.evidence[evidence_id],
+            visibility,
+            people,
+        )
 
         if house_original and visibility != "house":
             raise EvidenceError("House originals must have House visibility.")
@@ -188,6 +219,8 @@ class EvidenceLedger:
 
         if not self._valid_people(people):
             raise EvidenceError("Challenge recipients must be valid players.")
+            
+            
 
         challenge = {
             "id": self._next_challenge_id,
