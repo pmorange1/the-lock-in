@@ -177,6 +177,69 @@ class Perks(unittest.TestCase):
         P.expire(3)
         self.assertEqual(P.active, [])
 
+    
+    def test_invalid_use_does_not_consume_perk(self):
+        P = perks.PerkLedger()
+        P.grant("ana", "information")
+
+        with self.assertRaises(perks.PerkError):
+            P.use("ana", day=2)
+
+        self.assertEqual(P.held["ana"], "information")
+        self.assertEqual(P.used, [])
+
+    def test_invalid_day_and_duration_are_rejected(self):
+        P = perks.PerkLedger()
+        P.grant("ana", "information")
+
+        for day, duration in ((0, 1), (6, 1), (2, 0), (2, 6)):
+            with self.assertRaises(perks.PerkError):
+                P.use(
+                    "ana",
+                    target="letter-1",
+                    day=day,
+                    duration_days=duration,
+                )
+
+        self.assertEqual(P.held["ana"], "information")
+        self.assertEqual(P.used, [])
+
+    def test_counter_cannot_be_used_twice_or_after_expiry(self):
+        P = perks.PerkLedger()
+        P.grant("ana", "protection")
+        effect = P.use(
+            "ana",
+            target="letter-1",
+            day=2,
+            duration_days=1,
+        )
+
+        P.grant("ben", "expose")
+        P.use("ben", day=2, against=effect["id"])
+
+        P.grant("cat", "expose")
+        with self.assertRaises(perks.PerkError):
+            P.use("cat", day=2, against=effect["id"])
+
+        self.assertEqual(P.held["cat"], "expose")
+
+    def test_effect_cannot_be_countered_after_expiry(self):
+        P = perks.PerkLedger()
+        P.grant("ana", "protection")
+        effect = P.use(
+            "ana",
+            target="letter-1",
+            day=2,
+            duration_days=1,
+        )
+
+        P.grant("ben", "expose")
+        with self.assertRaises(perks.PerkError):
+            P.use("ben", day=3, against=effect["id"])
+
+        self.assertEqual(P.held["ben"], "expose")
+
+
 
 class Messaging(unittest.TestCase):
     def test_group_needs_all_approvals_and_hides_pre_join_history(self):
