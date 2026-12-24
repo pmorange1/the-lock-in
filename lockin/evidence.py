@@ -161,11 +161,11 @@ class EvidenceLedger:
         if not self._valid_people(people):
             raise EvidenceError("Discovery recipients must be valid players.")
 
-            self._validate_sharing_scope(
-                self.evidence[evidence_id],
-                visibility,
-                people,
-            )
+        self._validate_sharing_scope(
+            self.evidence[evidence_id],
+            visibility,
+            people,
+        )
         discovery = {
             "id": self._next_discovery_id,
             "evidence_id": evidence_id,
@@ -219,11 +219,11 @@ class EvidenceLedger:
         if not self._valid_people(people):
             raise EvidenceError("Challenge recipients must be valid players.")
             
-            self._validate_sharing_scope(
-                self.evidence[evidence_id],
-                visibility,  
-                people,
-            )
+        self._validate_sharing_scope(
+            self.evidence[evidence_id],
+            visibility,  
+            people,
+        )
 
         challenge = {
             "id": self._next_challenge_id,
