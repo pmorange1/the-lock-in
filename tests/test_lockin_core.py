@@ -742,6 +742,18 @@ class PerkActionIntegrationTests(unittest.TestCase):
             discovery,
             self.evidence.visible_discoveries("ben", day=2),
         )
+        self.assertIn(
+            self.evidence.evidence["house-letter"],
+            self.evidence.visible_evidence("ana", day=2),
+        )
+        self.assertIn(
+            self.evidence.evidence["house-letter"],
+            self.evidence.visible_evidence("arch", day=2),
+        )
+        self.assertNotIn(
+            self.evidence.evidence["house-letter"],
+            self.evidence.visible_evidence("ben", day=2),
+        )  
         self.assertNotIn(
             discovery,
             self.evidence.visible_discoveries(
