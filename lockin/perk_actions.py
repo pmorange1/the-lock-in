@@ -34,6 +34,7 @@ class PerkActionService:
             claim,
             visibility=visibility,
             recipients=recipients,
+            day=day,
         )
 
         self.perks.use(
