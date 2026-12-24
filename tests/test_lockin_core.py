@@ -283,10 +283,55 @@ class RolesAndScenarios(unittest.TestCase):
         self.assertIn("mediator", roles.ROLE_OBJECTIVES)
         self.assertNotIn("ability", str(roles.public_role_guide()))
 
+    
+    def test_duplicate_roles_need_distinct_design(self):
+        allocation = {
+            "ana": "witness",
+            "ben": "witness",
+            "cat": "killer",
+            "dev": "insider",
+            "eve": "confidant",
+        }
+
+        self.assertTrue(roles.validate_allocation(allocation))
+
+    def test_duplicate_roles_allowed_when_all_three_dimensions_differ(self):
+        allocation = {
+            "ana": "witness",
+            "ben": "witness",
+            "cat": "killer",
+            "dev": "insider",
+            "eve": "confidant",
+        }
+
+        details = {
+            "ana": {
+                "knowledge": "saw the arrival",
+                "objective": "protect a friendship",
+                "ability": "share a private observation",
+            },
+            "ben": {
+                "knowledge": "heard the argument",
+                "objective": "expose an old promise",
+                "ability": "request a separate account",
+            },
+        }
+
+        self.assertEqual(
+            roles.validate_allocation(
+                allocation,
+                duplicate_role_details=details,
+            ),
+            [],
+        )
+
+
 
 
 if __name__ == "__main__":
     unittest.main()
+
+  
 
 
 class AccessPolicyTests(unittest.TestCase):
