@@ -253,10 +253,13 @@ class RolesAndScenarios(unittest.TestCase):
     def test_five_foundations(self):
         self.assertEqual(len(scenarios.FOUNDATIONS), 5)
 
-    @unittest.expectedFailure
+    
     def test_role_count_matches_bible(self):
-        # Game Bible 6 says 15 roles; its catalogue lists 14. Remove expectedFailure once confirmed.
         self.assertEqual(len(roles.ROLES), roles.ROLE_COUNT_SPECIFIED)
+        self.assertIn("mediator", roles.ROLES)
+        self.assertIn("mediator", roles.ROLE_OBJECTIVES)
+        self.assertNotIn("ability", str(roles.public_role_guide()))
+
 
 
 if __name__ == "__main__":
