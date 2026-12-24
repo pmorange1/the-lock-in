@@ -135,6 +135,29 @@ class Consequences(unittest.TestCase):
         self.assertNotIn(p, L.visible_to("eve"))
         self.assertIn(p, L.visible_to("dev"))
 
+    
+    def test_archivist_sees_consequences_but_players_respect_visibility(self):
+        L = consequences.Ledger(archivist="arch")
+
+        private = L.propose_commitment(
+            "ana", ["ben"], "keep the letter private", visibility="private"
+        )
+        house = L.accuse(
+            "cat", "dev", "hid the photograph", "the witness account"
+        )
+
+        self.assertIn(private, L.visible_to("arch"))
+        self.assertIn(house, L.visible_to("arch"))
+
+        self.assertIn(private, L.visible_to("ana"))
+        self.assertIn(private, L.visible_to("ben"))
+        self.assertNotIn(private, L.visible_to("cat"))
+
+        self.assertIn(house, L.visible_to("eve"))
+
+        self.assertNotIn(private, L.visible_to("arch", house_record_only=True))
+
+
 
 class Perks(unittest.TestCase):
     def test_one_unused_perk_single_use_and_counter(self):
