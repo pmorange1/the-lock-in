@@ -41,16 +41,41 @@ class EvidenceLedger:
     def _valid_people(cls, people):
         return all(cls._valid_person(person) for person in people)
 
-    def _can_access_evidence(self, evidence_id, viewer):
+    def _can_access_evidence(self, evidence_id, viewer, day=None):
         item = self.evidence.get(evidence_id)
         if item is None:
             return False
 
-        return self.access.can_view_consequence(
+        if not self.access.can_view_consequence(
             viewer,
             item["visibility"],
             participants=item["recipients"],
-        )
+        ):
+            return False
+
+        concealed_discoveries = [
+            discovery
+            for discovery in self.discoveries
+            if discovery["evidence_id"] == evidence_id
+            and any(
+                concealment["discovery_id"] == discovery["id"]
+                and concealment["status"] == "active"
+                and (
+                    day is None
+                    or day < concealment["until_day"]
+                )
+                for concealment in self.concealments
+            )
+        ]
+
+        if concealed_discoveries and not self.access.is_archivist(viewer):
+            if not any(
+                viewer in discovery["recipients"]
+                for discovery in concealed_discoveries
+            ):
+                return False
+
+        return True
         
     
     def _validate_sharing_scope(self, item, visibility, people):
@@ -149,9 +174,11 @@ class EvidenceLedger:
         if not self._valid_person(discoverer):
             raise EvidenceError("A valid discoverer is required.")
 
-        if not self._can_access_evidence(evidence_id, discoverer):
-            raise EvidenceError("Discoverer cannot access this evidence.")
-
+        if not self._can_access_evidence(
+            evidence_id,
+            discoverer,
+            day=day,
+        ):
         if visibility not in VISIBILITY:
             raise EvidenceError("Unknown discovery visibility.")
 
@@ -194,6 +221,7 @@ class EvidenceLedger:
         claim,
         visibility="private",
         recipients=(),
+        day=None,
     ):
         if evidence_id not in self.evidence:
             raise EvidenceError("Unknown evidence item.")
@@ -201,8 +229,11 @@ class EvidenceLedger:
         if not self._valid_person(challenger):
             raise EvidenceError("A valid challenger is required.")
 
-        if not self._can_access_evidence(evidence_id, challenger):
-            raise EvidenceError("Challenger cannot access this evidence.")
+        if not self._can_access_evidence(
+            evidence_id,
+            challenger,
+            day=day,
+        ):
 
         if challenge_type not in CHALLENGE_TYPES:
             raise EvidenceError("Unknown challenge type.")
