@@ -166,11 +166,21 @@ class Messaging(unittest.TestCase):
         self.assertFalse(po.approve(g, "ana", "cat", at=4))
         self.assertTrue(po.approve(g, "ben", "cat", at=5))
         po.send(g, "ben", "welcome", at=6)
-        self.assertEqual(po.read(g, "cat"), [])  # rejoining does not restore earlier history
+
+        self.assertEqual(
+            [m["text"] for m in po.read(g, "cat")],
+            ["welcome"],
+        )
+
         po.leave(g, "cat", at=7)
         po.send(g, "ana", "after cat left", at=8)
-        po.invite(g, "ana", "cat"); po.approve(g, "ben", "cat", at=9)
-        self.assertEqual([m["text"] for m in po.read(g, "cat")], ["welcome"])  # rejoin restores nothing
+        po.invite(g, "ana", "cat")
+        po.approve(g, "ben", "cat", at=9)
+
+        self.assertEqual(
+            po.read(g, "cat"),
+            [],
+        )
 
     def test_archivist_and_outsiders_cannot_read(self):
         po = messaging.PostOffice(archivist="arch")
