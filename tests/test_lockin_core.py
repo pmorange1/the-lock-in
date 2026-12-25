@@ -1086,6 +1086,13 @@ class ArchiveTests(unittest.TestCase):
             a.seal(dict(completeness=True, privacy=True, scoring=True))
         a.seal(dict(completeness=True, privacy=True, scoring=True, safeguarding=True))
         self.assertTrue(a.sealed)
+        with self.assertRaises(self.archive.ArchiveError):
+            a.seal({
+                "completeness": True,
+                "privacy": True,
+                "safeguarding": True,
+                "scoring": True,
+        })
 
 
     def seal(self, archive):
