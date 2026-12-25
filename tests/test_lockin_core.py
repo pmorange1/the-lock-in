@@ -1030,70 +1030,77 @@ class InfluenceDeflectTests(unittest.TestCase):
         self.assertNotIn("cat", self.perks.held)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class ArchiveTests(unittest.TestCase):
     def setUp(self):
         from lockin import archive, evidence as ev, consequences as cq
+
         self.archive = archive
         self.ev = ev.EvidenceLedger(archivist="arch")
         self.cq = cq.Ledger(archivist="arch")
-        self.ev.add("house-letter", "arch", "House letter", "Original", "Library",
-                    visibility="house", house_original=True)
-        self.ev.add("ana-note", "ana", "Ana's note", "Private page", "Notebook",
-                    visibility="private")
-        self.truth = dict(victim="vic", killer="ben", motive="money", chronology=["21:40 study"])
+
+        self.ev.add(
+            "house-letter",
+            "arch",
+            "House letter",
+            "Original",
+            "Library",
+            visibility="house",
+            house_original=True,
+        )
+
+        self.ev.add(
+            "ana-note",
+            "ana",
+            "Ana's note",
+            "Private page",
+            "Notebook",
+            visibility="private",
+        )
+
+        # Even explicit designation must not override private visibility.
+        self.ev.evidence["ana-note"]["archive_designated"] = True
+
+        self.truth = {
+            "victim": "vic",
+            "killer": "ben",
+            "motive": "money",
+            "chronology": ["21:40 study"],
+        }
+
+        self.cq.disclose(
+            "ana",
+            "private secret",
+            "full",
+            "Private information",
+            visibility="private",
+        )
+
+        self.cq.disclose(
+            "ben",
+            "House statement",
+            "public",
+            "Shared statement",
+            visibility="house",
+        )
 
     def build(self, extra=()):
-        return self.archive.build_archive(self.truth, self.ev, self.cq, {"result": "solved"},
-                                          {"ana": {"personal": 2, "role": 1}}, ["ana", "ben"], extra)
-
-    def test_only_shared_story_enters(self):
-        a = self.build()
-        self.seal(a)
-        ids = [e["id"] for e in a.read("ana")["evidence"]]
-        self.assertEqual(ids, ["house-letter"])
-        self.ev.evidence["ana-note"]["archive_designated"] = True
-        a = self.build()
-        self.seal(a)
-        self.assertIn("ana-note", [e["id"] for e in a.read("ana")["evidence"]])
-
-    def test_messages_and_notebooks_are_refused(self):
-        for kind in ("private_message", "group_conversation", "notebook"):
-            with self.assertRaises(self.archive.ArchiveError):
-                self.build(extra=[dict(source_type=kind, visibility="house")])
-
-    def test_access_and_revocation(self):
-        a = self.build()
-        self.seal(a)
-        with self.assertRaises(self.archive.ArchiveError):
-            a.read("stranger")
-        a.revoke("ana")
-        with self.assertRaises(self.archive.ArchiveError):
-            a.read("ana")
-        self.assertEqual(a.read("ben")["truth"]["killer"], "ben")
-
-    def test_archive_has_no_correction_api(self):
-        a = self.build()
-        self.assertFalse(hasattr(a, "correct"))
-        self.assertFalse(hasattr(a, "corrections"))
-
-    def test_seal_needs_all_checks(self):
-        a = self.build()
-        with self.assertRaises(self.archive.ArchiveError):
-            a.seal(dict(completeness=True, privacy=True, scoring=True))
-        a.seal(dict(completeness=True, privacy=True, scoring=True, safeguarding=True))
-        self.assertTrue(a.sealed)
-        with self.assertRaises(self.archive.ArchiveError):
-            a.seal({
-                "completeness": True,
-                "privacy": True,
-                "safeguarding": True,
-                "scoring": True,
-        })
-
+        return self.archive.build_archive(
+            self.truth,
+            self.ev,
+            self.cq,
+            {
+                "result": "solved",
+                "valid": 5,
+                "correct": 4,
+                "ballots": {"ana": {"killer": "ben"}},
+            },
+            {
+                "ana": {"personal": 2, "role": 1},
+                "ben": {"personal": 1, "role": 2},
+            },
+            ["ana", "ben"],
+            extra,
+        )
 
     def seal(self, archive):
         archive.seal({
@@ -1103,6 +1110,103 @@ class ArchiveTests(unittest.TestCase):
             "scoring": True,
         })
 
+    def test_only_house_material_enters(self):
+        archive = self.build()
+        self.seal(archive)
+        record = archive.read("ana")
+
+        self.assertEqual(
+            [item["id"] for item in record["evidence"]],
+            ["house-letter"],
+        )
+
+        self.assertEqual(
+            [item["subject"] for item in record["consequences"]],
+            ["House statement"],
+        )
+
+        self.assertNotIn(
+            "ana-note",
+            [item["id"] for item in record["evidence"]],
+        )
+
+    def test_individual_scores_and_ballots_are_excluded(self):
+        archive = self.build()
+        self.seal(archive)
+        record = archive.read("ana")
+
+        self.assertNotIn("outcomes", record)
+        self.assertNotIn("ballots", record["votes"])
+        self.assertEqual(record["votes"]["result"], "solved")
+        self.assertEqual(record["votes"]["valid"], 5)
+
+    def test_private_messages_and_notebooks_are_rejected(self):
+        for kind in (
+            "private_message",
+            "group_conversation",
+            "notebook",
+        ):
+            with self.subTest(kind=kind):
+                with self.assertRaises(self.archive.ArchiveError):
+                    self.build(
+                        extra=[
+                            {
+                                "source_type": kind,
+                                "visibility": "house",
+                            }
+                        ]
+                    )
+
+    def test_all_additional_material_is_rejected(self):
+        with self.assertRaises(self.archive.ArchiveError):
+            self.build(
+                extra=[
+                    {
+                        "source_type": "shared_story",
+                        "visibility": "house",
+                        "content": "Unapproved material",
+                    }
+                ]
+            )
+
+    def test_access_and_revocation(self):
+        archive = self.build()
+        self.seal(archive)
+
+        with self.assertRaises(self.archive.ArchiveError):
+            archive.read("stranger")
+
+        archive.revoke("ana")
+
+        with self.assertRaises(self.archive.ArchiveError):
+            archive.read("ana")
+
+        self.assertEqual(
+            archive.read("ben")["truth"]["killer"],
+            "ben",
+        )
+
+    def test_archive_has_no_correction_api(self):
+        archive = self.build()
+
+        self.assertFalse(hasattr(archive, "correct"))
+        self.assertFalse(hasattr(archive, "corrections"))
+
+    def test_seal_needs_all_checks(self):
+        archive = self.build()
+
+        with self.assertRaises(self.archive.ArchiveError):
+            archive.seal({
+                "completeness": True,
+                "privacy": True,
+                "scoring": True,
+            })
+
+        self.seal(archive)
+        self.assertTrue(archive.sealed)
+
+        with self.assertRaises(self.archive.ArchiveError):
+            self.seal(archive)
 
     def test_archive_cannot_be_read_before_sealing(self):
         archive = self.build()
@@ -1116,5 +1220,33 @@ class ArchiveTests(unittest.TestCase):
             archive.read("ana")["truth"]["killer"],
             "ben",
         )
+
+    def test_archive_is_a_snapshot(self):
+        archive = self.build()
+        self.seal(archive)
+
+        # Changing the original ledger must not change the Archive.
+        self.ev.evidence["house-letter"]["content"] = "Changed later"
+
+        self.assertEqual(
+            archive.read("ana")["evidence"][0]["content"],
+            "Original",
+        )
+
+        # Changing a returned copy must not change the Archive either.
+        returned = archive.read("ana")
+        returned["truth"]["killer"] = "ana"
+
+        self.assertEqual(
+            archive.read("ana")["truth"]["killer"],
+            "ben",
+        )
+
+
+
+if __name__ == "__main__":
+    unittest.main()
+
+
 
 
