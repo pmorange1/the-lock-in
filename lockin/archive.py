@@ -66,10 +66,16 @@ class Archive:
             raise ArchiveError("Can't seal until these checks pass: " + ", ".join(missing))
         self.sealed = True
 
+    
     def read(self, viewer):
+        if not self.sealed:
+            raise ArchiveError("The Archive is not yet sealed.")
+
         if viewer not in self._participants or viewer in self._revoked:
             raise ArchiveError("Archive access is limited to participants.")
+
         return copy.deepcopy(self._sections)
+
 
     def revoke(self, participant):
         self._revoked.add(participant)  # the shared record itself is untouched
