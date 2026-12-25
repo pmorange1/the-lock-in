@@ -58,6 +58,8 @@ class Archive:
 
     def seal(self, checks):
         """checks: dict of the pre-seal checks (Bible 17) -> bool."""
+        if self.sealed:
+            raise ArchiveError("The Archive has already been sealed.")
         needed = {"completeness", "privacy", "safeguarding", "scoring"}
         missing = sorted(k for k in needed if not checks.get(k))
         if missing:
