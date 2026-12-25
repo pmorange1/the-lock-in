@@ -556,6 +556,70 @@ class EvidenceTests(unittest.TestCase):
 
         self.assertEqual(discovery["discoverer"], "cat")
 
+    def test_private_discovery_provenance_is_hidden_from_other_players(self):
+        self.ledger.add(
+            "house-letter",
+            "arch",
+            "House letter",
+            "Original letter",
+            "The library",
+            visibility="house",
+            house_original=True,
+        )
+
+        private_discovery = self.ledger.discover(
+            "house-letter",
+            "ana",
+            day=2,
+            visibility="private",
+        )
+
+        house_discovery = self.ledger.discover(
+            "house-letter",
+            "ben",
+            day=2,
+            visibility="house",
+        )
+
+        ben_evidence = self.ledger.visible_evidence("ben")[0]
+        ana_evidence = self.ledger.visible_evidence("ana")[0]
+        archivist_evidence = self.ledger.visible_evidence("arch")[0]
+
+        ben_discoveries = [
+            entry
+            for entry in ben_evidence["provenance"]
+            if entry["event"] == "discovered"
+        ]
+
+        self.assertEqual(
+            [entry["by"] for entry in ben_discoveries],
+            ["ben"],
+        )
+
+        self.assertEqual(
+            len([
+                entry
+                for entry in ana_evidence["provenance"]
+                if entry["event"] == "discovered"
+            ]),
+            2,
+        )
+
+        self.assertEqual(
+            len([
+                entry
+                for entry in archivist_evidence["provenance"]
+                if entry["event"] == "discovered"
+            ]),
+            2,
+        )
+
+        # The original record retains the complete history.
+        self.assertEqual(
+            len(self.ledger.evidence["house-letter"]["provenance"]),
+            3,
+        )
+
 class AccessPolicyTests(unittest.TestCase):
     def test_missing_viewer_is_denied(self):
         policy = __import__(
@@ -759,9 +823,23 @@ class PerkActionIntegrationTests(unittest.TestCase):
             self.evidence.visible_evidence("arch", day=2),
         )
         # The House original stays visible: only the discovery record is hidden.
-        self.assertIn(
-            self.evidence.evidence["house-letter"],
-            self.evidence.visible_evidence("ben", day=2),
+        ben_evidence = self.evidence.visible_evidence(
+            "ben",
+            day=2,
+        )[0]
+
+        self.assertEqual(
+            ben_evidence["content"],
+            original_content,
+        )
+
+        self.assertEqual(
+            [
+                entry["by"]
+                for entry in ben_evidence["provenance"]
+                if entry["event"] == "discovered"
+            ],
+            [],
         )
         self.assertNotIn(
             discovery,
@@ -1240,6 +1318,38 @@ class ArchiveTests(unittest.TestCase):
         self.assertEqual(
             archive.read("ana")["truth"]["killer"],
             "ben",
+        )
+
+    def test_archive_preserves_complete_discovery_provenance(self):
+        self.ev.discover(
+            "house-letter",
+            "ana",
+            day=2,
+            visibility="private",
+        )
+
+        self.ev.discover(
+            "house-letter",
+            "ben",
+            day=2,
+            visibility="house",
+        )
+
+        archive = self.build()
+        self.seal(archive)
+
+        record = archive.read("ana")
+        archived_evidence = record["evidence"][0]
+
+        discoveries = [
+            entry
+            for entry in archived_evidence["provenance"]
+            if entry["event"] == "discovered"
+        ]
+
+        self.assertEqual(
+            [entry["by"] for entry in discoveries],
+            ["ana", "ben"],
         )
 
 
