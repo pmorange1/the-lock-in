@@ -1056,7 +1056,9 @@ class ArchiveTests(unittest.TestCase):
         ids = [e["id"] for e in a.read("ana")["evidence"]]
         self.assertEqual(ids, ["house-letter"])
         self.ev.evidence["ana-note"]["archive_designated"] = True
-        self.assertIn("ana-note", [e["id"] for e in self.build().read("ana")["evidence"]])
+        a = self.build()
+        self.seal(a)
+        self.assertIn("ana-note", [e["id"] for e in a.read("ana")["evidence"]])
 
     def test_messages_and_notebooks_are_refused(self):
         for kind in ("private_message", "group_conversation", "notebook"):
