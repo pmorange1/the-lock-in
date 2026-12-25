@@ -1,16 +1,15 @@
-"""Permanent participant Archive (Game Bible 15).
+"""Permanent participant Archive.
 
 Built once, at game close, from official House material and records meant for the
 shared story. Private messages, group conversations and personal notebooks are
-never accepted. Private or participant-only records enter only when they were
-disclosed to the House or explicitly designated for the shared story.
+never accepted. Private or participant-only records enter only when disclosed
+to the House or explicitly designated for the shared story.
 
-After sealing, the game cannot reopen. Corrections need an author, date and reason,
-keep the previous version, and can never change the truth, votes or outcomes.
+Once sealed, the Archive is immutable. Errors must be resolved before sealing.
+Access can be revoked without changing the archived record.
 """
 import copy
 
-LOCKED_SECTIONS = {"truth", "votes", "outcomes"}
 FORBIDDEN_SOURCES = {"private_message", "group_conversation", "notebook"}
 
 
@@ -55,7 +54,6 @@ class Archive:
         self._sections = sections
         self._participants = set(participants)
         self._revoked = set()
-        self.corrections = []
         self.sealed = False
 
     def seal(self, checks):
@@ -80,17 +78,4 @@ class Archive:
     def revoke(self, participant):
         self._revoked.add(participant)  # the shared record itself is untouched
 
-    def correct(self, section, index, field, new_value, by, date, reason):
-        if section in LOCKED_SECTIONS:
-            raise ArchiveError("Corrections can't change the truth, votes or outcomes.")
-        if not (by and date and reason):
-            raise ArchiveError("A correction needs who authorised it, the date and the reason.")
-        try:
-            record = self._sections[section][index]
-        except (KeyError, IndexError, TypeError) as exc:
-            raise ArchiveError("Unknown Archive record.") from exc
-        self.corrections.append(dict(section=section, index=index, field=field,
-                                     previous=record.get(field), new=new_value,
-                                     by=by, date=date, reason=reason))
-        record[field] = new_value
-        return self.corrections[-1]
+   
