@@ -441,6 +441,24 @@ class EvidenceLedger:
     ):
         visible = []
 
+        visible_discovery_records = self.visible_discoveries(
+            viewer,
+            house_record_only=house_record_only,
+            day=day,
+        )
+
+        visible_discovery_ids = {
+            discovery["id"]
+            for discovery in visible_discovery_records
+        }
+
+        # Compatibility for provenance entries created before discovery IDs
+        # were included in them.
+        visible_discovery_keys = {
+            (discovery["discoverer"], discovery["day"])
+            for discovery in visible_discovery_records
+        }
+
         for item in self.evidence.values():
             if not self.access.can_view_consequence(
                 viewer,
@@ -483,7 +501,25 @@ class EvidenceLedger:
                 ):
                     continue
 
-            visible.append(item)
+            # Return a filtered copy. Never modify the original record:
+            # the complete provenance remains available to the Archivist
+            # and the post-game Archive.
+            visible_item = dict(item)
+            visible_item["provenance"] = [
+                entry
+                for entry in item.get("provenance", [])
+                if entry.get("event") != "discovered"
+                or (
+                    entry.get("discovery_id") in visible_discovery_ids
+                    if "discovery_id" in entry
+                    else (
+                        entry.get("by"),
+                        entry.get("day"),
+                    ) in visible_discovery_keys
+                )
+            ]
+
+            visible.append(visible_item)
 
         return visible
 
