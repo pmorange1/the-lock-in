@@ -1052,6 +1052,7 @@ class ArchiveTests(unittest.TestCase):
 
     def test_only_shared_story_enters(self):
         a = self.build()
+        self.seal(a)
         ids = [e["id"] for e in a.read("ana")["evidence"]]
         self.assertEqual(ids, ["house-letter"])
         self.ev.evidence["ana-note"]["archive_designated"] = True
@@ -1064,6 +1065,7 @@ class ArchiveTests(unittest.TestCase):
 
     def test_access_and_revocation(self):
         a = self.build()
+        self.seal(a)
         with self.assertRaises(self.archive.ArchiveError):
             a.read("stranger")
         a.revoke("ana")
@@ -1086,3 +1088,28 @@ class ArchiveTests(unittest.TestCase):
             a.seal(dict(completeness=True, privacy=True, scoring=True))
         a.seal(dict(completeness=True, privacy=True, scoring=True, safeguarding=True))
         self.assertTrue(a.sealed)
+
+
+    def seal(self, archive):
+        archive.seal({
+            "completeness": True,
+            "privacy": True,
+            "safeguarding": True,
+            "scoring": True,
+        })
+
+
+    def test_archive_cannot_be_read_before_sealing(self):
+        archive = self.build()
+
+        with self.assertRaises(self.archive.ArchiveError):
+            archive.read("ana")
+
+        self.seal(archive)
+
+        self.assertEqual(
+            archive.read("ana")["truth"]["killer"],
+            "ben",
+        )
+
+
