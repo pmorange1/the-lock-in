@@ -1075,14 +1075,10 @@ class ArchiveTests(unittest.TestCase):
             a.read("ana")
         self.assertEqual(a.read("ben")["truth"]["killer"], "ben")
 
-    def test_corrections_are_traceable_and_cannot_touch_results(self):
+    def test_archive_has_no_correction_api(self):
         a = self.build()
-        with self.assertRaises(self.archive.ArchiveError):
-            a.correct("truth", 0, "killer", "eve", "arch", "2027-01-02", "typo")
-        with self.assertRaises(self.archive.ArchiveError):
-            a.correct("evidence", 0, "title", "House letter (1923)", "arch", None, "date")
-        c = a.correct("evidence", 0, "title", "House letter (1923)", "arch", "2027-01-02", "missing year")
-        self.assertEqual(c["previous"], "House letter")
+        self.assertFalse(hasattr(a, "correct"))
+        self.assertFalse(hasattr(a, "corrections"))
 
     def test_seal_needs_all_checks(self):
         a = self.build()
