@@ -215,7 +215,12 @@ class EvidenceLedger:
         self.discoveries.append(discovery)
 
         self.evidence[evidence_id]["provenance"].append(
-            {"event": "discovered", "by": discoverer, "day": day}
+            {
+                "event": "discovered",
+                "discovery_id": discovery["id"],
+                "by": discoverer,
+                "day": day,
+            }
         )
 
         return discovery
