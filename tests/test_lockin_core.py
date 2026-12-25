@@ -758,10 +758,11 @@ class PerkActionIntegrationTests(unittest.TestCase):
             self.evidence.evidence["house-letter"],
             self.evidence.visible_evidence("arch", day=2),
         )
-        self.assertNotIn(
+        # The House original stays visible: only the discovery record is hidden.
+        self.assertIn(
             self.evidence.evidence["house-letter"],
             self.evidence.visible_evidence("ben", day=2),
-        )  
+        )
         self.assertNotIn(
             discovery,
             self.evidence.visible_discoveries(
@@ -910,66 +911,41 @@ class PerkActionIntegrationTests(unittest.TestCase):
             self.evidence.visible_discoveries("ben", day=5),
         )
 
-    def test_concealed_evidence_blocks_discovery_and_challenge(self):
+    def test_concealment_never_blocks_other_routes_to_a_house_original(self):
+        """Game Bible 7: two independent routes; House originals can't be hidden."""
         self.evidence.add(
-            "house-letter",
-            "arch",
-            "House letter",
-            "Original house letter",
-            "Found in the library",
-            visibility="house",
-            house_original=True,
+            "house-letter", "arch", "House letter", "Original house letter",
+            "Found in the library", visibility="house", house_original=True,
         )
-
-        discovery = self.evidence.discover(
-            "house-letter",
-            "ana",
-            day=2,
-            visibility="house",
-        )
-
+        discovery = self.evidence.discover("house-letter", "ana", day=2, visibility="house")
         self.perks.grant("ana", "discovery")
-        self.service.conceal(
-            "ana",
-            discovery["id"],
-            day=2,
-            duration_days=2,
-        )
+        self.service.conceal("ana", discovery["id"], day=2, duration_days=2)
 
-        with self.assertRaises(evidence.EvidenceError):
-            self.evidence.discover(
-                "house-letter",
-                "ben",
-                day=2,
-                visibility="house",
-            )
-
+        # Ben's own route still works, and he can challenge the original.
+        ben_found = self.evidence.discover("house-letter", "ben", day=2, visibility="house")
         self.perks.grant("ben", "information")
+        self.service.challenge("ben", "house-letter", "context", "I want to challenge this.", day=2)
+        self.assertEqual(len(self.evidence.challenges), 1)
+        self.assertNotIn("ben", self.perks.held)
+
+        # Only Ana's discovery record is hidden from him.
+        self.assertNotIn(discovery, self.evidence.visible_discoveries("ben", day=2))
+        self.assertIn(ben_found, self.evidence.visible_discoveries("ben", day=2))
+
+    def test_concealment_still_delays_shared_non_house_evidence(self):
+        self.evidence.add(
+            "ana-note", "ana", "Ana's note", "A copied page", "Ana's notebook",
+            visibility="participants", recipients=("ben",),
+        )
+        discovery = self.evidence.discover("ana-note", "ana", day=2, visibility="private")
+        self.perks.grant("ana", "discovery")
+        self.service.conceal("ana", discovery["id"], day=2, duration_days=1)
 
         with self.assertRaises(evidence.EvidenceError):
-            self.service.challenge(
-                "ben",
-                "house-letter",
-                "context",
-                "I want to challenge this.",
-                day=2,
-            )
-
-        self.assertEqual(self.evidence.challenges, [])
-        self.assertEqual(self.perks.held["ben"], "information")
-
-        # The discoverer and Archivist retain access.
-        self.assertTrue(
-            self.evidence._can_access_evidence(
-                "house-letter", "ana", day=2
-            )
-        )
-        self.assertTrue(
-            self.evidence._can_access_evidence(
-                "house-letter", "arch", day=2
-            )
-        )
-
+            self.evidence.discover("ana-note", "ben", day=2, visibility="private")
+        self.assertTrue(self.evidence._can_access_evidence("ana-note", "ana", day=2))
+        self.assertTrue(self.evidence._can_access_evidence("ana-note", "arch", day=2))
+        self.assertTrue(self.evidence._can_access_evidence("ana-note", "ben", day=3))
 
 
 class InfluenceDeflectTests(unittest.TestCase):
@@ -1056,3 +1032,57 @@ class InfluenceDeflectTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ArchiveTests(unittest.TestCase):
+    def setUp(self):
+        from lockin import archive, evidence as ev, consequences as cq
+        self.archive = archive
+        self.ev = ev.EvidenceLedger(archivist="arch")
+        self.cq = cq.Ledger(archivist="arch")
+        self.ev.add("house-letter", "arch", "House letter", "Original", "Library",
+                    visibility="house", house_original=True)
+        self.ev.add("ana-note", "ana", "Ana's note", "Private page", "Notebook",
+                    visibility="private")
+        self.truth = dict(victim="vic", killer="ben", motive="money", chronology=["21:40 study"])
+
+    def build(self, extra=()):
+        return self.archive.build_archive(self.truth, self.ev, self.cq, {"result": "solved"},
+                                          {"ana": {"personal": 2, "role": 1}}, ["ana", "ben"], extra)
+
+    def test_only_shared_story_enters(self):
+        a = self.build()
+        ids = [e["id"] for e in a.read("ana")["evidence"]]
+        self.assertEqual(ids, ["house-letter"])
+        self.ev.evidence["ana-note"]["archive_designated"] = True
+        self.assertIn("ana-note", [e["id"] for e in self.build().read("ana")["evidence"]])
+
+    def test_messages_and_notebooks_are_refused(self):
+        for kind in ("private_message", "group_conversation", "notebook"):
+            with self.assertRaises(self.archive.ArchiveError):
+                self.build(extra=[dict(source_type=kind, visibility="house")])
+
+    def test_access_and_revocation(self):
+        a = self.build()
+        with self.assertRaises(self.archive.ArchiveError):
+            a.read("stranger")
+        a.revoke("ana")
+        with self.assertRaises(self.archive.ArchiveError):
+            a.read("ana")
+        self.assertEqual(a.read("ben")["truth"]["killer"], "ben")
+
+    def test_corrections_are_traceable_and_cannot_touch_results(self):
+        a = self.build()
+        with self.assertRaises(self.archive.ArchiveError):
+            a.correct("truth", 0, "killer", "eve", "arch", "2027-01-02", "typo")
+        with self.assertRaises(self.archive.ArchiveError):
+            a.correct("evidence", 0, "title", "House letter (1923)", "arch", None, "date")
+        c = a.correct("evidence", 0, "title", "House letter (1923)", "arch", "2027-01-02", "missing year")
+        self.assertEqual(c["previous"], "House letter")
+
+    def test_seal_needs_all_checks(self):
+        a = self.build()
+        with self.assertRaises(self.archive.ArchiveError):
+            a.seal(dict(completeness=True, privacy=True, scoring=True))
+        a.seal(dict(completeness=True, privacy=True, scoring=True, safeguarding=True))
+        self.assertTrue(a.sealed)

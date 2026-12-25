@@ -68,7 +68,13 @@ class EvidenceLedger:
             )
         ]
 
-        if concealed_discoveries and not self.access.is_archivist(viewer):
+        # A concealment delays a discovery record; it never hides an original
+        # House artefact, so every other discovery route stays open (Bible 7).
+        if (
+            concealed_discoveries
+            and not item["house_original"]
+            and not self.access.is_archivist(viewer)
+        ):
             if not any(
                 viewer in discovery["recipients"]
                 for discovery in concealed_discoveries
@@ -453,7 +459,7 @@ class EvidenceLedger:
                 for concealment in self.concealments
             )
 
-            if concealed:
+            if concealed and not item["house_original"]:
                 if house_record_only:
                     continue
 

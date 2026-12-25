@@ -32,6 +32,10 @@ players see changes. Every module is pure Python with tests in
 | `lockin/perks.py` | 11.3 | **Working:** one unused perk, single use, durations, counters that can't be countered, all expire at game end |
 | `lockin/messaging.py` | 7.5, 10.4, 13 | **Working (in memory):** direct and group, all-member approval, no pre-join history, rejoin restores nothing, block, Archivist has no access, close at game end |
 | `lockin/schedule.py` | 8 | **Working:** Europe/London 09:00/12:00/21:00, day themes, release log that never repeats and does nothing while paused |
+| `lockin/access.py` | 13 | **Working:** one deny-by-default policy shared by records, evidence and messages; the Archivist never reads correspondence |
+| `lockin/evidence.py` | 7 | **Working:** originals kept with provenance, discoveries, challenges, sharing never wider than the source. A concealment delays a discovery record but never hides a House original |
+| `lockin/perk_actions.py` | 11.3 | Working, but see "Perk semantics" below |
+| `lockin/archive.py` | 15 | **Working:** shared story only, messages and notebooks refused, participant-only access with revocation, traceable corrections that can't touch truth, votes or outcomes, four pre-seal checks |
 
 ## Next steps (not started)
 
@@ -44,6 +48,7 @@ players see changes. Every module is pure Python with tests in
 
 ## Contradictions and decisions to resolve
 
-- **Role count:** Game Bible 6 says "15 guest roles plus a hidden Misinformed condition", but its catalogue lists 14 roles besides Misinformed. A test is marked as an expected failure until the 15th role is named, or the count corrected.
+- **Role count:** resolved in this PR by adding the Mediator as the 15th role. The Game Bible still needs updating to list it.
+- **Perk semantics:** the Bible's perk table says Information = an extra prepared clue (countered by Challenge: ask for a second source); Influence = ask the House to investigate (Deflect narrows it); Discovery = unlock an extra clue (Conceal delays it); Protection = shield personal information from a House disclosure (Expose opens a route). `perk_actions.py` currently uses Information to file a challenge, Influence to deflect an accusation, Discovery to conceal, and Protection to expose. Decide which is right before storage is built.
 - **Motive list for the ballot** (Plan 15): the ballot takes a motive key; the list of motives and how answers are matched aren't decided yet.
 - Retention periods, account deletion and the Archive, Archivist absence fallback, portrait consent, and void-game records are still open (Plan 15).
