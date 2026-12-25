@@ -581,10 +581,18 @@ class EvidenceTests(unittest.TestCase):
             visibility="house",
         )
 
-        ben_evidence = self.ledger.visible_evidence("ben")[0]
-        ana_evidence = self.ledger.visible_evidence("ana")[0]
-        archivist_evidence = self.ledger.visible_evidence("arch")[0]
-
+        ben_evidence = next(
+            item for item in self.ledger.visible_evidence("ben")
+            if item["id"] == "house-letter"
+        )
+        ana_evidence = next(
+            item for item in self.ledger.visible_evidence("ana")
+            if item["id"] == "house-letter"
+        )
+        archivist_evidence = next(
+            item for item in self.ledger.visible_evidence("arch")
+            if item["id"] == "house-letter"
+        )
         ben_discoveries = [
             entry
             for entry in ben_evidence["provenance"]
@@ -823,10 +831,14 @@ class PerkActionIntegrationTests(unittest.TestCase):
             self.evidence.visible_evidence("arch", day=2),
         )
         # The House original stays visible: only the discovery record is hidden.
-        ben_evidence = self.evidence.visible_evidence(
-            "ben",
-            day=2,
-        )[0]
+        ben_evidence = next(
+            item
+            for item in self.evidence.visible_evidence(
+                "ben",
+                day=2,
+            )
+            if item["id"] == "house-letter"
+        )
 
         self.assertEqual(
             ben_evidence["content"],
