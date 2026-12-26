@@ -1,5 +1,6 @@
 
 """Tests for the achievement event ledger."""
+
 import unittest
 
 from lockin.achievements import AchievementError, AchievementLedger
@@ -7,7 +8,7 @@ from lockin.achievements import AchievementError, AchievementLedger
 
 DEFINITIONS = {
     "role": {"witness": ("detail_one", "detail_two")},
-    "personal": {"protect": ("first_action", "second_action")},
+    "personal": {"protect_1": ("milestone_1", "milestone_2")},
 }
 
 
@@ -21,17 +22,27 @@ class AchievementLedgerTests(unittest.TestCase):
             DEFINITIONS,
         )
 
-    def record(self, event_id, criterion="detail_one", source_id=None,
-               category="role", objective_id="witness", player="ana"):
+    def record(
+        self,
+        event_id,
+        criterion="detail_one",
+        source_id=None,
+        category="role",
+        objective_id="witness",
+        player="ana",
+        source_type="game_event",
+        source_metadata=None,
+    ):
         return self.ledger.record(
             event_id=event_id,
             player_id=player,
             category=category,
             objective_id=objective_id,
             criterion_id=criterion,
-            source_type="game_event",
+            source_type=source_type,
             source_id=source_id or event_id,
             occurred_at="2026-12-26T12:00:00Z",
+            source_metadata=source_metadata,
         )
 
     def test_new_event_is_pending_and_contains_metadata_only(self):
@@ -110,20 +121,91 @@ class AchievementLedgerTests(unittest.TestCase):
             self.record("event-3", category="mystery")
 
     def test_personal_objective_is_separate_from_role_objective(self):
-        self.record(
+        event = self.record(
             "event-1",
-            criterion="first_action",
+            criterion="milestone_1",
             category="personal",
-            objective_id="protect",
+            objective_id="protect_1",
+            source_type="protection_action",
+            source_metadata={
+                "target_id": "ben",
+                "route_id": "route-1",
+                "action_id": "action-1",
+            },
         )
+
+        self.assertEqual(event["status"], "pending")
+        self.assertEqual(event["source_type"], "protection_action")
+        self.assertNotIn("content", event["source_metadata"])
+
         self.ledger.verify("event-1", self.archivist)
+
         self.assertEqual(
-            self.ledger.objective_points("ana", "personal", "protect"),
+            self.ledger.objective_points("ana", "personal", "protect_1"),
             1,
         )
         self.assertEqual(
             self.ledger.objective_points("ana", "role", "witness"),
             0,
+        )
+
+    def test_personal_event_rejects_wrong_event_type(self):
+        with self.assertRaises(AchievementError):
+            self.record(
+                "event-1",
+                criterion="milestone_1",
+                category="personal",
+                objective_id="protect_1",
+                source_type="disclosure",
+                source_metadata={
+                    "fact_id": "fact-1",
+                    "audience_id": "ben",
+                },
+            )
+
+    def test_personal_event_requires_metadata(self):
+        with self.assertRaises(AchievementError):
+            self.record(
+                "event-1",
+                criterion="milestone_1",
+                category="personal",
+                objective_id="protect_1",
+                source_type="protection_action",
+            )
+
+    def test_personal_event_rejects_incomplete_metadata(self):
+        with self.assertRaises(AchievementError):
+            self.record(
+                "event-1",
+                criterion="milestone_1",
+                category="personal",
+                objective_id="protect_1",
+                source_type="protection_action",
+                source_metadata={
+                    "target_id": "ben",
+                    "route_id": "route-1",
+                },
+            )
+
+    def test_returned_metadata_is_a_defensive_copy(self):
+        metadata = {
+            "target_id": "ben",
+            "route_id": "route-1",
+            "action_id": "action-1",
+        }
+        event = self.record(
+            "event-1",
+            criterion="milestone_1",
+            category="personal",
+            objective_id="protect_1",
+            source_type="protection_action",
+            source_metadata=metadata,
+        )
+
+        event["source_metadata"]["target_id"] = "changed"
+        self.assertEqual(
+            self.ledger.events["event-1"]["source_metadata"]["target_id"],
+            "ben",
         )
 
     def test_verified_event_cannot_be_verified_again(self):
