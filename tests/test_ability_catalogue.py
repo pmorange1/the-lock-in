@@ -50,6 +50,39 @@ class AbilityCatalogueTests(unittest.TestCase):
             with self.subTest(ability=ability["key"]):
                 self.assertIs(ability["does_not_auto_score"], True)
 
+    def test_confidant_withholding_does_not_qualify(self):
+        ability = ability_for_role("confidant")
+        support = ability["objective_support"].lower()
+
+        self.assertIn("recorded disclosure", support)
+        self.assertIn("partial disclosure", support)
+        self.assertIn("keeping information private does not score", support)
+        self.assertIn("different detail", support)
+        self.assertIn("separate interaction", support)
+
+    def test_fraud_partner_has_distinct_disclosure_and_use_actions(self):
+        ability = ability_for_role("fraud_partner")
+        input_spec = ability["input"]
+        support = ability["objective_support"].lower()
+
+        self.assertEqual(
+            input_spec["actions"],
+            [
+                "conceal",
+                "disclose",
+                "partial_disclose",
+                "use_to_advance_scheme",
+            ],
+        )
+        self.assertTrue(input_spec["use_requires_different_detail"])
+        self.assertTrue(input_spec["use_requires_recorded_scheme_advancement"])
+
+        self.assertIn("disclosure", support)
+        self.assertIn("different established detail", support)
+        self.assertIn("separate recorded interaction", support)
+        self.assertIn("advance another part of the scheme", support)
+        self.assertIn("concealment alone satisfies neither", support)
+
 
 if __name__ == "__main__":
     unittest.main()
