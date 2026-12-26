@@ -33,7 +33,7 @@ HERE = os.getcwd()
 # Keep the ability log out of the live data folder while testing.
 abilities.LOG_PATH = __import__("pathlib").Path(tempfile.mkdtemp(prefix="lockin-selftest-")) / "ability_log.json"
 BAD = re.compile(r"<<|>>|[{}]|None")
-HUMANS[:5]
+HUMANS = [f"Test Player {i}" for i in range(1, 13)]
 REQ = {"cotswolds": "kitty_thief", "chalet": "router", "offsite": "fraud_partner"}
 cases = list_cases()
 assert len(cases) >= 4, cases
@@ -331,7 +331,7 @@ print("ALL CHECKS PASSED")
 def check_generation_failure_safety():
     enrolments = [
         {"account_id": f"test-account-{i}", "player_name": name}
-        for i, name in enumerate(HUMANS[:4], start=1)
+        for i, name in enumerate(HUMANS[:5], start=1)
     ]
     original_enrolments = [dict(item) for item in enrolments]
 
