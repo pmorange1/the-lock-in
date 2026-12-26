@@ -6,7 +6,7 @@ The store records event metadata, never message or conversation contents.
 """
 
 from copy import deepcopy
-from datetime import datetime
+from datetime import datetime, timezone
 from threading import RLock
 from uuid import UUID
 
@@ -17,6 +17,19 @@ from lockin.game_events import GameEventError, GameEventLedger
 EVENTS_FILENAME = "game_events.json"
 STORE_VERSION = 1
 
+STORE_FIELDS = {"version", "game_id", "events"}
+EVENT_FIELDS = {
+    "event_id",
+    "game_id",
+    "actor_id",
+    "event_type",
+    "source_type",
+    "source_id",
+    "occurred_at",
+    "metadata",
+}
+CLOSED_STATUSES = {"cancelled", "closed", "void"}
+
 # Protects read-modify-write operations within this application process.
 _STORE_LOCK = RLock()
 
@@ -25,9 +38,7 @@ class GameEventStoreError(ValueError):
     """Raised when persistent gameplay event storage is invalid."""
 
 
-def _game_players(game_id):
-    """Get the enrolled guest accounts from the saved game assignments."""
-
+def _game_manifest(game_id):
     manifest = read_game_json(game_id, "game_manifest.json")
 
     if (
@@ -36,8 +47,13 @@ def _game_players(game_id):
     ):
         raise GameEventStoreError("The game manifest is invalid.")
 
-    if manifest.get("status") in {"cancelled", "closed", "void"}:
-        raise GameEventStoreError("This game no longer accepts gameplay events.")
+    return manifest
+
+
+def _game_players(game_id):
+    """Get enrolled guest accounts from the saved game assignments."""
+
+    _game_manifest(game_id)
 
     assignments = read_game_json(game_id, "player_assignments.json")
 
@@ -93,10 +109,12 @@ def _restore_events(ledger, stored_events):
     seen_event_ids = set()
 
     for saved in stored_events:
-        if not isinstance(saved, dict):
-            raise GameEventStoreError("A saved gameplay event is invalid.")
+        if not isinstance(saved, dict) or set(saved) != EVENT_FIELDS:
+            raise GameEventStoreError(
+                "A saved gameplay event has an invalid schema."
+            )
 
-        event_id = saved.get("event_id")
+        event_id = saved["event_id"]
 
         try:
             normalized_event_id = str(UUID(str(event_id)))
@@ -105,17 +123,21 @@ def _restore_events(ledger, stored_events):
                 "A saved event ID is invalid."
             ) from error
 
-        if normalized_event_id != event_id or event_id in seen_event_ids:
+        if (
+            not isinstance(event_id, str)
+            or normalized_event_id != event_id
+            or event_id in seen_event_ids
+        ):
             raise GameEventStoreError(
                 "Saved event IDs must be valid and unique."
             )
 
-        if saved.get("game_id") != ledger.game_id:
+        if saved["game_id"] != ledger.game_id:
             raise GameEventStoreError(
                 "A saved event belongs to a different game."
             )
 
-        occurred_at = saved.get("occurred_at")
+        occurred_at = saved["occurred_at"]
 
         if not isinstance(occurred_at, str):
             raise GameEventStoreError("A saved event timestamp is invalid.")
@@ -129,23 +151,39 @@ def _restore_events(ledger, stored_events):
                 "A saved event timestamp is invalid."
             ) from error
 
-        if parsed_time.tzinfo is None:
+        if (
+            parsed_time.tzinfo is None
+            or parsed_time.utcoffset() != timezone.utc.utcoffset(parsed_time)
+            or parsed_time.isoformat(timespec="seconds").replace(
+                "+00:00", "Z"
+            ) != occurred_at
+        ):
             raise GameEventStoreError(
-                "A saved event timestamp must include a timezone."
+                "A saved event timestamp must use canonical UTC format."
             )
 
         try:
             restored = ledger.record(
-                actor_id=saved.get("actor_id"),
-                event_type=saved.get("event_type"),
-                source_type=saved.get("source_type"),
-                source_id=saved.get("source_id"),
-                metadata=saved.get("metadata"),
+                actor_id=saved["actor_id"],
+                event_type=saved["event_type"],
+                source_type=saved["source_type"],
+                source_id=saved["source_id"],
+                metadata=saved["metadata"],
             )
         except GameEventError as error:
             raise GameEventStoreError(
                 f"Saved gameplay event failed validation: {error}"
             ) from error
+
+        # Reject non-canonical source values rather than silently preserving
+        # values that the ledger would normalize.
+        if (
+            restored["source_type"] != saved["source_type"]
+            or restored["source_id"] != saved["source_id"]
+        ):
+            raise GameEventStoreError(
+                "A saved event contains non-canonical source values."
+            )
 
         # Keep the original event ID and timestamp after validation.
         ledger._events.pop(restored["event_id"])
@@ -154,7 +192,7 @@ def _restore_events(ledger, stored_events):
 
 
 def load_game_event_ledger(game_id):
-    """Load and validate the persistent event history for one game."""
+    """Load and validate event history, including for closed games."""
 
     with _STORE_LOCK:
         ledger = _new_ledger(game_id)
@@ -163,20 +201,25 @@ def load_game_event_ledger(game_id):
         if stored is None:
             return ledger
 
-        if not isinstance(stored, dict):
-            raise GameEventStoreError("The event store is invalid.")
+        if not isinstance(stored, dict) or set(stored) != STORE_FIELDS:
+            raise GameEventStoreError(
+                "The event store has an invalid schema."
+            )
 
-        if stored.get("version") != STORE_VERSION:
+        if (
+            type(stored["version"]) is not int
+            or stored["version"] != STORE_VERSION
+        ):
             raise GameEventStoreError(
                 "The event store version is not supported."
             )
 
-        if stored.get("game_id") != ledger.game_id:
+        if stored["game_id"] != ledger.game_id:
             raise GameEventStoreError(
                 "The event store belongs to a different game."
             )
 
-        _restore_events(ledger, stored.get("events"))
+        _restore_events(ledger, stored["events"])
         return ledger
 
 
@@ -196,6 +239,13 @@ def record_game_event(
     """
 
     with _STORE_LOCK:
+        manifest = _game_manifest(game_id)
+
+        if manifest.get("status") in CLOSED_STATUSES:
+            raise GameEventStoreError(
+                "This game no longer accepts gameplay events."
+            )
+
         ledger = load_game_event_ledger(game_id)
 
         try:
