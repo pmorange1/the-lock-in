@@ -14,7 +14,6 @@ class AchievementEventError(ValueError):
     """Raised when a source event does not meet its contract."""
 
 
-# Required metadata fields for each recognised source event.
 EVENT_SCHEMAS = {
     "protection_action": {
         "required": {"target_id", "route_id", "action_id"},
@@ -55,7 +54,8 @@ EVENT_SCHEMAS = {
 }
 
 
-# Each variation defines the event type required for each milestone.
+# Each variation defines the permitted event type for each milestone.
+# A tuple permits either event type to satisfy that milestone.
 PERSONAL_EVENT_RULES = {
     "protect_1": ("protection_action", "protection_action"),
     "protect_2": ("protection_action", "protection_action"),
@@ -75,7 +75,10 @@ PERSONAL_EVENT_RULES = {
 
     "score_1": ("confrontation", "formal_grievance"),
     "score_2": ("recovery_claim", "redress_claim"),
-    "score_3": ("confrontation", "formal_grievance"),
+    "score_3": (
+        "confrontation",
+        ("disclosure", "formal_grievance"),
+    ),
 
     "alliance_1": ("alliance_proposal", "personal_commitment"),
     "alliance_2": ("alliance_proposal", "personal_commitment"),
@@ -144,7 +147,12 @@ def validate_personal_event(
 
     expected = rules[criteria.index(criterion_id)]
 
-    if event_type != expected:
+    if isinstance(expected, str):
+        permitted = {expected}
+    else:
+        permitted = set(expected)
+
+    if event_type not in permitted:
         raise AchievementEventError(
             "This event type cannot satisfy that personal ambition milestone."
         )
