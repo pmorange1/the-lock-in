@@ -39,12 +39,85 @@ ROLES = {
                  "either may refuse; cannot erase history or compel forgiveness"),
 }
 
+
 ROLE_OBJECTIVES = {
-    "mediator": (
-        "Secure one mutually accepted resolution, or establish that the "
-        "relationship cannot be repaired."
-    ),
+    "killer": {
+        "full": "Submit two materially different, demonstrably false accounts of separate established murder-related facts.",
+        "partial": "Submit one materially false account of an established murder-related fact.",
+        "failed": "Submit no qualifying false account.",
+    },
+    "blackmailer": {
+        "full": "Use two different established secrets as leverage in two separate demands seeking distinct concessions.",
+        "partial": "Use one established secret as leverage in one qualifying demand.",
+        "failed": "Make no qualifying demand using an established secret.",
+    },
+    "protector": {
+        "full": "Protect one eligible disclosure using the assigned ability and prevent a separate eligible disclosure through a different defined mechanism.",
+        "partial": "Complete either one qualifying ability-based protection or one qualifying separate protective intervention.",
+        "failed": "Complete neither qualifying protective achievement.",
+    },
+    "witness": {
+        "full": "Share two different established details from the genuine eyewitness account in separate recorded interactions.",
+        "partial": "Share one qualifying eyewitness detail.",
+        "failed": "Share no qualifying eyewitness detail.",
+    },
+    "rumourmonger": {
+        "full": "Share the prepared rumour and subsequently share a developed version containing a separate scenario-provided detail.",
+        "partial": "Complete either the initial rumour-sharing or the qualifying developed-rumour sharing event.",
+        "failed": "Complete neither qualifying rumour-sharing event.",
+    },
+    "frame_artist": {
+        "full": "Create and plant a valid original misleading artefact, then use that artefact in a separate recorded interaction.",
+        "partial": "Complete either the valid planting or the separate qualifying use.",
+        "failed": "Complete neither qualifying achievement.",
+    },
+    "lookout": {
+        "full": "Share two distinct genuine scenario-defined behavioural observations in separate recorded interactions.",
+        "partial": "Share one qualifying observation.",
+        "failed": "Share no qualifying observation.",
+    },
+    "confidant": {
+        "full": "Use two different details from the victim's confidence in separate recorded interactions.",
+        "partial": "Use one qualifying detail from the victim's confidence.",
+        "failed": "Make no qualifying use of the victim's confidence.",
+    },
+    "insider": {
+        "full": "Share two distinct established facts from different social-information categories.",
+        "partial": "Share one qualifying established social-information fact.",
+        "failed": "Share no qualifying social-information fact.",
+    },
+    "investigator": {
+        "full": "Submit a focused question connecting two evidence items and separately identify a pre-established inconsistency in recorded evidence.",
+        "partial": "Complete either the qualifying focused question or the qualifying inconsistency identification.",
+        "failed": "Complete neither qualifying investigative achievement.",
+    },
+    "kitty_thief": {
+        "full": "Complete two distinct recorded uses or management actions involving the stolen item, each meeting a separate scenario-defined criterion.",
+        "partial": "Complete one qualifying recorded use or management action.",
+        "failed": "Complete no qualifying recorded use or management action.",
+    },
+    "fraud_partner": {
+        "full": "Disclose one established scheme detail and subsequently use a different scheme detail in a separate interaction to advance another part of the scheme.",
+        "partial": "Complete either the qualifying scheme disclosure or the separate qualifying use.",
+        "failed": "Complete neither qualifying achievement.",
+    },
+    "double_dealer": {
+        "full": "Use both established conflicting promises in two separate recorded interactions.",
+        "partial": "Use one established conflicting promise in a qualifying interaction.",
+        "failed": "Use neither conflicting promise in a qualifying interaction.",
+    },
+    "agitator": {
+        "full": "Trigger the designated House pressure event and complete a separate recorded information event using a distinct established fact or contradiction.",
+        "partial": "Complete either the qualifying pressure event or the separate qualifying information event.",
+        "failed": "Complete neither qualifying achievement.",
+    },
+    "mediator": {
+        "full": "Offer both parties a structured opportunity to state their positions and separately present both with a documented proposal containing specific terms.",
+        "partial": "Complete either the structured opportunity or the documented proposal.",
+        "failed": "Complete neither qualifying mediation stage.",
+    },
 }
+
 
 MISINFORMED = dict(
     name="Misinformed",
