@@ -24,6 +24,10 @@ from skin import sk
 from generate_blind_intel import build_blind_intel_drops
 from build_master_schedule import merge_schedule
 from scenario_validation import validate_scenario
+from lockin.personal_objectives import (
+    catalogue,
+    validate_assignment,
+)
 
 
 MAX_GENERATION_ATTEMPTS = 10
@@ -78,10 +82,10 @@ def build_game(
     if not isinstance(enrolments, list):
         raise ValueError("A valid enrolment list is required.")
 
-    if not 4 <= len(enrolments) <= 7:
+    if len(enrolments) < 5:
         raise ValueError(
-            "A game requires 4 to 7 enrolled players, "
-            "plus the Archivist."
+            "A game requires at least 5 enrolled players, "
+             "plus the Archivist."
         )
 
     names = [
@@ -169,10 +173,12 @@ def build_game(
             seed = secrets.randbits(64)
 
             try:
+                rng = random.Random(seed)
+
                 scenario = build_scenario(
                     players=players,
                     archivist_name=archivist_name,
-                    rng=random.Random(seed),
+                    rng=rng,
                     case_id=case_id,
                 )
 
@@ -212,14 +218,45 @@ def build_game(
                             if item["player_name"].strip()
                             == player["name"]
                         )
+                        ambition_options = []
+
+                        for ambition_id, ambition in catalogue().items():
+                            for variation_id, variation in ambition["variations"].items():
+                                try:
+                                    separation_rule = validate_assignment(
+                                        role,
+                                        ambition_id,
+                                        variation_id,
+                                    )
+                                except ValueError:
+                                    continue
+
+                                ambition_options.append({
+                                    "ambition_id": ambition_id,
+                                    "variation_id": variation_id,
+                                    "ambition_name": ambition["name"],
+                                    "title": variation["title"],
+                                    "wording": variation["wording"],
+                                    "criteria": variation["criteria"],
+                                    "separation_rule": separation_rule,
+                                })
+
+                        if not ambition_options:
+                            raise ValueError(
+                                f"No valid personal ambition exists for role: {role}"
+                            )
+
+                        personal_objective = rng.choice(ambition_options)
 
                         assignments.append({
                             "account_id": str(enrolment["account_id"]),
                             "player_name": player["name"],
                             "role_key": role,
                             "is_archivist": False,
+                            "personal_objective": personal_objective,
                         })
 
+         
                 # The Archivist is assigned separately from investigators.
                 assignments.append({
                     "account_id": archivist_account_id,
