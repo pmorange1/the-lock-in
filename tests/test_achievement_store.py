@@ -21,7 +21,7 @@ OTHER_GAME_ID = "22222222-2222-4222-8222-222222222222"
 
 DEFINITIONS = {
     "role": {"witness": ("detail_one", "detail_two")},
-    "personal": {"protect": ("first_action", "second_action")},
+    "personal": {"protect_1": ("milestone_1", "milestone_2")},
 }
 
 
@@ -100,6 +100,45 @@ class AchievementStoreTests(unittest.TestCase):
         )
         self.assertEqual(
             loaded.events["event-2"]["verified_by"], "archivist-account"
+        )
+
+    def test_personal_event_metadata_survives_reload(self):
+        ledger = create_achievement_ledger(GAME_ID, DEFINITIONS)
+
+        metadata = {
+            "target_id": "ben",
+            "route_id": "route-1",
+            "action_id": "action-1",
+        }
+
+        ledger.record(
+            event_id="personal-event",
+            player_id="ana",
+            category="personal",
+            objective_id="protect_1",
+            criterion_id="milestone_1",
+            source_type="protection_action",
+            source_id="protection-source-1",
+            occurred_at="2026-12-26T12:00:00Z",
+            source_metadata=metadata,
+        )
+
+        ledger.verify("personal-event", "archivist-account")
+        save_achievement_ledger(ledger)
+
+        loaded = load_achievement_ledger(GAME_ID)
+
+        self.assertEqual(
+            loaded.events["personal-event"]["source_metadata"],
+            metadata,
+        )
+        self.assertEqual(
+            loaded.objective_points("ana", "personal", "protect_1"),
+            1,
+        )
+        self.assertEqual(
+            loaded.events["personal-event"]["status"],
+            "verified",
         )
 
     def test_ledger_cannot_be_created_twice(self):
