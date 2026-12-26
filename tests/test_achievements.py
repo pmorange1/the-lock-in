@@ -13,7 +13,13 @@ DEFINITIONS = {
 
 class AchievementLedgerTests(unittest.TestCase):
     def setUp(self):
-        self.ledger = AchievementLedger("game-1", ["ana", "ben"], DEFINITIONS)
+        self.archivist = "archivist-account"
+        self.ledger = AchievementLedger(
+            "game-1",
+            ["ana", "ben"],
+            self.archivist,
+            DEFINITIONS,
+        )
 
     def record(self, event_id, criterion="detail_one", source_id=None,
                category="role", objective_id="witness", player="ana"):
@@ -38,13 +44,19 @@ class AchievementLedgerTests(unittest.TestCase):
     def test_only_verified_distinct_criteria_score(self):
         self.record("event-1", "detail_one")
         self.record("event-2", "detail_two")
-        self.assertEqual(self.ledger.objective_points("ana", "role", "witness"), 0)
+        self.assertEqual(
+            self.ledger.objective_points("ana", "role", "witness"), 0
+        )
 
-        self.ledger.verify("event-1", "archivist")
-        self.assertEqual(self.ledger.objective_points("ana", "role", "witness"), 1)
+        self.ledger.verify("event-1", self.archivist)
+        self.assertEqual(
+            self.ledger.objective_points("ana", "role", "witness"), 1
+        )
 
-        self.ledger.verify("event-2", "archivist")
-        self.assertEqual(self.ledger.objective_points("ana", "role", "witness"), 2)
+        self.ledger.verify("event-2", self.archivist)
+        self.assertEqual(
+            self.ledger.objective_points("ana", "role", "witness"), 2
+        )
 
     def test_same_event_cannot_be_recorded_twice(self):
         self.record("event-1")
@@ -58,9 +70,13 @@ class AchievementLedgerTests(unittest.TestCase):
 
     def test_unverified_or_rejected_events_do_not_score(self):
         self.record("event-1")
-        self.ledger.reject("event-1", "archivist")
-        self.assertEqual(self.ledger.objective_points("ana", "role", "witness"), 0)
-        self.assertEqual(self.ledger.player_records("ana")[0]["status"], "rejected")
+        self.ledger.reject("event-1", self.archivist)
+        self.assertEqual(
+            self.ledger.objective_points("ana", "role", "witness"), 0
+        )
+        self.assertEqual(
+            self.ledger.player_records("ana")[0]["status"], "rejected"
+        )
 
     def test_guest_cannot_verify_or_reject_events(self):
         self.record("event-1")
@@ -68,6 +84,22 @@ class AchievementLedgerTests(unittest.TestCase):
             self.ledger.verify("event-1", "ben")
         with self.assertRaises(AchievementError):
             self.ledger.reject("event-1", "ana")
+
+    def test_unassigned_account_cannot_verify_or_reject(self):
+        self.record("event-1")
+        with self.assertRaises(AchievementError):
+            self.ledger.verify("event-1", "another-account")
+        with self.assertRaises(AchievementError):
+            self.ledger.reject("event-1", "another-account")
+
+    def test_archivist_cannot_also_be_a_guest(self):
+        with self.assertRaises(AchievementError):
+            AchievementLedger(
+                "game-1",
+                ["ana", "archivist-account"],
+                self.archivist,
+                DEFINITIONS,
+            )
 
     def test_unknown_player_objective_or_criterion_is_rejected(self):
         with self.assertRaises(AchievementError):
@@ -84,7 +116,7 @@ class AchievementLedgerTests(unittest.TestCase):
             category="personal",
             objective_id="protect",
         )
-        self.ledger.verify("event-1", "archivist")
+        self.ledger.verify("event-1", self.archivist)
         self.assertEqual(
             self.ledger.objective_points("ana", "personal", "protect"),
             1,
@@ -96,9 +128,9 @@ class AchievementLedgerTests(unittest.TestCase):
 
     def test_verified_event_cannot_be_verified_again(self):
         self.record("event-1")
-        self.ledger.verify("event-1", "archivist")
+        self.ledger.verify("event-1", self.archivist)
         with self.assertRaises(AchievementError):
-            self.ledger.verify("event-1", "archivist")
+            self.ledger.verify("event-1", self.archivist)
 
 
 if __name__ == "__main__":
