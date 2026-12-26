@@ -7,6 +7,8 @@ from pathlib import Path
 from unittest.mock import patch
 
 import game_store
+import multiprocessing
+from queue import Empty
 import paths
 from lockin.game_event_store import (
     EVENTS_FILENAME,
@@ -18,6 +20,24 @@ from lockin.game_event_store import (
 
 GAME_ID = "11111111-1111-4111-8111-111111111111"
 OTHER_GAME_ID = "22222222-2222-4222-8222-222222222222"
+
+def _record_event_in_process(start_event, result_queue, source_id):
+    """Attempt a concurrent event write in a separate process."""
+
+    start_event.wait(timeout=10)
+
+    try:
+        record_game_event(
+            game_id=GAME_ID,
+            actor_id="ana",
+            event_type="disclosure",
+            source_type="consequence",
+            source_id=source_id,
+            metadata={"subject_id": source_id},
+        )
+        result_queue.put("success")
+    except Exception as error:
+        result_queue.put(f"error: {error}")
 
 ASSIGNMENTS = [
     {
@@ -430,6 +450,73 @@ class GameEventStoreTests(unittest.TestCase):
             self._record()
 
         self.assertIsNone(self._saved_store())
+
+    def test_concurrent_process_writes_preserve_every_event(self):
+        if "fork" not in multiprocessing.get_all_start_methods():
+            self.skipTest("This test requires the Unix fork start method.")
+
+        context = multiprocessing.get_context("fork")
+        start_event = context.Event()
+        result_queue = context.Queue()
+
+        process_count = 6
+        processes = [
+            context.Process(
+                target=_record_event_in_process,
+                args=(
+                    start_event,
+                    result_queue,
+                    f"concurrent-disclosure-{index}",
+                ),
+            )
+            for index in range(process_count)
+        ]
+
+        try:
+            for process in processes:
+                process.start()
+
+            start_event.set()
+
+            results = [
+                result_queue.get(timeout=20)
+                for _ in range(process_count)
+            ]
+
+            for process in processes:
+                process.join(timeout=20)
+
+            self.assertEqual(results, ["success"] * process_count)
+
+            for process in processes:
+                self.assertEqual(process.exitcode, 0)
+
+            ledger = load_game_event_ledger(GAME_ID)
+
+            self.assertEqual(
+                len(ledger.all_events()),
+                process_count,
+            )
+
+            self.assertEqual(
+                {
+                    event["source_id"]
+                    for event in ledger.all_events()
+                },
+                {
+                    f"concurrent-disclosure-{index}"
+                    for index in range(process_count)
+                },
+            )
+
+        finally:
+            for process in processes:
+                if process.is_alive():
+                    process.terminate()
+                    process.join(timeout=5)
+
+            result_queue.close()
+            result_queue.join_thread()
 
 
 if __name__ == "__main__":
