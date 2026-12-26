@@ -1381,9 +1381,9 @@ def reserve_upcoming_game_start(upcoming_game_id):
 
         player_count = len(enrolments)
 
-        if player_count < 4:
+        if player_count < 5:
             raise ValueError(
-                "At least 4 enrolled players are required, "
+                "At least 5 enrolled players are required, "
                 "plus the Archivist."
             )
 
