@@ -2,7 +2,7 @@
 """Guest roles and the hidden Misinformed condition (Game Bible 6)."""
 
 ROLE_COUNT_SPECIFIED = 15
-MIN_GUESTS, MAX_GUESTS = 5, 10
+MIN_GUESTS = 5
 
 # key: (name, information type, signature ability, limit)
 ROLES = {
@@ -149,10 +149,10 @@ def validate_allocation(
     duplicate_role_details = duplicate_role_details or {}
     n = len(guest_roles)
 
-    if not MIN_GUESTS <= n <= MAX_GUESTS:
-        problems.append(
-            f"A game needs {MIN_GUESTS}-{MAX_GUESTS} guests; this one has {n}."
-        )
+    if n < MIN_GUESTS:
+    problems.append(
+        f"A game needs at least {MIN_GUESTS} guests; this one has {n}."
+    )
 
     roles = list(guest_roles.values())
     unknown = sorted({r for r in roles if r not in ROLES})
