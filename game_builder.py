@@ -78,10 +78,10 @@ def build_game(
     if not isinstance(enrolments, list):
         raise ValueError("A valid enrolment list is required.")
 
-    if not 4 <= len(enrolments) <= 7:
+    if len(enrolments) < 5:
         raise ValueError(
-            "A game requires 4 to 7 enrolled players, "
-            "plus the Archivist."
+            "A game requires at least 5 enrolled players, "
+             "plus the Archivist."
         )
 
     names = [
