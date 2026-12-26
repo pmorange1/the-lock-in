@@ -11,40 +11,42 @@ class AchievementError(ValueError):
 
 
 class AchievementLedger:
-    """Record and verify distinct events against predefined objective criteria.
-
-    objective_definitions format:
-        {
-            "role": {
-                "witness": ("detail_one", "detail_two"),
-            },
-            "personal": {
-                "protect": ("first_action", "second_action"),
-            },
-        }
-
-    Each criterion represents one independently verifiable achievement.
-    Definitions must be supplied by the scenario/objective catalogue.
-    """
+    """Record and verify distinct events against predefined criteria."""
 
     CATEGORIES = {"role", "personal"}
     STATUSES = {"pending", "verified", "rejected"}
 
-    def __init__(self, game_id, player_ids, objective_definitions):
+    def __init__(
+        self, game_id, player_ids, archivist_id, objective_definitions
+    ):
         if not isinstance(game_id, str) or not game_id.strip():
             raise AchievementError("A valid game ID is required.")
 
-        self.game_id = game_id
-        self.players = set(player_ids)
-        if not self.players or any(
-            not isinstance(player, str) or not player.strip()
-            for player in self.players
-        ):
+        if not isinstance(archivist_id, str) or not archivist_id.strip():
+            raise AchievementError("A valid Archivist ID is required.")
+
+        try:
+            players = list(player_ids)
+            self.players = set(players)
+        except (TypeError, ValueError):
             raise AchievementError("Valid game player IDs are required.")
 
-        self.objectives = self._validate_definitions(
-            objective_definitions
-        )
+        if (
+            not self.players
+            or any(
+                not isinstance(player, str) or not player.strip()
+                for player in players
+            )
+            or len(self.players) != len(players)
+        ):
+            raise AchievementError("Valid, distinct game player IDs are required.")
+
+        if archivist_id in self.players:
+            raise AchievementError("The Archivist cannot also be a guest.")
+
+        self.game_id = game_id
+        self.archivist_id = archivist_id
+        self.objectives = self._validate_definitions(objective_definitions)
         self.events = {}
         self._used_source_events = set()
 
@@ -58,23 +60,31 @@ class AchievementLedger:
             if category not in cls.CATEGORIES:
                 raise AchievementError("Unknown objective category.")
             if not isinstance(objectives, dict):
-                raise AchievementError("Objective definitions must be a dictionary.")
+                raise AchievementError(
+                    "Objective definitions must be a dictionary."
+                )
 
             clean[category] = {}
             for objective_id, criteria in objectives.items():
                 if not isinstance(objective_id, str) or not objective_id.strip():
                     raise AchievementError("Invalid objective ID.")
                 if not isinstance(criteria, (tuple, list)) or not criteria:
-                    raise AchievementError("Every objective needs defined criteria.")
+                    raise AchievementError(
+                        "Every objective needs defined criteria."
+                    )
                 if len(criteria) > 2:
-                    raise AchievementError("An objective can have at most two criteria.")
+                    raise AchievementError(
+                        "An objective can have at most two criteria."
+                    )
                 if any(
                     not isinstance(item, str) or not item.strip()
                     for item in criteria
                 ):
                     raise AchievementError("Invalid objective criterion.")
                 if len(set(criteria)) != len(criteria):
-                    raise AchievementError("Objective criteria must be distinct.")
+                    raise AchievementError(
+                        "Objective criteria must be distinct."
+                    )
 
                 clean[category][objective_id] = tuple(criteria)
 
@@ -91,12 +101,7 @@ class AchievementLedger:
         source_id,
         occurred_at,
     ):
-        """Record one pending achievement event.
-
-        source_type/source_id point to an existing game record, such as
-        a disclosure, evidence discovery, commitment or House event.
-        The source record itself remains the source of truth.
-        """
+        """Record one pending achievement event using metadata only."""
         if not isinstance(event_id, str) or not event_id.strip():
             raise AchievementError("A unique event ID is required.")
         if event_id in self.events:
@@ -110,7 +115,9 @@ class AchievementLedger:
 
         objective = self.objectives.get(category, {}).get(objective_id)
         if objective is None or criterion_id not in objective:
-            raise AchievementError("Criterion is not defined for this objective.")
+            raise AchievementError(
+                "Criterion is not defined for this objective."
+            )
 
         if not isinstance(source_type, str) or not source_type.strip():
             raise AchievementError("A source record type is required.")
@@ -143,17 +150,21 @@ class AchievementLedger:
         self._used_source_events.add(source_key)
         return dict(record)
 
+    def _check_archivist(self, archivist_id):
+        if archivist_id != self.archivist_id:
+            raise AchievementError(
+                "Only this game's assigned Archivist can verify events."
+            )
+
     def verify(self, event_id, archivist_id):
-        """Verify a pending event; the Archivist verifies records, not content."""
+        """Verify a pending event as the assigned Archivist."""
+        self._check_archivist(archivist_id)
+
         record = self.events.get(event_id)
         if record is None:
             raise AchievementError("Unknown achievement event.")
         if record["status"] != "pending":
             raise AchievementError("Only pending events can be verified.")
-        if not isinstance(archivist_id, str) or not archivist_id.strip():
-            raise AchievementError("A valid Archivist ID is required.")
-        if archivist_id in self.players:
-            raise AchievementError("The Archivist is not a guest in this game.")
 
         record["status"] = "verified"
         record["verified_by"] = archivist_id
@@ -161,15 +172,13 @@ class AchievementLedger:
 
     def reject(self, event_id, archivist_id):
         """Reject a pending event without deleting its audit record."""
+        self._check_archivist(archivist_id)
+
         record = self.events.get(event_id)
         if record is None:
             raise AchievementError("Unknown achievement event.")
         if record["status"] != "pending":
             raise AchievementError("Only pending events can be rejected.")
-        if not isinstance(archivist_id, str) or not archivist_id.strip():
-            raise AchievementError("A valid Archivist ID is required.")
-        if archivist_id in self.players:
-            raise AchievementError("The Archivist is not a guest in this game.")
 
         record["status"] = "rejected"
         record["verified_by"] = archivist_id
