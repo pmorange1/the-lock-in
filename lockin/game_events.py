@@ -10,6 +10,7 @@ There is deliberately no player-facing or Archivist-facing review workflow.
 
 from copy import deepcopy
 from datetime import datetime, timezone
+from math import isfinite
 from uuid import UUID, uuid4
 
 
@@ -50,8 +51,6 @@ EVENT_TYPES = {
     "confidence_action",
 }
 
-# These fields must never enter the gameplay event metadata.
-# In particular, private correspondence is not an achievement data source.
 FORBIDDEN_METADATA_KEYS = {
     "content",
     "text",
@@ -92,9 +91,14 @@ class GameEventLedger:
                 "Game players must be valid, distinct account IDs."
             )
 
-        self.players = set(players)
-        self.events = {}
+        self.players = frozenset(players)
+        self._events = {}
         self._used_sources = set()
+
+    @property
+    def events(self):
+        """Return a copy; callers cannot mutate the stored event history."""
+        return deepcopy(self._events)
 
     @classmethod
     def _validate_metadata(cls, metadata):
@@ -108,7 +112,12 @@ class GameEventLedger:
             if depth > 4:
                 raise GameEventError("Event metadata is too deeply nested.")
 
-            if value is None or isinstance(value, (bool, int, float)):
+            if value is None or isinstance(value, (bool, int)):
+                return
+
+            if isinstance(value, float):
+                if not isfinite(value):
+                    raise GameEventError("Invalid numeric metadata value.")
                 return
 
             if isinstance(value, str):
@@ -158,10 +167,10 @@ class GameEventLedger:
     ):
         """Append one event after its gameplay operation has succeeded."""
 
-        if actor_id not in self.players:
+        if not isinstance(actor_id, str) or actor_id not in self.players:
             raise GameEventError("The actor is not assigned to this game.")
 
-        if event_type not in EVENT_TYPES:
+        if not isinstance(event_type, str) or event_type not in EVENT_TYPES:
             raise GameEventError("Unknown gameplay event type.")
 
         if not isinstance(source_type, str) or not source_type.strip():
@@ -194,29 +203,29 @@ class GameEventLedger:
             "metadata": clean_metadata,
         }
 
-        self.events[event_id] = event
+        self._events[event_id] = event
         self._used_sources.add(source_key)
         return deepcopy(event)
 
     def get(self, event_id):
         """Return one event without exposing the stored mutable object."""
-        event = self.events.get(event_id)
+        event = self._events.get(event_id)
         return deepcopy(event) if event is not None else None
 
     def events_for(self, actor_id):
         """Return metadata-only events belonging to one assigned player."""
-        if actor_id not in self.players:
+        if not isinstance(actor_id, str) or actor_id not in self.players:
             raise GameEventError("The player is not assigned to this game.")
 
         return [
             deepcopy(event)
-            for event in self.events.values()
+            for event in self._events.values()
             if event["actor_id"] == actor_id
         ]
 
     def all_events(self):
         """Return a defensive copy of the complete event history."""
-        return deepcopy(list(self.events.values()))
+        return deepcopy(list(self._events.values()))
 
     def has_source(self, source_type, source_id):
         """Check whether a source record has already been registered."""
