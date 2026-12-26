@@ -358,7 +358,65 @@ class GameEventStoreTests(unittest.TestCase):
         with self.assertRaises(GameEventStoreError):
             load_game_event_ledger(GAME_ID)
 
-    def test_rejects_events_for_closed_game(self):
+    
+    def test_rejects_unexpected_store_fields(self):
+        self._record()
+        stored = self._saved_store()
+        stored["unexpected"] = True
+        self._replace_saved_store(stored)
+
+        with self.assertRaises(GameEventStoreError):
+            load_game_event_ledger(GAME_ID)
+
+    def test_rejects_unexpected_event_fields(self):
+        self._record()
+        stored = self._saved_store()
+        stored["events"][0]["unexpected"] = True
+        self._replace_saved_store(stored)
+
+        with self.assertRaises(GameEventStoreError):
+            load_game_event_ledger(GAME_ID)
+
+    def test_rejects_missing_event_fields(self):
+        self._record()
+        stored = self._saved_store()
+        del stored["events"][0]["metadata"]
+        self._replace_saved_store(stored)
+
+        with self.assertRaises(GameEventStoreError):
+            load_game_event_ledger(GAME_ID)
+
+    def test_rejects_boolean_store_version(self):
+        self._record()
+        stored = self._saved_store()
+        stored["version"] = True
+        self._replace_saved_store(stored)
+
+        with self.assertRaises(GameEventStoreError):
+            load_game_event_ledger(GAME_ID)
+
+
+    def test_closed_game_history_remains_readable(self):
+        original = self._record()
+
+        game_store.write_game_json(
+            GAME_ID,
+            "game_manifest.json",
+            {
+                "game_id": GAME_ID,
+                "status": "closed",
+            },
+        )
+
+        ledger = load_game_event_ledger(GAME_ID)
+
+        self.assertEqual(len(ledger.all_events()), 1)
+        self.assertEqual(
+            ledger.get(original["event_id"])["event_id"],
+            original["event_id"],
+        )
+
+    def test_rejects_recording_events_for_closed_game(self):
         game_store.write_game_json(
             GAME_ID,
             "game_manifest.json",
@@ -369,7 +427,9 @@ class GameEventStoreTests(unittest.TestCase):
         )
 
         with self.assertRaises(GameEventStoreError):
-            load_game_event_ledger(GAME_ID)
+            self._record()
+
+        self.assertIsNone(self._saved_store())
 
 
 if __name__ == "__main__":
