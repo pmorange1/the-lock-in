@@ -5,6 +5,13 @@ Stores objective-scoring evidence as metadata and source references only.
 It never stores private message contents or subjective assessments.
 """
 
+from copy import deepcopy
+
+from lockin.achievement_events import (
+    AchievementEventError,
+    validate_personal_event,
+)
+
 
 class AchievementError(ValueError):
     """Raised when an achievement event is invalid."""
@@ -39,7 +46,9 @@ class AchievementLedger:
             )
             or len(self.players) != len(players)
         ):
-            raise AchievementError("Valid, distinct game player IDs are required.")
+            raise AchievementError(
+                "Valid, distinct game player IDs are required."
+            )
 
         if archivist_id in self.players:
             raise AchievementError("The Archivist cannot also be a guest.")
@@ -66,21 +75,28 @@ class AchievementLedger:
 
             clean[category] = {}
             for objective_id, criteria in objectives.items():
-                if not isinstance(objective_id, str) or not objective_id.strip():
+                if (
+                    not isinstance(objective_id, str)
+                    or not objective_id.strip()
+                ):
                     raise AchievementError("Invalid objective ID.")
+
                 if not isinstance(criteria, (tuple, list)) or not criteria:
                     raise AchievementError(
                         "Every objective needs defined criteria."
                     )
+
                 if len(criteria) > 2:
                     raise AchievementError(
                         "An objective can have at most two criteria."
                     )
+
                 if any(
                     not isinstance(item, str) or not item.strip()
                     for item in criteria
                 ):
                     raise AchievementError("Invalid objective criterion.")
+
                 if len(set(criteria)) != len(criteria):
                     raise AchievementError(
                         "Objective criteria must be distinct."
@@ -100,10 +116,12 @@ class AchievementLedger:
         source_type,
         source_id,
         occurred_at,
+        source_metadata=None,
     ):
         """Record one pending achievement event using metadata only."""
         if not isinstance(event_id, str) or not event_id.strip():
             raise AchievementError("A unique event ID is required.")
+
         if event_id in self.events:
             raise AchievementError("This achievement event already exists.")
 
@@ -121,10 +139,28 @@ class AchievementLedger:
 
         if not isinstance(source_type, str) or not source_type.strip():
             raise AchievementError("A source record type is required.")
+
         if not isinstance(source_id, str) or not source_id.strip():
             raise AchievementError("A source record ID is required.")
+
         if not isinstance(occurred_at, str) or not occurred_at.strip():
             raise AchievementError("An event timestamp is required.")
+
+        if category == "personal":
+            try:
+                validate_personal_event(
+                    objective_id,
+                    criterion_id,
+                    source_type,
+                    source_metadata,
+                )
+            except AchievementEventError as error:
+                raise AchievementError(str(error)) from error
+        elif source_metadata is not None:
+            if not isinstance(source_metadata, dict):
+                raise AchievementError(
+                    "Source metadata must be a dictionary."
+                )
 
         source_key = (source_type, source_id)
         if source_key in self._used_source_events:
@@ -141,6 +177,7 @@ class AchievementLedger:
             "criterion_id": criterion_id,
             "source_type": source_type,
             "source_id": source_id,
+            "source_metadata": deepcopy(source_metadata),
             "occurred_at": occurred_at,
             "status": "pending",
             "verified_by": None,
@@ -148,7 +185,7 @@ class AchievementLedger:
 
         self.events[event_id] = record
         self._used_source_events.add(source_key)
-        return dict(record)
+        return deepcopy(record)
 
     def _check_archivist(self, archivist_id):
         if archivist_id != self.archivist_id:
@@ -163,12 +200,13 @@ class AchievementLedger:
         record = self.events.get(event_id)
         if record is None:
             raise AchievementError("Unknown achievement event.")
+
         if record["status"] != "pending":
             raise AchievementError("Only pending events can be verified.")
 
         record["status"] = "verified"
         record["verified_by"] = archivist_id
-        return dict(record)
+        return deepcopy(record)
 
     def reject(self, event_id, archivist_id):
         """Reject a pending event without deleting its audit record."""
@@ -177,17 +215,19 @@ class AchievementLedger:
         record = self.events.get(event_id)
         if record is None:
             raise AchievementError("Unknown achievement event.")
+
         if record["status"] != "pending":
             raise AchievementError("Only pending events can be rejected.")
 
         record["status"] = "rejected"
         record["verified_by"] = archivist_id
-        return dict(record)
+        return deepcopy(record)
 
     def objective_points(self, player_id, category, objective_id):
         """Return 0, 1 or 2 based on distinct verified criteria."""
         if player_id not in self.players:
             raise AchievementError("Player is not part of this game.")
+
         if category not in self.CATEGORIES:
             raise AchievementError("Unknown objective category.")
 
@@ -212,7 +252,7 @@ class AchievementLedger:
             raise AchievementError("Player is not part of this game.")
 
         return [
-            dict(record)
+            deepcopy(record)
             for record in self.events.values()
             if record["player_id"] == player_id
         ]
