@@ -1387,12 +1387,6 @@ def reserve_upcoming_game_start(upcoming_game_id):
                 "plus the Archivist."
             )
 
-        if player_count > 7:
-            raise ValueError(
-                "A maximum of 7 players can enrol, "
-                "plus the Archivist."
-            )
-
         now = _now()
 
         db.execute(
@@ -1608,9 +1602,9 @@ def get_starting_upcoming_game(upcoming_game_id):
 
         player_count = len(enrolments)
 
-        if not 4 <= player_count <= 7:
+        if player_count < 5:
             raise ValueError(
-                "The saved roster must contain 4 to 7 players."
+                "The saved roster must contain at least 5 players."
             )
 
         return {
