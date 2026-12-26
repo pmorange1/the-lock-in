@@ -142,16 +142,17 @@ def load_achievement_ledger(game_id):
             raise AchievementError("A saved achievement event is invalid.")
 
         try:
-            restored = ledger.record(
-                event_id=event["event_id"],
-                player_id=event["player_id"],
-                category=event["category"],
-                objective_id=event["objective_id"],
-                criterion_id=event["criterion_id"],
-                source_type=event["source_type"],
-                source_id=event["source_id"],
-                occurred_at=event["occurred_at"],
-            )
+                restored = ledger.record(
+                    event_id=event["event_id"],
+                    player_id=event["player_id"],
+                    category=event["category"],
+                    objective_id=event["objective_id"],
+                    criterion_id=event["criterion_id"],
+                    source_type=event["source_type"],
+                    source_id=event["source_id"],
+                    occurred_at=event["occurred_at"],
+                    source_metadata=event.get("source_metadata"),
+                )
         except (KeyError, TypeError, ValueError) as error:
             raise AchievementError(
                 "A saved achievement event could not be restored."
