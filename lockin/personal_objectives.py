@@ -363,6 +363,42 @@ def validate_assignment(role_id, ambition_id, variation_id):
     return rules.get("separation", {}).get(ambition_id)
 
 
+def ambition_options(role_id):
+    """Return every personal ambition variation a role may be given.
+
+    v2 roles get their hard bans and separation safeguards. Roles from the
+    live (legacy) draw, such as the Keyholder or Lock Specialist, are not in
+    the v2 catalogue yet; they get the full catalogue with no extra
+    safeguard instead of an error, so live game builds keep working while
+    both role lists exist. The Killer never receives Conceal.
+    """
+    from lockin.roles import ROLES
+
+    options = []
+    for ambition_id, ambition in AMBITIONS.items():
+        for variation_id, variation in ambition["variations"].items():
+            if role_id in ROLES:
+                try:
+                    separation_rule = validate_assignment(
+                        role_id, ambition_id, variation_id
+                    )
+                except ValueError:
+                    continue
+            else:
+                separation_rule = None
+
+            options.append({
+                "ambition_id": ambition_id,
+                "variation_id": variation_id,
+                "ambition_name": ambition["name"],
+                "title": variation["title"],
+                "wording": variation["wording"],
+                "criteria": deepcopy(variation["criteria"]),
+                "separation_rule": separation_rule,
+            })
+    return options
+
+
 def all_variation_ids():
     """Return all 21 variation IDs."""
     return tuple(

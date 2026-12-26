@@ -32,10 +32,16 @@ def allocate_roles(guest_ids, rng):
 
     allocation = {killer_id: "killer"}
 
-    for index, guest_id in enumerate(remaining_ids):
-        allocation[guest_id] = available_roles[
-            index % len(available_roles)
-        ]
+    # Draw roles from a shuffled deck so small games get a different mix
+    # each time. When guests outnumber roles, a fresh shuffled deck is dealt,
+    # so no role repeats until every role has been used once and no role is
+    # held by more than one guest more than any other.
+    deck = []
+    for guest_id in remaining_ids:
+        if not deck:
+            deck = list(available_roles)
+            rng.shuffle(deck)
+        allocation[guest_id] = deck.pop()
 
     return allocation
 

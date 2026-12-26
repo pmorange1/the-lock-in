@@ -25,8 +25,7 @@ from generate_blind_intel import build_blind_intel_drops
 from build_master_schedule import merge_schedule
 from scenario_validation import validate_scenario
 from lockin.personal_objectives import (
-    catalogue,
-    validate_assignment,
+    ambition_options as ambition_options_for,
 )
 
 
@@ -218,28 +217,7 @@ def build_game(
                             if item["player_name"].strip()
                             == player["name"]
                         )
-                        ambition_options = []
-
-                        for ambition_id, ambition in catalogue().items():
-                            for variation_id, variation in ambition["variations"].items():
-                                try:
-                                    separation_rule = validate_assignment(
-                                        role,
-                                        ambition_id,
-                                        variation_id,
-                                    )
-                                except ValueError:
-                                    continue
-
-                                ambition_options.append({
-                                    "ambition_id": ambition_id,
-                                    "variation_id": variation_id,
-                                    "ambition_name": ambition["name"],
-                                    "title": variation["title"],
-                                    "wording": variation["wording"],
-                                    "criteria": variation["criteria"],
-                                    "separation_rule": separation_rule,
-                                })
+                        ambition_options = ambition_options_for(role)
 
                         if not ambition_options:
                             raise ValueError(

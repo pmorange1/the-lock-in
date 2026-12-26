@@ -93,6 +93,26 @@ class RoleAllocationTests(unittest.TestCase):
 
         self.assertNotIn("misinformed", allocation.values())
 
+    def test_small_games_draw_a_varied_mix_of_roles(self):
+        guests = ["a", "b", "c", "d", "e"]
+        seen = set()
+        for seed in range(40):
+            seen |= set(allocate_roles(guests, random.Random(seed)).values())
+        # A fixed catalogue order would only ever deal the same four roles.
+        self.assertGreater(len(seen - {"killer"}), 8)
+
+    def test_no_role_repeats_until_every_role_is_used(self):
+        others = len(ROLES) - 1
+        guests = [f"guest-{i}" for i in range(others + 1)]
+        roles = list(allocate_roles(guests, random.Random(9)).values())
+        self.assertEqual(len(set(roles)), len(roles))
+
+        guests = [f"guest-{i}" for i in range(2 * others + 4)]
+        roles = [r for r in allocate_roles(guests, random.Random(10)).values()
+                 if r != "killer"]
+        counts = [roles.count(r) for r in set(roles)]
+        self.assertLessEqual(max(counts) - min(counts), 1)
+
 
 if __name__ == "__main__":
     unittest.main()

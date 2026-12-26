@@ -36,6 +36,23 @@ players see changes. Every module is pure Python with tests in
 | `lockin/evidence.py` | 7 | **Working:** originals kept with provenance, discoveries, challenges, sharing never wider than the source. A concealment delays a discovery record but never hides a House original |
 | `lockin/perk_actions.py` | 11.3 | Working, but see "Perk semantics" below |
 | `lockin/archive.py` | 15 | **Working:** shared story only, messages and notebooks refused, participant-only access with revocation, traceable corrections that can't touch truth, votes or outcomes, four pre-seal checks |
+### Added 25–26 Dec 2026
+
+| Module | Bible section | State |
+| --- | --- | --- |
+| `lockin/allocation.py` | 6 | **Working:** one Killer, other roles dealt from a shuffled deck; a role repeats only after every role is used once, and duplicates need distinct knowledge, objective and ability. No upper guest limit |
+| `lockin/ability_catalogue.py`, `ability_contract.py` | 6, 11 | **Working:** one ability per role (15), checked against a fixed contract; using an ability never scores by itself |
+| `lockin/personal_objectives.py` | 6.3 | **Working:** 7 ambitions × 3 variations, two milestones each; role bans (Killer never gets Conceal) and separation rules. `ambition_options(role)` is the single entry point the game builder uses |
+| `lockin/achievements.py`, `achievement_events.py`, `achievement_store.py` | 12 | **Working:** append-only achievement ledger from recognised events only, stored per game |
+| `lockin/game_events.py`, `game_event_store.py`, `gameplay_events.py` | 13 | **Working:** trusted, append-only gameplay events per game, with a lock file and a ban on private content in metadata |
+| `lockin/evidence_store.py` | 7 | **Working:** evidence ledger saved and restored per game with provenance and discovery IDs |
+| `game_builder.py` (live) | 6.3 | Now gives every guest a personal ambition at build time |
+
+### Fixes in this pass (26 Dec 2026)
+
+- **Game builds were failing.** The live role draw still uses roles the v2 catalogue doesn't have (Keyholder, Lock Specialist, Router, Skimmer, Record Keeper, Chaos Agent, Misinformed). The builder skipped every ambition for those roles and then stopped with "No valid personal ambition exists", so after 10 attempts no game was published. Those roles now get the full ambition list with no extra safeguard until the two role lists are merged.
+- **CI no longer ran the engine self-test**, which is why the failure above went unnoticed. `selftest.py` and `case_tools.py check-all` are back in `checks.yml`.
+- **Small games always got the same roles.** Allocation dealt roles in catalogue order, so every 5-guest game used Blackmailer, Protector, Witness and Rumourmonger. Roles are now drawn at random.
 
 ## Next steps (not started)
 
@@ -50,5 +67,7 @@ players see changes. Every module is pure Python with tests in
 
 - **Role count:** resolved in this PR by adding the Mediator as the 15th role. The Game Bible still needs updating to list it.
 - **Perk semantics:** the Bible's perk table says Information = an extra prepared clue (countered by Challenge: ask for a second source); Influence = ask the House to investigate (Deflect narrows it); Discovery = unlock an extra clue (Conceal delays it); Protection = shield personal information from a House disclosure (Expose opens a route). `perk_actions.py` currently uses Information to file a challenge, Influence to deflect an accusation, Discovery to conceal, and Protection to expose. Decide which is right before storage is built.
+- **Two role lists:** the live draw (`draw.py`, `roles.py`) and the v2 catalogue (`lockin/roles.py`) disagree on seven roles. Decide which live roles map to which v2 roles, or retire them, before the v2 draw replaces the live one.
+- **Misinformed is never assigned.** v2 treats it as a hidden condition, but no code yet picks who is Misinformed or what false information they get.
 - **Motive list for the ballot** (Plan 15): the ballot takes a motive key; the list of motives and how answers are matched aren't decided yet.
 - Retention periods, account deletion and the Archive, Archivist absence fallback, portrait consent, and void-game records are still open (Plan 15).

@@ -146,5 +146,28 @@ class PersonalObjectiveTests(unittest.TestCase):
             validate_assignment("unknown", "protect", "protect_1")
 
 
+class AmbitionOptionsTests(unittest.TestCase):
+
+    def test_killer_never_gets_conceal(self):
+        from lockin.personal_objectives import ambition_options
+        ids = {o["ambition_id"] for o in ambition_options("killer")}
+        self.assertNotIn("conceal", ids)
+        self.assertTrue(ids)
+
+    def test_separation_rules_are_carried(self):
+        from lockin.personal_objectives import ambition_options
+        rules = [o["separation_rule"] for o in ambition_options("insider")
+                 if o["ambition_id"] == "expose"]
+        self.assertTrue(rules and all(rules))
+
+    def test_every_live_role_has_options(self):
+        # The live draw still uses roles such as keyholder and lock_specialist;
+        # building a game must not fail for them.
+        from lockin.personal_objectives import ambition_options, all_variation_ids
+        for role in ("keyholder", "lock_specialist", "router", "skimmer",
+                     "record_keeper", "chaos_agent", "misinformed"):
+            self.assertEqual(len(ambition_options(role)), len(all_variation_ids()))
+
+
 if __name__ == "__main__":
     unittest.main()
