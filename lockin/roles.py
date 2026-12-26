@@ -9,15 +9,19 @@ ROLES = {
     "killer": ("Killer", "the truth of the murder",
                "Misdirect or Cover Tracks (story-specific)", "limited and counterable"),
     "blackmailer": ("Blackmailer", "a target's damaging secret",
-                    "one formal demand for cooperation, information, silence or a promise", "once; cannot force compliance"),
+                    "make two distinct formal demands using different established secrets",
+                    "up to two demands; cannot force compliance"),
     "protector": ("Protector", "a target who may be innocent or the Killer",
-                  "delay or soften one prepared personal disclosure", "once, for a defined period"),
+                  "delay or soften one prepared personal disclosure",
+                  "once; a separate protective mechanism must support the second scoring achievement"),
     "witness": ("Witness", "first-hand, incomplete account of the victim's final movements",
                 "choose whether and how to disclose", "interpretation may be mistaken"),
     "rumourmonger": ("Rumourmonger", "a story-grounded rumour",
-                     "seed one prepared rumour into House conversation", "once; can be challenged"),
+                     "seed one prepared rumour and develop it using a separate scenario-provided detail",
+                     "one initial seed and one distinct development; can be challenged"),
     "frame_artist": ("Frame Artist", "a prepared misleading artefact",
-                     "plant one player-created artefact", "once; challengeable; never alters House originals"),
+                     "create and plant one player-created misleading artefact, then use it separately",
+                     "one planting; subsequent use is separately recorded; never alters House originals"),
     "lookout": ("Lookout", "a genuine behavioural observation",
                 "choose whether and how to share it", "no explanation or proof attached"),
     "confidant": ("Confidant", "a confidence from the victim",
@@ -33,10 +37,11 @@ ROLES = {
     "double_dealer": ("Double-Dealer", "two conflicting promises",
                       "honour, break or renegotiate either", "formal breaches are recorded"),
     "agitator": ("Agitator", "private information linking two guests",
-                 "one prepared opportunity to pressure their relationship", "cannot force an outcome"),
+                 "trigger one prepared House pressure event and use a separate established fact or contradiction",
+                 "one pressure event; cannot force an outcome"),
     "mediator": ("Mediator", "a genuine unresolved disagreement between two guests",
-                 "offer both guests one structured, private opportunity to resolve or renegotiate it",
-                 "either may refuse; cannot erase history or compel forgiveness"),
+                 "offer both guests a structured private opportunity to state their positions and receive a documented proposal",
+                 "one mediation session with two separately recorded stages; either may refuse; cannot compel forgiveness"),
 }
 
 
@@ -122,7 +127,7 @@ ROLE_OBJECTIVES = {
 MISINFORMED = dict(
     name="Misinformed",
     public=False,
-    rule="believes plausible inaccurate information; a fair correction route must exist",
+    rule="believes plausible inaccurate information; receives no indication that the information is false and can pursue normal role and personal scoring",
 )
 
 
