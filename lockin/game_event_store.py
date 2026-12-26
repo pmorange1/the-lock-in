@@ -5,16 +5,19 @@ Only server-side gameplay handlers should call record_game_event().
 The store records event metadata, never message or conversation contents.
 """
 
+from contextlib import contextmanager
 from copy import deepcopy
 from datetime import datetime, timezone
+import fcntl
 from threading import RLock
 from uuid import UUID
 
-from game_store import read_game_json, write_game_json
+from game_store import game_file, read_game_json, write_game_json
 from lockin.game_events import GameEventError, GameEventLedger
 
 
 EVENTS_FILENAME = "game_events.json"
+LOCK_FILENAME = "game_events.lock"
 STORE_VERSION = 1
 
 STORE_FIELDS = {"version", "game_id", "events"}
@@ -30,12 +33,27 @@ EVENT_FIELDS = {
 }
 CLOSED_STATUSES = {"cancelled", "closed", "void"}
 
-# Protects read-modify-write operations within this application process.
+# Protects operations between threads in this process.
 _STORE_LOCK = RLock()
 
 
 class GameEventStoreError(ValueError):
     """Raised when persistent gameplay event storage is invalid."""
+
+
+@contextmanager
+def _game_file_lock(game_id):
+    """Lock one game's event store across all application processes."""
+
+    lock_path = game_file(game_id, LOCK_FILENAME)
+
+    with lock_path.open("a", encoding="utf-8") as lock_file:
+        fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX)
+
+        try:
+            yield
+        finally:
+            fcntl.flock(lock_file.fileno(), fcntl.LOCK_UN)
 
 
 def _game_manifest(game_id):
@@ -175,8 +193,6 @@ def _restore_events(ledger, stored_events):
                 f"Saved gameplay event failed validation: {error}"
             ) from error
 
-        # Reject non-canonical source values rather than silently preserving
-        # values that the ledger would normalize.
         if (
             restored["source_type"] != saved["source_type"]
             or restored["source_id"] != saved["source_id"]
@@ -185,42 +201,48 @@ def _restore_events(ledger, stored_events):
                 "A saved event contains non-canonical source values."
             )
 
-        # Keep the original event ID and timestamp after validation.
         ledger._events.pop(restored["event_id"])
         ledger._events[event_id] = deepcopy(saved)
         seen_event_ids.add(event_id)
+
+
+def _load_game_event_ledger_unlocked(game_id):
+    """Load and validate history while the caller holds both locks."""
+
+    ledger = _new_ledger(game_id)
+    stored = read_game_json(game_id, EVENTS_FILENAME)
+
+    if stored is None:
+        return ledger
+
+    if not isinstance(stored, dict) or set(stored) != STORE_FIELDS:
+        raise GameEventStoreError(
+            "The event store has an invalid schema."
+        )
+
+    if (
+        type(stored["version"]) is not int
+        or stored["version"] != STORE_VERSION
+    ):
+        raise GameEventStoreError(
+            "The event store version is not supported."
+        )
+
+    if stored["game_id"] != ledger.game_id:
+        raise GameEventStoreError(
+            "The event store belongs to a different game."
+        )
+
+    _restore_events(ledger, stored["events"])
+    return ledger
 
 
 def load_game_event_ledger(game_id):
     """Load and validate event history, including for closed games."""
 
     with _STORE_LOCK:
-        ledger = _new_ledger(game_id)
-        stored = read_game_json(game_id, EVENTS_FILENAME)
-
-        if stored is None:
-            return ledger
-
-        if not isinstance(stored, dict) or set(stored) != STORE_FIELDS:
-            raise GameEventStoreError(
-                "The event store has an invalid schema."
-            )
-
-        if (
-            type(stored["version"]) is not int
-            or stored["version"] != STORE_VERSION
-        ):
-            raise GameEventStoreError(
-                "The event store version is not supported."
-            )
-
-        if stored["game_id"] != ledger.game_id:
-            raise GameEventStoreError(
-                "The event store belongs to a different game."
-            )
-
-        _restore_events(ledger, stored["events"])
-        return ledger
+        with _game_file_lock(game_id):
+            return _load_game_event_ledger_unlocked(game_id)
 
 
 def record_game_event(
@@ -239,31 +261,33 @@ def record_game_event(
     """
 
     with _STORE_LOCK:
-        manifest = _game_manifest(game_id)
+        with _game_file_lock(game_id):
+            manifest = _game_manifest(game_id)
 
-        if manifest.get("status") in CLOSED_STATUSES:
-            raise GameEventStoreError(
-                "This game no longer accepts gameplay events."
-            )
+            if manifest.get("status") in CLOSED_STATUSES:
+                raise GameEventStoreError(
+                    "This game no longer accepts gameplay events."
+                )
 
-        ledger = load_game_event_ledger(game_id)
+            # Use the private loader: the file lock is already held.
+            ledger = _load_game_event_ledger_unlocked(game_id)
 
-        try:
-            event = ledger.record(
-                actor_id=actor_id,
-                event_type=event_type,
-                source_type=source_type,
-                source_id=source_id,
-                metadata=metadata,
-            )
-        except GameEventError as error:
-            raise GameEventStoreError(str(error)) from error
+            try:
+                event = ledger.record(
+                    actor_id=actor_id,
+                    event_type=event_type,
+                    source_type=source_type,
+                    source_id=source_id,
+                    metadata=metadata,
+                )
+            except GameEventError as error:
+                raise GameEventStoreError(str(error)) from error
 
-        stored = {
-            "version": STORE_VERSION,
-            "game_id": ledger.game_id,
-            "events": ledger.all_events(),
-        }
+            stored = {
+                "version": STORE_VERSION,
+                "game_id": ledger.game_id,
+                "events": ledger.all_events(),
+            }
 
-        write_game_json(game_id, EVENTS_FILENAME, stored)
-        return deepcopy(event)
+            write_game_json(game_id, EVENTS_FILENAME, stored)
+            return deepcopy(event)
