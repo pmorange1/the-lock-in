@@ -150,9 +150,9 @@ def validate_allocation(
     n = len(guest_roles)
 
     if n < MIN_GUESTS:
-    problems.append(
-        f"A game needs at least {MIN_GUESTS} guests; this one has {n}."
-    )
+        problems.append(
+            f"A game needs at least {MIN_GUESTS} guests; this one has {n}."
+        )
 
     roles = list(guest_roles.values())
     unknown = sorted({r for r in roles if r not in ROLES})
