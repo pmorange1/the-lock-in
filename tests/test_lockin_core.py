@@ -88,6 +88,88 @@ class Votes(unittest.TestCase):
             outcomes.objective_score(o, "partial")
         self.assertEqual(outcomes.objective_score(dict(o, partial="y"), "partial"), 1)
 
+    def test_mystery_points_for_guests_and_killer(self):
+        expected = {
+            "solved": (2, 0),
+            "partial": (1, 1),
+            "unsolved": (0, 2),
+            "inconclusive": (0, 0),
+        }
+
+        for result, scores in expected.items():
+            with self.subTest(result=result):
+                self.assertEqual(
+                    outcomes.mystery_score(result, False),
+                    scores[0],
+                )
+                self.assertEqual(
+                    outcomes.mystery_score(result, True),
+                    scores[1],
+                )
+
+    def test_unknown_mystery_result_is_rejected(self):
+        with self.assertRaises(ValueError):
+            outcomes.mystery_score("unknown", False)
+
+    def test_individual_scores_combine_all_three_categories(self):
+        objective = dict(full="x", partial="y", failed="z")
+        objectives = {
+            "ana": {"personal": objective, "role": objective},
+            "ben": {"personal": objective, "role": objective},
+        }
+        achieved = {
+            "ana": {"personal": "full", "role": "partial"},
+            "ben": {"personal": "failed", "role": "full"},
+        }
+        collective = {"result": "solved"}
+
+        scores = outcomes.guest_outcomes(
+            objectives,
+            achieved,
+            collective,
+            killer_id="ben",
+        )
+
+        self.assertEqual(
+            scores["ana"],
+            {
+                "personal": 2,
+                "role": 1,
+                "mystery": 2,
+                "total": 5,
+                "maximum": 6,
+            },
+        )
+        self.assertEqual(
+            scores["ben"],
+            {
+                "personal": 0,
+                "role": 2,
+                "mystery": 0,
+                "total": 2,
+                "maximum": 6,
+            },
+        )
+
+    def test_inconclusive_mystery_awards_no_points_to_either_side(self):
+        self.assertEqual(
+            outcomes.mystery_score("inconclusive", False),
+            0,
+        )
+        self.assertEqual(
+            outcomes.mystery_score("inconclusive", True),
+            0,
+        )
+
+    def test_objectives_and_achievements_must_cover_same_guests(self):
+        objective = dict(full="x", partial="y", failed="z")
+
+        with self.assertRaises(ValueError):
+            outcomes.guest_outcomes(
+                {"ana": {"personal": objective, "role": objective}},
+                {},
+            )
+
 
 class Relationships(unittest.TestCase):
     def test_accusation_alone_changes_nothing(self):
