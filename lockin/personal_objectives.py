@@ -1,8 +1,11 @@
 
 """Canonical personal ambition catalogue for The Lock-In.
 
-Seven ambitions, three variations each, two independently verifiable
-milestones per variation. Each milestone is worth one point.
+Seven ambitions, three variations each, two distinct, independently
+achievable and verifiable milestones per variation.
+
+Each milestone is worth one point. Completing an action does not
+guarantee that its intended social outcome occurs.
 """
 
 from copy import deepcopy
@@ -27,28 +30,29 @@ AMBITIONS = {
                 "Keep damaging material out of the wrong hands",
                 "Someone at the house knows something that could damage "
                 "your future. You must keep it out of the wrong hands.",
-                "Complete a recorded action that securely relocates or "
-                "restricts access to the designated material.",
-                "Complete a separate recorded action that prevents a "
-                "second, independently defined disclosure or exposure.",
+                "Use a recorded protection action to restrict access to "
+                "the specifically designated material through one "
+                "defined access route.",
+                "Use a separate recorded protection action to restrict "
+                "access through a different, independently defined route.",
             ),
             "protect_2": _variation(
                 "Protect a vulnerable confidence",
                 "A confidence has been entrusted to you. You cannot allow "
                 "it to become common knowledge.",
-                "Complete a recorded action that limits access to the "
-                "designated confidence.",
-                "Complete a separate recorded intervention that prevents "
-                "a different defined route of disclosure.",
+                "Use a recorded protection action to restrict access to "
+                "the designated confidence through one defined route.",
+                "Use a separate recorded protection action to restrict "
+                "access through a different defined route.",
             ),
             "protect_3": _variation(
                 "Keep a damaging discovery contained",
                 "A discovery could cause serious trouble if it spreads. "
                 "You intend to control where it goes.",
-                "Complete a recorded action that restricts access to the "
-                "designated discovery.",
-                "Complete a separate recorded action that prevents its "
-                "exposure through another defined route.",
+                "Use a recorded protection action to restrict access to "
+                "the designated discovery through one defined route.",
+                "Use a separate recorded protection action to restrict "
+                "access through a different defined route.",
             ),
         },
     },
@@ -59,28 +63,28 @@ AMBITIONS = {
                 "Bring two hidden facts into the open",
                 "You believe someone at the house is hiding something "
                 "important. You want the truth brought into the open.",
-                "Reveal one established scenario fact in a recorded "
-                "interaction.",
-                "Reveal a separate established fact in another recorded "
-                "interaction to a different guest.",
+                "Submit one established scenario fact through a "
+                "recorded disclosure to an authorised audience.",
+                "Submit a different established scenario fact through "
+                "a separate recorded disclosure.",
             ),
             "expose_2": _variation(
                 "Challenge a false account",
                 "Something about the story being told does not add up. "
                 "You want the contradiction recognised.",
-                "Present one pre-established contradiction in a recorded "
-                "interaction.",
-                "Present a separate, independently established "
-                "contradiction in another recorded interaction.",
+                "Submit one pre-established contradiction in a "
+                "recorded challenge identifying its supporting records.",
+                "Submit a different pre-established contradiction in "
+                "a separate recorded challenge.",
             ),
             "expose_3": _variation(
                 "Reveal what someone has concealed",
                 "You suspect that important information is being kept "
                 "from the house.",
-                "Reveal one established fact that has not yet been "
-                "shared with the relevant audience.",
-                "Reveal a different established fact through a separate "
-                "recorded interaction.",
+                "Make a recorded disclosure of one established fact "
+                "that has not yet reached its designated audience.",
+                "Make a separate recorded disclosure of a different "
+                "established fact.",
             ),
         },
     },
@@ -91,28 +95,31 @@ AMBITIONS = {
                 "Acquire something valuable",
                 "There is something at the house you desperately want "
                 "to possess, recover or control.",
-                "Make a recorded attempt to obtain the specifically "
+                "Make a recorded request or claim for the specifically "
                 "designated item, information or concession.",
-                "Obtain it, or secure a different defined item or "
-                "concession through a separate recorded action.",
+                "Complete a separate recorded action that secures "
+                "custody or control of a designated available item "
+                "or information source.",
             ),
             "obtain_2": _variation(
                 "Recover something lost",
                 "Something important has slipped beyond your reach. "
                 "You want it back.",
-                "Complete a recorded attempt to recover the designated "
-                "item or information.",
-                "Recover it, or secure a different independently "
-                "defined item or concession.",
+                "Make a recorded recovery claim identifying the "
+                "designated item or information.",
+                "Complete a separate recorded action that restores "
+                "your access to, custody of or control over the "
+                "designated item or information.",
             ),
             "obtain_3": _variation(
                 "Secure an advantage",
                 "You have an opportunity to leave the house with "
                 "something that improves your position.",
-                "Make a recorded attempt to secure the designated "
+                "Register a specific claim for the designated "
                 "advantage or concession.",
-                "Secure it, or obtain a different defined advantage "
-                "through a separate recorded action.",
+                "Complete a separate recorded action that secures "
+                "a defined advantage or control over a designated "
+                "available resource.",
             ),
         },
     },
@@ -123,28 +130,28 @@ AMBITIONS = {
                 "Shape an important decision",
                 "You want to shape an important decision at the house "
                 "without openly taking control.",
-                "Submit or communicate a specific proposal about a "
-                "defined decision in a recorded interaction.",
-                "Have a separate proposal formally considered or "
-                "recorded as an available option.",
+                "Submit a specific proposal about a designated "
+                "decision in a recorded interaction.",
+                "Submit a separate, materially different proposal "
+                "about that decision or another designated decision.",
             ),
             "influence_2": _variation(
                 "Steer the house's priorities",
                 "You believe the house is concentrating on the wrong "
                 "things. You want to redirect its attention.",
-                "Put forward a specific alternative priority in a "
+                "Submit a specific alternative priority in a "
                 "recorded interaction.",
-                "Have that proposal formally considered or included "
-                "among the house's recorded options.",
+                "Submit a separate alternative priority addressing "
+                "a different defined issue.",
             ),
             "influence_3": _variation(
                 "Change someone's course",
                 "You want to change the direction of an important "
                 "conversation or decision.",
-                "Make a specific recorded proposal intended to change "
-                "a defined decision.",
-                "Have a separate proposal formally considered or "
-                "recorded as an available option.",
+                "Submit a specific recorded proposal intended to "
+                "change a designated decision.",
+                "Submit a separate, materially different proposal "
+                "about a decision or course of action.",
             ),
         },
     },
@@ -155,20 +162,20 @@ AMBITIONS = {
                 "Make someone answer for a grievance",
                 "Someone at the house wronged you. You have an "
                 "opportunity to make them answer for it.",
-                "Confront the person with the specific, "
+                "Confront the relevant person with the specific, "
                 "scenario-established grievance in a recorded "
                 "interaction.",
-                "Take a separate recorded action delivering a defined "
-                "consequence connected to that grievance.",
+                "Submit a separate recorded formal grievance or "
+                "request for redress identifying the same wrong.",
             ),
             "score_2": _variation(
                 "Recover what you were denied",
                 "Someone has denied you something you believe was "
                 "rightfully yours.",
-                "Make a recorded challenge referring to the "
+                "Submit a recorded challenge identifying the "
                 "scenario-established grievance.",
-                "Complete a separate recorded action seeking a defined "
-                "form of redress or consequence.",
+                "Make a separate recorded claim for a defined form "
+                "of redress or recovery.",
             ),
             "score_3": _variation(
                 "Expose a past wrong",
@@ -176,9 +183,9 @@ AMBITIONS = {
                 "person responsible to face the consequences.",
                 "Raise the established grievance in a recorded "
                 "interaction with the relevant person.",
-                "Take a separate recorded action that exposes the "
-                "relevant secret, challenges an agreement or reclaims "
-                "something defined in the scenario.",
+                "Make a separate recorded disclosure or formal "
+                "grievance identifying another established detail "
+                "of the same wrong.",
             ),
         },
     },
@@ -189,10 +196,11 @@ AMBITIONS = {
                 "Establish a mutual arrangement",
                 "You will be safer with someone on your side. You want "
                 "a clear arrangement that serves your interests.",
-                "Make a specific recorded proposal for an alliance "
-                "with defined terms.",
-                "Record a separate action formalising your own "
-                "commitment or setting out its agreed terms.",
+                "Make a recorded alliance proposal with a named "
+                "guest and specific terms.",
+                "Record a separate personal commitment stating "
+                "what you will contribute or undertake, whether "
+                "or not the other guest accepts.",
             ),
             "alliance_2": _variation(
                 "Build a dependable partnership",
@@ -200,8 +208,8 @@ AMBITIONS = {
                 "with your own.",
                 "Identify a specific shared interest and make a "
                 "recorded alliance proposal.",
-                "Record a separate commitment, responsibility or "
-                "contingency that defines your side of the arrangement.",
+                "Record a separate personal responsibility or "
+                "contingency defining your own contribution.",
             ),
             "alliance_3": _variation(
                 "Create a strategic understanding",
@@ -209,8 +217,8 @@ AMBITIONS = {
                 "before events move beyond your control.",
                 "Make a recorded proposal setting out a specific "
                 "shared objective.",
-                "Record a separate defined commitment or contingency "
-                "that establishes your contribution.",
+                "Record a separate personal commitment or contingency "
+                "explaining what you will do to advance that objective.",
             ),
         },
     },
@@ -221,28 +229,28 @@ AMBITIONS = {
                 "Keep a secret protected",
                 "There is something about you that must not become "
                 "common knowledge.",
-                "Complete a recorded action that protects the "
-                "designated secret from a defined disclosure route.",
-                "Complete a separate action that prevents its exposure "
-                "through another defined route.",
+                "Use a recorded protection action to restrict one "
+                "defined disclosure route for the designated secret.",
+                "Use a separate recorded protection action to restrict "
+                "a different defined disclosure route for that secret.",
             ),
             "conceal_2": _variation(
                 "Keep your involvement hidden",
                 "You have a reason to avoid attention. You intend "
                 "to keep your involvement out of the story.",
-                "Complete a recorded action that removes or limits "
-                "a defined trace of your involvement.",
-                "Complete a separate recorded action that prevents "
-                "another independently defined exposure.",
+                "Use a recorded action to restrict access to one "
+                "designated trace of your involvement.",
+                "Use a separate recorded action to restrict access "
+                "to a different designated trace of your involvement.",
             ),
             "conceal_3": _variation(
                 "Keep a damaging connection quiet",
                 "A connection between you and another matter could "
                 "cause trouble if discovered.",
-                "Complete a recorded action that protects the "
-                "designated connection from one defined disclosure.",
-                "Complete a separate action that prevents a different "
-                "defined route of exposure.",
+                "Use a recorded protection action to restrict one "
+                "defined disclosure route for the designated connection.",
+                "Use a separate recorded protection action to restrict "
+                "a different defined disclosure route for that connection.",
             ),
         },
     },
@@ -344,7 +352,7 @@ def validate_assignment(role_id, ambition_id, variation_id):
         raise ValueError("Unknown role.")
 
     variation = get_variation(ambition_id, variation_id)
-    del variation  # validates the selected ambition and variation
+    del variation
 
     rules = ROLE_RULES.get(role_id, {})
     if ambition_id in rules.get("forbidden", set()):
