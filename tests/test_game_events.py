@@ -165,5 +165,26 @@ class GameEventLedgerTests(unittest.TestCase):
         )
 
 
+    def test_events_property_cannot_modify_stored_history(self):
+        event = self.record()
+
+        exposed = self.ledger.events
+        exposed.clear()
+
+        self.assertIsNotNone(self.ledger.get(event["event_id"]))
+
+    def test_events_property_cannot_modify_stored_event(self):
+        event = self.record()
+
+        exposed = self.ledger.events
+        exposed[event["event_id"]]["metadata"]["subject_id"] = "changed"
+
+        self.assertEqual(
+            self.ledger.get(event["event_id"])["metadata"]["subject_id"],
+            "fact-1",
+        )
+
+
+
 if __name__ == "__main__":
     unittest.main()
