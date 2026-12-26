@@ -24,6 +24,10 @@ from skin import sk
 from generate_blind_intel import build_blind_intel_drops
 from build_master_schedule import merge_schedule
 from scenario_validation import validate_scenario
+from lockin.personal_objectives import (
+    catalogue,
+    validate_assignment,
+)
 
 
 MAX_GENERATION_ATTEMPTS = 10
@@ -213,12 +217,43 @@ def build_game(
                             == player["name"]
                         )
 
-                        assignments.append({
-                            "account_id": str(enrolment["account_id"]),
-                            "player_name": player["name"],
-                            "role_key": role,
-                            "is_archivist": False,
-                        })
+ambition_options = []
+
+for ambition_id, ambition in catalogue().items():
+    for variation_id, variation in ambition["variations"].items():
+        try:
+            separation_rule = validate_assignment(
+                role,
+                ambition_id,
+                variation_id,
+            )
+        except ValueError:
+            continue
+
+        ambition_options.append({
+            "ambition_id": ambition_id,
+            "variation_id": variation_id,
+            "ambition_name": ambition["name"],
+            "title": variation["title"],
+            "wording": variation["wording"],
+            "criteria": variation["criteria"],
+            "separation_rule": separation_rule,
+        })
+
+if not ambition_options:
+    raise ValueError(
+        f"No valid personal ambition exists for role: {role}"
+    )
+
+personal_objective = rng.choice(ambition_options)
+
+assignments.append({
+    "account_id": str(enrolment["account_id"]),
+    "player_name": player["name"],
+    "role_key": role,
+    "is_archivist": False,
+    "personal_objective": personal_objective,
+})
 
                 # The Archivist is assigned separately from investigators.
                 assignments.append({
