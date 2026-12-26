@@ -33,7 +33,7 @@ HERE = os.getcwd()
 # Keep the ability log out of the live data folder while testing.
 abilities.LOG_PATH = __import__("pathlib").Path(tempfile.mkdtemp(prefix="lockin-selftest-")) / "ability_log.json"
 BAD = re.compile(r"<<|>>|[{}]|None")
-HUMANS = ["Sophie Bowell", "Georgie Hanks", "Sam Alexander", "Laura Smith", "Ben Jones", "Extra One", "Extra Two"]
+HUMANS[:5]
 REQ = {"cotswolds": "kitty_thief", "chalet": "router", "offsite": "fraud_partner"}
 cases = list_cases()
 assert len(cases) >= 4, cases
@@ -423,7 +423,7 @@ print("ALL CHECKS PASSED")
 def check_generation_success():
     enrolments = [
         {"account_id": f"success-test-account-{i}", "player_name": name}
-        for i, name in enumerate(HUMANS[:4], start=1)
+        for i, name in enumerate(HUMANS[:5], start=1)
     ]
 
     with tempfile.TemporaryDirectory() as tmp:
@@ -487,8 +487,8 @@ def check_generation_success():
             (target / "player_assignments.json").read_text(encoding="utf-8")
         )
 
-        assert len(scenario["ids"]) == 5
-        assert len(assignments) == 5
+        assert len(scenario["ids"]) == 6
+        assert len(assignments) == 6
         assert {
             item["account_id"] for item in assignments
         } == {
