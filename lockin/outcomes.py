@@ -1,12 +1,13 @@
 
-"""Final vote and outcomes (Game Bible 12; Implementation Plan 10).
-
-Three independent dimensions, no leaderboard: personal objective, role objective
-and the collective mystery outcome. Killer role victory is assessed separately.
-"""
+"""Voting and individual scoring for The Lock-In."""
 
 FULL, PARTIAL, FAILED = 2, 1, 0
-QUORUM = 3  # minimum valid votes for a meaningful collective result
+QUORUM = 3
+
+MAX_ROLE_POINTS = 2
+MAX_PERSONAL_POINTS = 2
+MAX_MYSTERY_POINTS = 2
+MAX_INDIVIDUAL_POINTS = 6
 
 
 class BallotError(ValueError):
@@ -56,44 +57,44 @@ class BallotBox:
 
 
 def collective_outcome(ballots, true_killer, true_motive):
-    """Result over valid votes only. Abstentions and missing ballots are excluded.
+    """Determine the collective result using valid votes only.
 
-    Returns dict(result, valid, correct, killer_only, killer_role_victory).
-
-    result is 'solved', 'partial', 'unsolved' or 'inconclusive'.
-    An inconclusive result is neutral: it is not a victory for either side.
+    A strict majority is required.
+    Fewer than three valid votes produces an inconclusive result.
     """
     valid = [
-        b for b in ballots.values()
-        if not b.get("abstain") and b.get("killer") and b.get("motive")
+        ballot for ballot in ballots.values()
+        if not ballot.get("abstain")
+        and ballot.get("killer")
+        and ballot.get("motive")
     ]
-    n = len(valid)
+    count = len(valid)
 
     correct = sum(
-        1 for b in valid
-        if b["killer"] == true_killer and b["motive"] == true_motive
+        1 for ballot in valid
+        if ballot["killer"] == true_killer
+        and ballot["motive"] == true_motive
     )
     killer_only = sum(
-        1 for b in valid
-        if b["killer"] == true_killer and b["motive"] != true_motive
+        1 for ballot in valid
+        if ballot["killer"] == true_killer
+        and ballot["motive"] != true_motive
     )
 
-    if n < QUORUM:
+    if count < QUORUM:
         result = "inconclusive"
-    elif correct * 2 > n:
+    elif correct * 2 > count:
         result = "solved"
-    elif (correct + killer_only) * 2 > n:
+    elif (correct + killer_only) * 2 > count:
         result = "partial"
     else:
         result = "unsolved"
 
-    # The Killer succeeds when the group fails to identify both Killer and
-    # motive by majority. Insufficient participation is neutral, not a win.
     killer_role_victory = result in ("partial", "unsolved")
 
     return dict(
         result=result,
-        valid=n,
+        valid=count,
         correct=correct,
         killer_only=killer_only,
         killer_role_victory=killer_role_victory,
@@ -101,18 +102,15 @@ def collective_outcome(ballots, true_killer, true_motive):
 
 
 def objective_score(objective, achieved):
-    """Score one personal or role objective at 2/1/0.
-
-    objective: dict(full=..., partial=... or None, failed=...) written before publication.
-    achieved: 'full', 'partial' or 'failed', judged against those written conditions.
-    No discretionary points: partial only counts if it was defined in advance.
-    """
+    """Score one predefined personal or role objective at 2, 1 or 0."""
     if achieved == "full":
         return FULL
 
     if achieved == "partial":
         if not objective.get("partial"):
-            raise ValueError("This objective has no predefined partial condition.")
+            raise ValueError(
+                "This objective has no predefined partial condition."
+            )
         return PARTIAL
 
     if achieved == "failed":
@@ -121,16 +119,71 @@ def objective_score(objective, achieved):
     raise ValueError("Outcome must be full, partial or failed.")
 
 
-def guest_outcomes(objectives, achieved):
-    """Keep personal and role outcomes separate; never sum them."""
-    return {
-        guest: {
-            dimension: objective_score(
-                objectives[guest][dimension],
-                achieved[guest][dimension],
-            )
-            for dimension in ("personal", "role")
-        }
-        for guest in objectives
+def mystery_score(result, is_killer):
+    """Award the mystery-outcome points for the guest's side."""
+    scores = {
+        "solved": (2, 0),
+        "partial": (1, 1),
+        "unsolved": (0, 2),
+        "inconclusive": (0, 0),
     }
 
+    if result not in scores:
+        raise ValueError("Unknown collective outcome.")
+
+    guest_points, killer_points = scores[result]
+    return killer_points if is_killer else guest_points
+
+
+def guest_outcomes(objectives, achieved, collective=None, killer_id=None):
+    """Return personal, role, mystery and combined individual scores.
+
+    objectives:
+        {guest: {"personal": objective_dict, "role": objective_dict}}
+
+    achieved:
+        {guest: {"personal": "full|partial|failed",
+                 "role": "full|partial|failed"}}
+
+    collective:
+        The result returned by collective_outcome().
+        If omitted, mystery points are zero.
+
+    killer_id:
+        The guest ID assigned the Killer role.
+    """
+    if set(objectives) != set(achieved):
+        raise ValueError("Objectives and achievements must cover the same guests.")
+
+    result = collective.get("result") if collective else None
+    if collective is not None and result not in (
+        "solved", "partial", "unsolved", "inconclusive"
+    ):
+        raise ValueError("Invalid collective outcome.")
+
+    scores = {}
+
+    for guest in objectives:
+        personal = objective_score(
+            objectives[guest]["personal"],
+            achieved[guest]["personal"],
+        )
+        role = objective_score(
+            objectives[guest]["role"],
+            achieved[guest]["role"],
+        )
+        mystery = mystery_score(
+            result, guest == killer_id
+        ) if result else 0
+
+        total = personal + role + mystery
+
+        scores[guest] = {
+            "personal": personal,
+            "role": role,
+            "mystery": mystery,
+            "total": total,
+            "maximum": MAX_INDIVIDUAL_POINTS,
+        }
+
+    return scores
