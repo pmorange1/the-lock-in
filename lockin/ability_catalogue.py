@@ -139,7 +139,7 @@ ABILITIES = [
         "During the active game when deciding how to handle an established confidence detail.",
         "Records the chosen handling of the selected detail. Withholding it remains a valid choice but does not count as disclosure.",
         "private",
-        "A disclosed detail may be challenged or passed on by its recipient.",
+        "Only a recorded disclosure or meaningful partial disclosure of an established confidence detail qualifies. Keeping information private does not score. A second achievement requires a different detail disclosed in a separate interaction.",
         "Supports a qualifying use of one confidence detail. A second achievement needs a different detail in a separate interaction.",
     ),
     _ability(
