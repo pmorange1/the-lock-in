@@ -173,10 +173,12 @@ def build_game(
             seed = secrets.randbits(64)
 
             try:
+                rng = random.Random(seed)
+
                 scenario = build_scenario(
                     players=players,
                     archivist_name=archivist_name,
-                    rng=random.Random(seed),
+                    rng=rng,
                     case_id=case_id,
                 )
 
