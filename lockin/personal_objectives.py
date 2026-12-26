@@ -324,10 +324,12 @@ def get_variation(ambition_id, variation_id):
 
 
 def objective_definitions(ambition_id, variation_id):
-    """Return the two criterion IDs in AchievementLedger format."""
+    """Return personal criteria in AchievementLedger format."""
     variation = get_variation(ambition_id, variation_id)
     return {
-        variation_id: tuple(variation["criteria"].keys())
+        "personal": {
+            variation_id: tuple(variation["criteria"].keys())
+        }
     }
 
 
