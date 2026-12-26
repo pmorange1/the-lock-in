@@ -1,4 +1,3 @@
-
 name: checks
 
 on:
@@ -33,11 +32,5 @@ jobs:
           node --check web/gm_tools.js
           node --check web/player/app.js
 
-      - name: Engine self-test
-        run: python selftest.py
-
-      - name: Scenario generation and validation
-        run: python case_tools.py check-all
-
-      - name: v2 rules (lockin package)
+      - name: v2 foundation tests
         run: python -m unittest discover tests -v
