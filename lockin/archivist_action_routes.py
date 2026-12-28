@@ -1,0 +1,289 @@
+
+"""Account-bound API routes for active-game Archivist actions."""
+
+from uuid import UUID
+
+from fastapi import APIRouter, HTTPException, Request
+from pydantic import BaseModel
+
+from account_store import (
+    list_account_archivist_games,
+    parse_account_token,
+)
+from lockin.archivist_actions import (
+    ACTION_CATALOGUE,
+    ArchivistActionError,
+)
+from lockin.archivist_action_store import (
+    ArchivistActionStoreError,
+    create_archivist_action_ledger,
+    load_archivist_action_ledger,
+    update_archivist_action_ledger,
+)
+
+
+router = APIRouter()
+
+
+class StartArchivistDayRequest(BaseModel):
+    day: int
+
+
+class ScheduleArchivistActionRequest(BaseModel):
+    action_id: str
+    target: str | None = None
+
+
+class ArchivistActionReasonRequest(BaseModel):
+    reason: str | None = None
+
+
+def _archivist_account_id(request):
+    token = request.cookies.get("lockin_owner_session")
+
+    if not token:
+        raise HTTPException(
+            status_code=401,
+            detail="Archivist account login required.",
+        )
+
+    try:
+        account = parse_account_token(token)
+    except (ValueError, KeyError, TypeError):
+        raise HTTPException(
+            status_code=401,
+            detail="Archivist account session is invalid.",
+        )
+
+    account_id = account.get("id")
+
+    if not isinstance(account_id, str) or not account_id:
+        raise HTTPException(
+            status_code=401,
+            detail="Archivist account session is invalid.",
+        )
+
+    return account_id
+
+
+def _authorised_game(request, game_id):
+    try:
+        UUID(str(game_id))
+    except (ValueError, TypeError, AttributeError):
+        raise HTTPException(
+            status_code=404,
+            detail="Game could not be found.",
+        )
+
+    account_id = _archivist_account_id(request)
+
+    try:
+        games = list_account_archivist_games(account_id)
+    except (ValueError, RuntimeError):
+        raise HTTPException(
+            status_code=403,
+            detail="Archivist game access could not be verified.",
+        )
+
+    game = next(
+        (
+            item for item in games
+            if item.get("id") == str(game_id)
+        ),
+        None,
+    )
+
+    if not game:
+        raise HTTPException(
+            status_code=403,
+            detail="This game is not assigned to your Archivist account.",
+        )
+
+    if game.get("status") != "started":
+        raise HTTPException(
+            status_code=409,
+            detail="Archivist actions are only available during an active game.",
+        )
+
+    return game
+
+
+def _load_or_create_ledger(game_id):
+    try:
+        return load_archivist_action_ledger(game_id)
+    except ArchivistActionStoreError as error:
+        if "ledger is unavailable" not in str(error).lower():
+            raise
+
+    return create_archivist_action_ledger(game_id)
+
+
+def _store_error(error):
+    message = str(error)
+
+    if isinstance(error, ArchivistActionError):
+        raise HTTPException(status_code=400, detail=message)
+
+    raise HTTPException(status_code=409, detail=message)
+
+
+@router.get("/api/gm/archivist/games/{game_id}/actions")
+def get_archivist_actions(game_id: str, request: Request):
+    _authorised_game(request, game_id)
+
+    try:
+        ledger = _load_or_create_ledger(game_id)
+    except ArchivistActionStoreError as error:
+        _store_error(error)
+
+    return {
+        "ok": True,
+        "game_id": game_id,
+        "catalogue": {
+            action_id: {
+                "action_id": spec.action_id,
+                "name": spec.name,
+                "routine_cost": spec.routine_cost,
+                "influence_cost": spec.influence_cost,
+                "information_release": spec.information_release,
+                "daily_limit": spec.daily_limit,
+            }
+            for action_id, spec in ACTION_CATALOGUE.items()
+        },
+        "state": ledger.state(),
+    }
+
+
+@router.post("/api/gm/archivist/games/{game_id}/day/start")
+def start_archivist_day(
+    game_id: str,
+    body: StartArchivistDayRequest,
+    request: Request,
+):
+    _authorised_game(request, game_id)
+
+    try:
+        result = update_archivist_action_ledger(
+            game_id,
+            "start_day",
+            body.day,
+        )
+    except (ArchivistActionError, ArchivistActionStoreError) as error:
+        _store_error(error)
+
+    return {"ok": True, **result}
+
+
+@router.post("/api/gm/archivist/games/{game_id}/actions/schedule")
+def schedule_archivist_action(
+    game_id: str,
+    body: ScheduleArchivistActionRequest,
+    request: Request,
+):
+    _authorised_game(request, game_id)
+
+    try:
+        result = update_archivist_action_ledger(
+            game_id,
+            "schedule",
+            body.action_id,
+            body.target,
+        )
+    except (ArchivistActionError, ArchivistActionStoreError) as error:
+        _store_error(error)
+
+    return {"ok": True, **result}
+
+
+@router.post(
+    "/api/gm/archivist/games/{game_id}/actions/{reservation_id}/complete"
+)
+def complete_archivist_action(
+    game_id: str,
+    reservation_id: str,
+    request: Request,
+):
+    _authorised_game(request, game_id)
+
+    try:
+        result = update_archivist_action_ledger(
+            game_id,
+            "complete",
+            reservation_id,
+        )
+    except (ArchivistActionError, ArchivistActionStoreError) as error:
+        _store_error(error)
+
+    return {"ok": True, **result}
+
+
+@router.post(
+    "/api/gm/archivist/games/{game_id}/actions/{reservation_id}/cancel"
+)
+def cancel_archivist_action(
+    game_id: str,
+    reservation_id: str,
+    body: ArchivistActionReasonRequest,
+    request: Request,
+):
+    _authorised_game(request, game_id)
+
+    try:
+        result = update_archivist_action_ledger(
+            game_id,
+            "cancel",
+            reservation_id,
+            body.reason,
+        )
+    except (ArchivistActionError, ArchivistActionStoreError) as error:
+        _store_error(error)
+
+    return {"ok": True, **result}
+
+
+@router.post(
+    "/api/gm/archivist/games/{game_id}/actions/{reservation_id}/strategic-failure"
+)
+def fail_archivist_action(
+    game_id: str,
+    reservation_id: str,
+    body: ArchivistActionReasonRequest,
+    request: Request,
+):
+    _authorised_game(request, game_id)
+
+    try:
+        result = update_archivist_action_ledger(
+            game_id,
+            "strategic_failure",
+            reservation_id,
+            body.reason,
+        )
+    except (ArchivistActionError, ArchivistActionStoreError) as error:
+        _store_error(error)
+
+    return {"ok": True, **result}
+
+
+@router.post(
+    "/api/gm/archivist/games/{game_id}/actions/{reservation_id}/technical-failure"
+)
+def record_archivist_technical_failure(
+    game_id: str,
+    reservation_id: str,
+    body: ArchivistActionReasonRequest,
+    request: Request,
+):
+    _authorised_game(request, game_id)
+
+    try:
+        result = update_archivist_action_ledger(
+            game_id,
+            "technical_failure",
+            reservation_id,
+            body.reason,
+        )
+    except (ArchivistActionError, ArchivistActionStoreError) as error:
+        _store_error(error)
+
+    return {"ok": True, **result}
