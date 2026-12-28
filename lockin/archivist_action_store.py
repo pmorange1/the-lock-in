@@ -51,13 +51,12 @@ class ArchivistActionStoreError(ValueError):
 
 @contextmanager
 def _game_file_lock(game_id):
-    """Lock one game's Archivist action store across processes."""
+    """Lock one game's action store across processes."""
 
     lock_path = game_file(game_id, LOCK_FILENAME)
 
     with lock_path.open("a", encoding="utf-8") as lock_file:
         fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX)
-
         try:
             yield
         finally:
@@ -70,9 +69,10 @@ def _validate_game(game_id):
     if (
         not isinstance(manifest, dict)
         or manifest.get("game_id") != str(game_id)
+        or manifest.get("status") != "prepared"
     ):
         raise ArchivistActionStoreError(
-            "The game manifest is invalid."
+            "The game must have a valid prepared manifest."
         )
 
     assignments = read_game_json(
@@ -87,7 +87,7 @@ def _validate_game(game_id):
 
     archivists = [
         item for item in assignments
-        if isinstance(item, dict) and item.get("is_archivist")
+        if isinstance(item, dict) and item.get("is_archivist") is True
     ]
 
     if len(archivists) != 1:
@@ -113,7 +113,7 @@ def _payload(ledger):
     }
 
 
-def _validate_integer(value, minimum, maximum):
+def _valid_integer(value, minimum, maximum):
     return (
         isinstance(value, int)
         and not isinstance(value, bool)
@@ -121,7 +121,13 @@ def _validate_integer(value, minimum, maximum):
     )
 
 
-def _restore_records(ledger, payload, collection, allowed_statuses):
+def _restore_records(
+    ledger,
+    payload,
+    collection,
+    allowed_statuses,
+    seen_ids,
+):
     records = payload[collection]
 
     if not isinstance(records, list):
@@ -130,17 +136,28 @@ def _restore_records(ledger, payload, collection, allowed_statuses):
         )
 
     destination = getattr(ledger, collection)
-    seen_ids = set()
 
     for record in records:
-        if (
-            not isinstance(record, dict)
-            or set(record) not in (
-                RECORD_FIELDS,
-                RECORD_FIELDS | {"failure_reason"},
-                RECORD_FIELDS | {"cancellation_reason"},
+        if not isinstance(record, dict):
+            raise ArchivistActionStoreError(
+                "A saved Archivist action is invalid."
             )
-        ):
+
+        status = record.get("status")
+
+        if status not in allowed_statuses:
+            raise ArchivistActionStoreError(
+                "A saved Archivist action status is invalid."
+            )
+
+        expected_fields = set(RECORD_FIELDS)
+
+        if status in ("strategic_failure", "technical_failure"):
+            expected_fields.add("failure_reason")
+        elif status == "cancelled":
+            expected_fields.add("cancellation_reason")
+
+        if set(record) != expected_fields:
             raise ArchivistActionStoreError(
                 "A saved Archivist action has an invalid schema."
             )
@@ -148,7 +165,6 @@ def _restore_records(ledger, payload, collection, allowed_statuses):
         reservation_id = record["reservation_id"]
         action_id = record["action_id"]
         day = record["day"]
-        status = record["status"]
 
         if (
             not isinstance(reservation_id, str)
@@ -172,7 +188,7 @@ def _restore_records(ledger, payload, collection, allowed_statuses):
                 "A saved action type is invalid."
             )
 
-        if not _validate_integer(day, 1, ledger.current_day):
+        if not _valid_integer(day, 1, ledger.current_day):
             raise ArchivistActionStoreError(
                 "A saved action day is invalid."
             )
@@ -180,7 +196,9 @@ def _restore_records(ledger, payload, collection, allowed_statuses):
         spec = ACTION_CATALOGUE[action_id]
 
         if (
-            record["routine_cost"] != spec.routine_cost
+            type(record["routine_cost"]) is not int
+            or type(record["influence_cost"]) is not int
+            or record["routine_cost"] != spec.routine_cost
             or record["influence_cost"] != spec.influence_cost
         ):
             raise ArchivistActionStoreError(
@@ -196,10 +214,20 @@ def _restore_records(ledger, payload, collection, allowed_statuses):
                 "A saved action target is invalid."
             )
 
-        if status not in allowed_statuses:
-            raise ArchivistActionStoreError(
-                "A saved action status is invalid."
-            )
+        reason_field = (
+            "cancellation_reason"
+            if status == "cancelled"
+            else "failure_reason"
+            if status in ("strategic_failure", "technical_failure")
+            else None
+        )
+
+        if reason_field is not None:
+            reason = record[reason_field]
+            if reason is not None and not isinstance(reason, str):
+                raise ArchivistActionStoreError(
+                    "A saved action reason is invalid."
+                )
 
         destination[reservation_id] = deepcopy(record)
         seen_ids.add(reservation_id)
@@ -225,23 +253,20 @@ def _restore_ledger(game_id, payload):
         )
 
     day = payload["current_day"]
+    routine = payload["routine_remaining"]
+    influence = payload["influence"]
 
-    if not _validate_integer(day, 0, 10):
+    if not _valid_integer(day, 0, 10):
         raise ArchivistActionStoreError(
             "The saved game day is invalid."
         )
 
-    routine = payload["routine_remaining"]
-    influence = payload["influence"]
-
-    if not _validate_integer(
-        routine, 0, ROUTINE_ACTIONS_PER_DAY
-    ):
+    if not _valid_integer(routine, 0, 2):
         raise ArchivistActionStoreError(
             "The saved routine-action balance is invalid."
         )
 
-    if not _validate_integer(influence, 0, MAX_INFLUENCE):
+    if not _valid_integer(influence, 0, MAX_INFLUENCE):
         raise ArchivistActionStoreError(
             "The saved influence balance is invalid."
         )
@@ -256,11 +281,14 @@ def _restore_ledger(game_id, payload):
     ledger.routine_remaining = routine
     ledger.influence = influence
 
+    seen_ids = set()
+
     _restore_records(
         ledger,
         payload,
         "reservations",
         {"reserved"},
+        seen_ids,
     )
 
     _restore_records(
@@ -268,6 +296,7 @@ def _restore_ledger(game_id, payload):
         payload,
         "completed",
         {"completed", "strategic_failure"},
+        seen_ids,
     )
 
     _restore_records(
@@ -275,25 +304,8 @@ def _restore_ledger(game_id, payload):
         payload,
         "cancelled",
         {"cancelled", "technical_failure"},
+        seen_ids,
     )
-
-    all_ids = (
-        set(ledger.reservations)
-        | set(ledger.completed)
-        | set(ledger.cancelled)
-    )
-
-    if (
-        len(all_ids)
-        != (
-            len(ledger.reservations)
-            + len(ledger.completed)
-            + len(ledger.cancelled)
-        )
-    ):
-        raise ArchivistActionStoreError(
-            "A reservation appears in more than one history."
-        )
 
     return ledger
 
@@ -331,7 +343,6 @@ def load_archivist_action_ledger(game_id):
     with _STORE_LOCK:
         with _game_file_lock(game_id):
             _validate_game(game_id)
-
             payload = read_game_json(game_id, FILENAME)
 
             if payload is None:
@@ -342,33 +353,8 @@ def load_archivist_action_ledger(game_id):
             return _restore_ledger(game_id, payload)
 
 
-def save_archivist_action_ledger(ledger):
-    """Validate and persist one game's current action state."""
-
-    if not isinstance(ledger, ArchivistActionLedger):
-        raise ArchivistActionStoreError(
-            "A valid Archivist action ledger is required."
-        )
-
-    with _STORE_LOCK:
-        with _game_file_lock(ledger.game_id):
-            _validate_game(ledger.game_id)
-
-            existing = read_game_json(
-                ledger.game_id,
-                FILENAME,
-            )
-
-            if existing is not None:
-                _restore_ledger(ledger.game_id, existing)
-
-            _save_unlocked(ledger)
-
-            return deepcopy(_payload(ledger))
-
-
 def update_archivist_action_ledger(game_id, operation, *args, **kwargs):
-    """Apply one ledger operation and persist it as a single locked update."""
+    """Apply and persist one operation as a single locked update."""
 
     allowed_operations = {
         "start_day",
@@ -379,7 +365,7 @@ def update_archivist_action_ledger(game_id, operation, *args, **kwargs):
         "technical_failure",
     }
 
-    if operation not in allowed_operations:
+    if not isinstance(operation, str) or operation not in allowed_operations:
         raise ArchivistActionStoreError(
             "Unsupported Archivist ledger operation."
         )
@@ -387,7 +373,6 @@ def update_archivist_action_ledger(game_id, operation, *args, **kwargs):
     with _STORE_LOCK:
         with _game_file_lock(game_id):
             _validate_game(game_id)
-
             payload = read_game_json(game_id, FILENAME)
 
             if payload is None:
