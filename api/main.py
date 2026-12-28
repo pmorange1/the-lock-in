@@ -876,6 +876,9 @@ def gm_ability_log():
 from player_routes import register_player_routes
 register_player_routes(app, load_json, require_scenario)
 
+from lockin.archivist_action_routes import router as archivist_action_router
+app.include_router(archivist_action_router)
+
 from location_images import register_location_routes
 register_location_routes(app)
 
