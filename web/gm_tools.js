@@ -538,6 +538,7 @@
 
   function refreshPlayers() { loadCast(); loadRounds(); loadScore(); }
   function refreshFiles() { loadEvidenceBoard(); loadAbilityLog(); }
+  refreshArchivistActions();
 
   window.GMTools = {
     refreshPlayers: refreshPlayers,
