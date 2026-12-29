@@ -499,6 +499,10 @@
   document.addEventListener("click", async function (e) {
     var t = e.target.closest("button"); if (!t) return;
     if (t.hasAttribute("data-sheet-close")) return closeSheet();
+    if (t.dataset.archivistAction) {
+      performArchivistAction(t);
+      return;
+    }
     if (t.dataset.lock) {
       try { var r = await api("/api/gm/active-game/moments/lock?kind=" + t.dataset.lock + "&locked=" + (t.dataset.locked === "1"), { method: "POST", body: "{}" }); toast(r.message); loadRounds(); } catch (x) { toast(x.message); }
     }
@@ -539,6 +543,7 @@
     refreshPlayers: refreshPlayers,
     refreshFiles: refreshFiles,
     onView: function (name) {
+      if (name === "today") refreshArchivistActions();
       if (name === "players") refreshPlayers();
       if (name === "files") refreshFiles();
     }
