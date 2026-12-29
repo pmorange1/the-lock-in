@@ -285,6 +285,215 @@
       toast(r.message || "Reveal preview prepared.");
     } catch (e) { toast(e.message); }
   }
+  /* ---------- Archivist actions ---------- */
+
+  var archivistActionState = null;
+  var archivistActionCatalogue = {};
+
+  async function refreshArchivistActions() {
+    var status = $("archivistActionStatus");
+    var controls = $("archivistActionControls");
+    if (!status || !controls) return;
+
+    try {
+      if (H.activeGameReady) await H.activeGameReady();
+
+      var active = H.getActiveGame ? H.getActiveGame() : null;
+      var gameId = active && active.game && active.game.game_id;
+
+      if (!gameId) {
+        status.innerHTML = '<p class="muted small">No active game is available.</p>';
+        controls.innerHTML = "";
+        return;
+      }
+
+      var result = await api(
+        "/api/gm/archivist/games/" +
+        encodeURIComponent(gameId) + "/actions"
+      );
+
+      archivistActionState = result.state;
+      archivistActionCatalogue = result.catalogue || {};
+
+      renderArchivistActions();
+    } catch (error) {
+      status.innerHTML =
+        '<p class="error">' + esc(error.message) + '</p>';
+      controls.innerHTML = "";
+    }
+  }
+
+  function renderArchivistActions() {
+    var state = archivistActionState;
+    var status = $("archivistActionStatus");
+    var controls = $("archivistActionControls");
+
+    if (!state || !status || !controls) return;
+
+    $("archivistRoutineRemaining").textContent =
+      state.routine_remaining;
+
+    $("archivistInfluenceRemaining").textContent =
+      state.influence;
+
+    var nextDay = Number(state.current_day || 0) + 1;
+
+    status.innerHTML =
+      '<p class="small muted">Current game day: <b>' +
+      (state.current_day || "Not started") +
+      '</b></p>';
+
+    var html = "";
+
+    if (nextDay <= 10) {
+      html +=
+        '<div class="button-row">' +
+        '<button type="button" class="btn secondary" ' +
+        'data-archivist-action="start-day" ' +
+        'data-day="' + nextDay + '">' +
+        'Start day ' + nextDay +
+        '</button></div>';
+    } else {
+      html += '<p class="muted small">All available game days have started.</p>';
+    }
+
+    var actionIds = Object.keys(archivistActionCatalogue);
+
+    html +=
+      '<div class="form-stack">' +
+      '<label for="archivistActionChoice">Choose an action</label>' +
+      '<select id="archivistActionChoice">' +
+      '<option value="">Select an action…</option>' +
+      actionIds.map(function (id) {
+        var item = archivistActionCatalogue[id];
+        var cost = [];
+
+        if (item.routine_cost) {
+          cost.push(item.routine_cost + " routine");
+        }
+        if (item.influence_cost) {
+          cost.push(item.influence_cost + " influence");
+        }
+
+        return '<option value="' + esc(id) + '">' +
+          esc(item.name) +
+          (cost.length ? " · " + esc(cost.join(", ")) : " · Free") +
+          '</option>';
+      }).join("") +
+      '</select>' +
+      '<label for="archivistActionTarget">Target or reference (optional)</label>' +
+      '<input id="archivistActionTarget" type="text" ' +
+      'placeholder="Player, evidence or reference">' +
+      '<button type="button" class="btn" ' +
+      'data-archivist-action="schedule">Reserve action</button>' +
+      '</div>';
+
+    var reservations = Object.values(state.reservations || {});
+
+    html += '<div class="section-heading"><h3>Reserved actions</h3></div>';
+
+    if (!reservations.length) {
+      html += '<p class="muted small">No actions currently reserved.</p>';
+    } else {
+      html += reservations.map(function (item) {
+        var name = archivistActionCatalogue[item.action_id]
+          ? archivistActionCatalogue[item.action_id].name
+          : item.action_id;
+
+        return (
+          '<article class="panel">' +
+          '<b>' + esc(name) + '</b>' +
+          '<p class="muted small">Day ' + item.day +
+          (item.target ? ' · ' + esc(item.target) : '') +
+          '</p>' +
+          '<div class="button-row">' +
+          '<button type="button" class="btn" ' +
+          'data-archivist-action="complete" ' +
+          'data-reservation="' + esc(item.reservation_id) + '">' +
+          'Mark completed</button>' +
+          '<button type="button" class="btn secondary" ' +
+          'data-archivist-action="cancel" ' +
+          'data-reservation="' + esc(item.reservation_id) + '">' +
+          'Cancel</button>' +
+          '</div></article>'
+        );
+      }).join("");
+    }
+
+    controls.innerHTML = html;
+  }
+
+  async function performArchivistAction(button) {
+    var action = button.dataset.archivistAction;
+
+    try {
+      var active = H.getActiveGame ? H.getActiveGame() : null;
+      var gameId = active && active.game && active.game.game_id;
+
+      if (!gameId) throw new Error("No active game.");
+
+      button.disabled = true;
+
+      var base =
+        "/api/gm/archivist/games/" +
+        encodeURIComponent(gameId);
+
+      var result;
+
+      if (action === "start-day") {
+        result = await api(base + "/day/start", {
+          method: "POST",
+          body: JSON.stringify({
+            day: Number(button.dataset.day)
+          })
+        });
+      } else if (action === "schedule") {
+        var choice = $("archivistActionChoice");
+        var target = $("archivistActionTarget");
+
+        if (!choice || !choice.value) {
+          throw new Error("Choose an Archivist action first.");
+        }
+
+        result = await api(base + "/actions/schedule", {
+          method: "POST",
+          body: JSON.stringify({
+            action_id: choice.value,
+            target: target ? target.value.trim() || null : null
+          })
+        });
+      } else {
+        var reservationId = button.dataset.reservation;
+
+        if (action === "complete") {
+          result = await api(
+            base + "/actions/" +
+            encodeURIComponent(reservationId) + "/complete",
+            { method: "POST", body: "{}" }
+          );
+        } else if (action === "cancel") {
+          result = await api(
+            base + "/actions/" +
+            encodeURIComponent(reservationId) + "/cancel",
+            {
+              method: "POST",
+              body: JSON.stringify({
+                reason: "Cancelled by Archivist"
+              })
+            }
+          );
+        }
+      }
+
+      toast("Archivist action updated.");
+      await refreshArchivistActions();
+
+    } catch (error) {
+      toast(error.message || "Could not update Archivist action.");
+      button.disabled = false;
+    }
+  }
+
 
   /* ---------- wiring ---------- */
   document.addEventListener("click", async function (e) {
