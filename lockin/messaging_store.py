@@ -160,5 +160,5 @@ def block(game_id, account_id, other_account_id):
 
 def close_game_conversations(game_id, account_id):
     """Archivist closes every conversation at game end without reading any."""
-    membership.archivist(game_id, account_id)
+    membership.archivist(game_id, account_id, allowed_lifecycles=("active", "closed", "void"))
     return _run(game_id, lambda o: o.close_all())

@@ -154,3 +154,31 @@ class PerkActionTests(unittest.TestCase):
         with self.assertRaises(perks.PerkError):
             PerkActionService(self.perks, self.ev,
                               {"bad": dict(perk="protection", evidence_id="clue")})
+
+
+class PerkFailureRecoveryTests(unittest.TestCase):
+    def setUp(self):
+        self.perks = perks.PerkLedger()
+        self.ev = ledger()
+        self.service = PerkActionService(self.perks, self.ev, ROUTES, DISCLOSURES)
+
+    def test_failed_clue_delivery_gives_the_perk_back(self):
+        self.perks.grant("ana", "information")
+        self.ev.release_to("clue", "ben", 1, "setup")
+        self.ev.conceal_discovery(self.ev.discoveries[0]["id"], "ben", 1, duration_days=3)
+        with self.assertRaises(perks.PerkError):
+            self.service.receive_clue("ana", "r-info", day=2)
+        self.assertEqual(self.perks.held["ana"], "information")
+        self.assertEqual((self.perks.used, self.perks.active), ([], []))
+        self.assertNotIn("ana", self.ev.evidence["clue"]["recipients"])
+
+    def test_failed_release_stays_queued_and_retries(self):
+        self.perks.grant("ana", "discovery")
+        release = self.service.unlock_discovery("ana", "r-find", day=2)
+        self.ev.release_to("object", "ben", 2, "setup")
+        self.ev.conceal_discovery(self.ev.discoveries[-1]["id"], "ben", 2, duration_days=2)
+        self.service.due_releases(3)
+        self.assertFalse(release["released"])
+        self.assertIn("last_error", release)
+        self.service.due_releases(4)
+        self.assertTrue(release["released"])

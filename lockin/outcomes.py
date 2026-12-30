@@ -121,12 +121,27 @@ def collective_outcome(ballots, true_killer, true_motive):
 
     killer_role_victory = result in ("partial", "unsolved")
 
+    per_voter = {}
+    for voter, ballot in ballots.items():
+        motive = canonical(ballot.get("motive"))
+        if ballot.get("abstain"):
+            per_voter[voter] = "abstained"
+        elif not (ballot.get("killer") and motive):
+            per_voter[voter] = "invalid"
+        elif ballot["killer"] == true_killer and motive == true_motive:
+            per_voter[voter] = "correct"
+        elif ballot["killer"] == true_killer:
+            per_voter[voter] = "killer_only"
+        else:
+            per_voter[voter] = "incorrect"
+
     return dict(
         result=result,
         valid=count,
         correct=correct,
         killer_only=killer_only,
         killer_role_victory=killer_role_victory,
+        per_voter=per_voter,
     )
 
 

@@ -182,6 +182,9 @@ class EvidenceLedger:
         if not isinstance(via, str) or not via.strip():
             raise EvidenceError("A release must name its prepared route.")
 
+        recipients = set(item["recipients"])
+        provenance = list(item["provenance"])
+
         if item["visibility"] != "house":
             item["recipients"].add(recipient)
 
@@ -189,7 +192,11 @@ class EvidenceLedger:
             {"event": "released", "to": recipient, "via": via, "day": day}
         )
 
-        return self.discover(evidence_id, recipient, day)
+        try:
+            return self.discover(evidence_id, recipient, day)
+        except EvidenceError:
+            item["recipients"], item["provenance"] = recipients, provenance
+            raise
 
     def discover(
         self,

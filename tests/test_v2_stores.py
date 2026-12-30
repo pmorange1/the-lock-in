@@ -270,3 +270,36 @@ class ConsequenceStoreTests(StoreTestCase):
         corrected = consequence_store.correct_disclosure(GAME, "ana", record["id"], "It was a loan")
         self.assertEqual(corrected["content"], "Ben owed money")
         self.assertEqual(corrected["log"][0]["note"], "It was a loan")
+
+
+class LifecycleAndRevealTests(StoreTestCase):
+    def test_archivist_cannot_open_ballot_in_paused_or_void_game(self):
+        for lifecycle in ("paused", "void", "closed"):
+            with self.subTest(lifecycle=lifecycle):
+                self.set_lifecycle(lifecycle)
+                with self.assertRaises(membership.NotAllowed):
+                    ballot_store.open_final_ballot(GAME, "arch", MOTIVES)
+
+    def test_unseal_refused_while_paused(self):
+        ballot_store.open_final_ballot(GAME, "arch", MOTIVES)
+        self.set_lifecycle("paused")
+        with self.assertRaises(membership.NotAllowed):
+            ballot_store.unseal_final_ballot(GAME, "arch", "ben", "financial_gain")
+
+    def test_conversations_can_still_be_closed_at_game_end(self):
+        messaging_store.open_direct(GAME, "ana", "ben")
+        self.set_lifecycle("closed")
+        messaging_store.close_game_conversations(GAME, "arch")
+        self.set_lifecycle("paused")
+        with self.assertRaises(membership.NotAllowed):
+            messaging_store.close_game_conversations(GAME, "arch")
+
+    def test_reveal_lists_each_voters_result(self):
+        ballot_store.open_final_ballot(GAME, "arch", MOTIVES)
+        ballot_store.lock_final_ballot(GAME, "ana", "ben", "money")
+        ballot_store.lock_final_ballot(GAME, "cat", "ben", "revenge")
+        ballot_store.lock_final_ballot(GAME, "dev", "eve", "money")
+        ballot_store.lock_final_ballot(GAME, "eve", abstain=True)
+        result = ballot_store.unseal_final_ballot(GAME, "arch", "ben", "financial_gain")
+        self.assertEqual(result["per_voter"], {"ana": "correct", "cat": "killer_only",
+                                               "dev": "incorrect", "eve": "abstained"})

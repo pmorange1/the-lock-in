@@ -119,8 +119,11 @@ def guest_writer(game_id, account_id):
     return found
 
 
-def archivist(game_id, account_id):
+def archivist(game_id, account_id, allowed_lifecycles=("active",)):
+    """The Archivist; actions run only in the listed game lifecycles."""
     found = member(game_id, account_id)
     if not found.is_archivist:
         raise NotFound()
+    if found.lifecycle not in allowed_lifecycles:
+        raise NotAllowed("This can't be done while the game is " + found.lifecycle + ".")
     return found

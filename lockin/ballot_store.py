@@ -77,7 +77,7 @@ def final_ballot_status(game_id, account_id):
 
 
 def unseal_final_ballot(game_id, account_id, true_killer, true_motive):
-    membership.archivist(game_id, account_id)
+    membership.archivist(game_id, account_id, allowed_lifecycles=("active", "closed"))
     with _state(game_id) as state:
         if not state["opened"] or not state["sealed"]:
             raise BallotError("There is no sealed ballot to reveal.")

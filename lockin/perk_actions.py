@@ -111,6 +111,23 @@ class PerkActionService:
             if r["effect_id"] == effect_id and not r["released"]
         )
 
+    def _use_then(self, guest, use_kwargs, action):
+        """Use the held perk, run action; on failure give the perk back."""
+        perk = self.perks.held[guest]
+        effect = self.perks.use(guest, **use_kwargs)
+        try:
+            return action(effect)
+        except PerkError:
+            self.perks.held[guest] = perk
+            self.perks.used.remove(effect)
+            if effect in self.perks.active:
+                self.perks.active.remove(effect)
+            if "against" in effect:
+                target = next(e for e in self.perks.active + self.perks.used
+                              if e["id"] == effect["against"])
+                target["countered_by"] = None
+            raise
+
     def _release(self, evidence_id, guest, day, via):
         try:
             return self.evidence.release_to(evidence_id, guest, day, via)
@@ -122,25 +139,30 @@ class PerkActionService:
     def receive_clue(self, guest, route_id, day):
         self._require(guest, "information", day)
         route = self._route(route_id, "information", guest)
-        effect = self.perks.use(
-            guest, target=f"route:{route_id}", day=day,
-            duration_days=route.get("duration_days", 1),
+        return self._use_then(
+            guest,
+            dict(target=f"route:{route_id}", day=day,
+                 duration_days=route.get("duration_days", 1)),
+            lambda effect: self._release(route["evidence_id"], guest, day,
+                                         f"perk:{effect['id']}"),
         )
-        return self._release(route["evidence_id"], guest, day, f"perk:{effect['id']}")
 
     def request_second_source(self, guest, effect_id, day):
         """Challenge: the clue stays; a second source or check is requested."""
         self._require(guest, "challenge", day)
         effect = self._active_effect(effect_id, "information", day)
         route = self.routes[effect["target"].split(":", 1)[1]]
-        self.perks.use(guest, day=day, against=effect_id)
-        self.evidence.evidence[route["evidence_id"]]["provenance"].append(
-            {"event": "second_source_requested", "by": guest, "day": day}
-        )
-        if route.get("second_source"):
-            for person in (guest, effect["guest"]):
-                self._release(route["second_source"], person, day, f"counter:{effect_id}")
-        return effect
+        def action(_counter):
+            if route.get("second_source"):
+                for person in (guest, effect["guest"]):
+                    self._release(route["second_source"], person, day,
+                                  f"counter:{effect_id}")
+            self.evidence.evidence[route["evidence_id"]]["provenance"].append(
+                {"event": "second_source_requested", "by": guest, "day": day}
+            )
+            return effect
+
+        return self._use_then(guest, dict(day=day, against=effect_id), action)
 
     # ---- Influence / Deflect --------------------------------------------
 
@@ -234,9 +256,14 @@ class PerkActionService:
         released = []
         for release in self.releases:
             if not release["released"] and (game_over or release["release_day"] <= day):
+                try:
+                    delivered = self._release(release["evidence_id"], release["guest"],
+                                              day, f"perk:{release['effect_id']}")
+                except PerkError as error:
+                    release["last_error"] = str(error)
+                    continue
                 release["released"] = True
-                released.append(self._release(release["evidence_id"], release["guest"],
-                                              day, f"perk:{release['effect_id']}"))
+                released.append(delivered)
         for disclosure_id, item in self.disclosures.items():
             if not item["released"] and (game_over or item["release_day"] <= day):
                 item["released"] = True
