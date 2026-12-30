@@ -11,10 +11,8 @@ A direct conversation closes when either participant leaves. Sent messages are
 never edited.
 """
 
-import itertools
 from .access import AccessPolicy
 
-_ids = itertools.count(1)
 
 
 class MessagingError(PermissionError):
@@ -22,14 +20,14 @@ class MessagingError(PermissionError):
 
 
 class Conversation:
-    def __init__(self, kind, members, at):
+    def __init__(self, cid, kind, members, at):
         if kind not in ("direct", "group"):
             raise ValueError("kind must be direct or group")
 
         if kind == "direct" and len(set(members)) != 2:
             raise ValueError("A direct conversation has exactly two people.")
 
-        self.id = next(_ids)
+        self.id = cid
         self.kind = kind
         self.closed = False
         self.intervals = {
@@ -59,9 +57,19 @@ class PostOffice:
         self.access = AccessPolicy(archivist)
         self.conversations = {}
         self.blocks = set()
+        self.next_id = 1
+
+    def _new(self, kind, members, at):
+        conversation = Conversation(self.next_id, kind, members, at)
+        self.next_id += 1
+        self.conversations[conversation.id] = conversation
+        return conversation.id
 
     def _get(self, cid):
-        return self.conversations[cid]
+        conversation = self.conversations.get(cid)
+        if conversation is None:
+            raise MessagingError("Conversation not found.")
+        return conversation
 
     def open_direct(self, a, b, at):
         if (b, a) in self.blocks or (a, b) in self.blocks:
@@ -69,14 +77,10 @@ class PostOffice:
                 "You can't start a conversation with this person."
             )
 
-        conversation = Conversation("direct", [a, b], at)
-        self.conversations[conversation.id] = conversation
-        return conversation.id
+        return self._new("direct", [a, b], at)
 
     def open_group(self, creator, at):
-        conversation = Conversation("group", [creator], at)
-        self.conversations[conversation.id] = conversation
-        return conversation.id
+        return self._new("group", [creator], at)
 
     def invite(self, cid, inviter, invitee):
         conversation = self._get(cid)
@@ -95,6 +99,9 @@ class PostOffice:
             for member in conversation.members()
         ):
             raise MessagingError("This person can't be invited.")
+
+        if conversation.is_member(invitee):
+            raise MessagingError("This person is already in the conversation.")
 
         conversation.pending[invitee] = {inviter}
 

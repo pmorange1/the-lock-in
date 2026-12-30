@@ -4,11 +4,9 @@
 Records consequential events only: formal commitments, accusations and disclosures.
 The Archivist may inspect these records, but never private messages or notebooks.
 """
-import itertools
 from .access import AccessPolicy
 
 VISIBILITY = ("private", "participants", "house")
-_ids = itertools.count(1)
 
 
 class ConsequenceError(ValueError):
@@ -20,11 +18,13 @@ class Ledger:
         self.archivist = archivist
         self.access = AccessPolicy(archivist)
         self.records = {}
+        self.next_id = 1
 
     def _add(self, **rec):
         if rec.get("visibility") not in VISIBILITY:
             raise ConsequenceError("Visibility must be private, participants or house.")
-        rec["id"] = next(_ids)
+        rec["id"] = self.next_id
+        self.next_id += 1
         rec.setdefault("log", [])
         self.records[rec["id"]] = rec
         return rec

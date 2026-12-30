@@ -166,6 +166,31 @@ class EvidenceLedger:
 
         return self.evidence[evidence_id]
 
+    def release_to(self, evidence_id, recipient, day, via):
+        """Give one more guest access through a prepared House route.
+
+        The original content never changes; only the distribution and its
+        provenance grow. Returns the recipient's discovery record.
+        """
+        item = self.evidence.get(evidence_id)
+        if item is None:
+            raise EvidenceError("Unknown evidence item.")
+
+        if not self._valid_person(recipient):
+            raise EvidenceError("A valid recipient is required.")
+
+        if not isinstance(via, str) or not via.strip():
+            raise EvidenceError("A release must name its prepared route.")
+
+        if item["visibility"] != "house":
+            item["recipients"].add(recipient)
+
+        item["provenance"].append(
+            {"event": "released", "to": recipient, "via": via, "day": day}
+        )
+
+        return self.discover(evidence_id, recipient, day)
+
     def discover(
         self,
         evidence_id,

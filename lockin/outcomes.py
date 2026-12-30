@@ -1,6 +1,14 @@
 
 """Voting and individual scoring for The Lock-In."""
 
+from .motive_catalogue import (
+    CATALOGUE_VERSION,
+    MotiveError,
+    ballot_options,
+    canonical,
+    match_answer,
+)
+
 FULL, PARTIAL, FAILED = 2, 1, 0
 QUORUM = 3
 
@@ -17,8 +25,15 @@ class BallotError(ValueError):
 class BallotBox:
     """One locked ballot per guest: a Killer-and-motive pair, or an abstention."""
 
-    def __init__(self, guest_ids):
+    def __init__(self, guest_ids, motive_options):
         self._guests = set(guest_ids)
+        try:
+            self.motive_options = [
+                option["key"] for option in ballot_options(motive_options)
+            ]
+        except MotiveError as error:
+            raise BallotError(str(error)) from error
+        self.catalogue_version = CATALOGUE_VERSION
         self._ballots = {}
         self.sealed = True
 
@@ -40,9 +55,18 @@ class BallotBox:
         elif killer not in self._guests:
             raise BallotError("The Killer must be one of the guests.")
 
+        motive_key = None
+        if not abstain:
+            motive_key = match_answer(motive, self.motive_options)
+            if motive_key is None:
+                raise BallotError(
+                    "That motive doesn't match any of the listed motives."
+                )
+
         self._ballots[guest_id] = dict(
             killer=killer,
-            motive=motive,
+            motive=motive_key,
+            answer=None if abstain else motive,
             abstain=bool(abstain),
             at=at,
         )
@@ -62,11 +86,16 @@ def collective_outcome(ballots, true_killer, true_motive):
     A strict majority is required.
     Fewer than three valid votes produces an inconclusive result.
     """
+    true_motive = canonical(true_motive)
+    if true_motive is None:
+        raise ValueError("The true motive must come from the motive catalogue.")
+
     valid = [
-        ballot for ballot in ballots.values()
+        dict(ballot, motive=canonical(ballot.get("motive")))
+        for ballot in ballots.values()
         if not ballot.get("abstain")
         and ballot.get("killer")
-        and ballot.get("motive")
+        and canonical(ballot.get("motive"))
     ]
     count = len(valid)
 

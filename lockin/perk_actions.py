@@ -1,246 +1,255 @@
 
-"""Connect perk use to approved gameplay actions."""
+"""Perk and counter effects tied to prepared House routes (Game Bible 11.3).
 
-from .perks import PerkError
+Perk           Effect                                    Counter
+Information    an extra prepared clue, now               Challenge: ask for a second source
+Influence      ask the House to look into a subject      Deflect: narrow it to a prepared sub-route
+Discovery      unlock a prepared clue, object or         Conceal: delay that release
+               history at the next House opening
+Protection     shield your own personal information      Expose: open a legitimate route, so the
+               from a prepared House disclosure          disclosure goes ahead
+
+Everything a perk can release is prepared before publication, so no perk can
+invent material. Every effect lasts a fixed number of days, counters cannot be
+countered, and at game end every pending release goes out: nothing is
+permanently suppressed. Checks run before any ledger changes, so a refused
+action never consumes a perk.
+"""
+
+from copy import deepcopy
+
 from .evidence import EvidenceError
+from .perks import MAX_DURATION_DAYS, MAX_GAME_DAY, PerkError
+
+ROUTE_PERKS = {"information", "influence", "discovery"}
+
+
+def _days(value, label="Duration"):
+    if (
+        not isinstance(value, int)
+        or isinstance(value, bool)
+        or not 1 <= value <= MAX_DURATION_DAYS
+    ):
+        raise PerkError(f"{label} must be between 1 and {MAX_DURATION_DAYS} days.")
+    return value
 
 
 class PerkActionService:
-    def __init__(self, perk_ledger, evidence_ledger, consequences_ledger=None):
+    """routes: {route_id: {"perk", "evidence_id", "eligible"?, "narrower"?,
+                           "second_source"?, "duration_days"?}}
+    disclosures: {disclosure_id: {"subject", "evidence_id", "release_day",
+                                  "essential"?}}
+    """
+
+    def __init__(self, perk_ledger, evidence_ledger, routes=None, disclosures=None):
         self.perks = perk_ledger
         self.evidence = evidence_ledger
-        self.consequences = consequences_ledger
+        self.routes = self._valid_routes(routes or {})
+        self.disclosures = {}
+        self.releases = []
+        for disclosure_id, item in (disclosures or {}).items():
+            self._add_disclosure(disclosure_id, item)
 
-    def challenge(
-        self,
-        guest,
-        evidence_id,
-        challenge_type,
-        claim,
-        day,
-        visibility="private",
-        recipients=(),
-    ):
-        if self.perks.held.get(guest) != "information":
-            raise PerkError("Information perk required.")
+    # ---- setup -----------------------------------------------------------
 
+    def _valid_routes(self, routes):
+        for route_id, route in routes.items():
+            if route.get("perk") not in ROUTE_PERKS:
+                raise PerkError(f"Route {route_id} has no valid perk.")
+            if route.get("evidence_id") not in self.evidence.evidence:
+                raise PerkError(f"Route {route_id} needs prepared evidence.")
+            for narrower in route.get("narrower", ()):
+                target = routes.get(narrower)
+                if not target or target.get("perk") != "influence" or narrower == route_id:
+                    raise PerkError(f"Route {route_id} has an invalid narrower route.")
+            second = route.get("second_source")
+            if second is not None and second not in self.evidence.evidence:
+                raise PerkError(f"Route {route_id} has an unknown second source.")
+        return deepcopy(routes)
+
+    def _add_disclosure(self, disclosure_id, item):
+        if item.get("evidence_id") not in self.evidence.evidence:
+            raise PerkError(f"Disclosure {disclosure_id} needs prepared evidence.")
+        day = item.get("release_day")
+        if not self.perks._valid_day(day):
+            raise PerkError(f"Disclosure {disclosure_id} needs a release day.")
+        self.disclosures[disclosure_id] = dict(
+            item, original_day=day, shield=None, released=False,
+        )
+
+    # ---- helpers ---------------------------------------------------------
+
+    def _require(self, guest, perk, day):
+        if self.perks.held.get(guest) != perk:
+            raise PerkError(f"{perk.capitalize()} perk required.")
         if not self.perks._valid_day(day):
             raise PerkError("A valid game day from 1 to 5 is required.")
 
-        challenge = self.evidence.challenge(
-            evidence_id,
-            guest,
-            challenge_type,
-            claim,
-            visibility=visibility,
-            recipients=recipients,
-            day=day,
-        )
+    def _route(self, route_id, perk, guest):
+        route = self.routes.get(route_id)
+        if route is None or route["perk"] != perk:
+            raise PerkError("No prepared route matches this perk.")
+        eligible = route.get("eligible")
+        if eligible is not None and guest not in eligible:
+            raise PerkError("No prepared route matches this perk.")
+        return route
 
-        self.perks.use(
-            guest,
-            target=evidence_id,
-            day=day,
-            duration_days=1,
-        )
-
-        self.perks.active = [
-            effect for effect in self.perks.active
-            if not (
-                effect["perk"] == "information"
-                and effect["guest"] == guest
-            )
-        ]
-
-        return challenge
-
-    def conceal(self, guest, discovery_id, day, duration_days=1):
-        """Use Discovery to conceal a discovery record temporarily."""
-
-        if self.perks.held.get(guest) != "discovery":
-            raise PerkError("Discovery perk required.")
-
-        if not self.perks._valid_day(day):
-            raise PerkError("A valid game day from 1 to 5 is required.")
-
-        if (
-            not isinstance(duration_days, int)
-            or isinstance(duration_days, bool)
-            or not 1 <= duration_days <= 5
-        ):
-            raise PerkError("Duration must be between 1 and 5 days.")
-
-        discovery = next(
-            (
-                item for item in self.evidence.discoveries
-                if item["id"] == discovery_id
-            ),
-            None,
-        )
-
-        if discovery is None:
-            raise PerkError("Unknown discovery.")
-
-        if discovery["discoverer"] != guest:
-            raise PerkError("Only the discoverer can conceal this record.")
-
-        if any(
-            item["discovery_id"] == discovery_id
-            and item["status"] == "active"
-            and item["until_day"] > day
-            for item in self.evidence.concealments
-        ):
-            raise PerkError("This discovery is already concealed.")
-
-        # All conditions are checked before either ledger is changed.
-        # The same validated values are accepted by both ledgers.
-        try:
-            concealment = self.evidence.conceal_discovery(
-                discovery_id,
-                guest,
-                day,
-                duration_days,
-            )
-        except EvidenceError as exc:
-            raise PerkError(str(exc)) from exc
-
-        self.perks.use(
-            guest,
-            target=f"discovery:{discovery_id}",
-            day=day,
-            duration_days=duration_days,
-        )
-
-        return concealment
-
-    def deflect(self, guest, accusation_id, day, duration_days=1):
-        if self.consequences is None:
-            raise PerkError("A consequence ledger is required.")
-
-        if self.perks.held.get(guest) != "influence":
-            raise PerkError("Influence perk required.")
-
-        if not self.perks._valid_day(day):
-            raise PerkError("A valid game day is required.")
-
-        if (
-            not isinstance(duration_days, int)
-            or isinstance(duration_days, bool)
-            or not 1 <= duration_days <= 5
-        ):
-            raise PerkError("Duration must be between 1 and 5 days.")
-
-        record = self.consequences.records.get(accusation_id)
-
-        if (
-            record is None
-            or record.get("type") != "accusation"
-            or record.get("accused") != guest
-        ):
-            raise PerkError(
-                "Only the accused can deflect an existing accusation."
-            )
-
-        current = record.get("deflection")
-        if current and current.get("status") == "active":
-            raise PerkError("This accusation is already deflected.")
-
-        target = f"accusation:{accusation_id}"
-        until_day = min(day + duration_days, 6)
-
-        effect = self.perks.use(
-            guest,
-            target=target,
-            day=day,
-            duration_days=duration_days,
-        )
-
-        self.consequences.deflect_accusation(
-            accusation_id,
-            guest,
-            effect["id"],
-            until_day,
-        )
-
-        return record
-
-    def expose(self, guest, accusation_id, effect_id, day):
-        if self.consequences is None:
-            raise PerkError("A consequence ledger is required.")
-
-        if self.perks.held.get(guest) != "protection":
-            raise PerkError("Protection perk required.")
-
-        if not self.perks._valid_day(day):
-            raise PerkError("A valid game day is required.")
-
-        target = f"accusation:{accusation_id}"
-
-        effect = next(
-            (item for item in self.perks.active if item["id"] == effect_id),
-            None,
-        )
-
-        record = self.consequences.records.get(accusation_id)
-        deflection = record.get("deflection") if record else None
-
+    def _active_effect(self, effect_id, perk, day):
+        effect = next((e for e in self.perks.active if e["id"] == effect_id), None)
         if (
             effect is None
-            or effect["perk"] != "influence"
-            or effect["target"] != target
+            or effect["perk"] != perk
             or effect["until_day"] <= day
             or effect["countered_by"] is not None
-            or deflection is None
-            or deflection.get("status") != "active"
-            or deflection.get("effect_id") != effect_id
         ):
-            raise PerkError("No matching active deflection to expose.")
+            raise PerkError("This counter does not answer an active effect.")
+        return effect
 
-        self.perks.use(
-            guest,
-            target=target,
-            day=day,
-            against=effect_id,
+    def _pending(self, effect_id):
+        return next(
+            r for r in self.releases
+            if r["effect_id"] == effect_id and not r["released"]
         )
 
-        self.consequences.end_deflection(
-            accusation_id,
-            effect_id,
-            guest,
-            reason="countered",
+    def _release(self, evidence_id, guest, day, via):
+        try:
+            return self.evidence.release_to(evidence_id, guest, day, via)
+        except EvidenceError as error:
+            raise PerkError(str(error)) from error
+
+    # ---- Information / Challenge ----------------------------------------
+
+    def receive_clue(self, guest, route_id, day):
+        self._require(guest, "information", day)
+        route = self._route(route_id, "information", guest)
+        effect = self.perks.use(
+            guest, target=f"route:{route_id}", day=day,
+            duration_days=route.get("duration_days", 1),
         )
+        return self._release(route["evidence_id"], guest, day, f"perk:{effect['id']}")
 
-        self.perks.active = [
-            item for item in self.perks.active
-            if item["id"] != effect_id
-        ]
+    def request_second_source(self, guest, effect_id, day):
+        """Challenge: the clue stays; a second source or check is requested."""
+        self._require(guest, "challenge", day)
+        effect = self._active_effect(effect_id, "information", day)
+        route = self.routes[effect["target"].split(":", 1)[1]]
+        self.perks.use(guest, day=day, against=effect_id)
+        self.evidence.evidence[route["evidence_id"]]["provenance"].append(
+            {"event": "second_source_requested", "by": guest, "day": day}
+        )
+        if route.get("second_source"):
+            for person in (guest, effect["guest"]):
+                self._release(route["second_source"], person, day, f"counter:{effect_id}")
+        return effect
 
-        return record
+    # ---- Influence / Deflect --------------------------------------------
+
+    def request_investigation(self, guest, route_id, day):
+        self._require(guest, "influence", day)
+        route = self._route(route_id, "influence", guest)
+        effect = self.perks.use(
+            guest, target=f"route:{route_id}", day=day,
+            duration_days=route.get("duration_days", 1),
+        )
+        release = dict(
+            effect_id=effect["id"], kind="investigation", guest=guest,
+            route_id=route_id, evidence_id=route["evidence_id"],
+            release_day=effect["until_day"], released=False, history=[],
+        )
+        self.releases.append(release)
+        return release
+
+    def narrow_investigation(self, guest, effect_id, narrower_route_id, day):
+        """Deflect: swap to a narrower prepared route; the request still runs."""
+        self._require(guest, "deflect", day)
+        self._active_effect(effect_id, "influence", day)
+        release = self._pending(effect_id)
+        if narrower_route_id not in self.routes[release["route_id"]].get("narrower", ()):
+            raise PerkError("That is not a prepared narrower route.")
+        self.perks.use(guest, day=day, against=effect_id)
+        release["history"].append(dict(event="narrowed", by=guest, day=day,
+                                       from_route=release["route_id"]))
+        release["route_id"] = narrower_route_id
+        release["evidence_id"] = self.routes[narrower_route_id]["evidence_id"]
+        return release
+
+    # ---- Discovery / Conceal --------------------------------------------
+
+    def unlock_discovery(self, guest, route_id, day):
+        self._require(guest, "discovery", day)
+        route = self._route(route_id, "discovery", guest)
+        effect = self.perks.use(guest, target=f"route:{route_id}", day=day, duration_days=1)
+        release = dict(
+            effect_id=effect["id"], kind="discovery", guest=guest,
+            route_id=route_id, evidence_id=route["evidence_id"],
+            release_day=day + 1, released=False, history=[],
+        )
+        self.releases.append(release)
+        return release
+
+    def conceal_discovery(self, guest, effect_id, day, delay_days=1):
+        """Conceal: delay the unlocked release; it still arrives by game end."""
+        self._require(guest, "conceal", day)
+        _days(delay_days, "Delay")
+        self._active_effect(effect_id, "discovery", day)
+        release = self._pending(effect_id)
+        self.perks.use(guest, day=day, against=effect_id)
+        release["history"].append(dict(event="delayed", by=guest, day=day,
+                                       from_day=release["release_day"]))
+        release["release_day"] = min(release["release_day"] + delay_days, MAX_GAME_DAY + 1)
+        return release
+
+    # ---- Protection / Expose --------------------------------------------
+
+    def shield(self, guest, disclosure_id, day, duration_days=1):
+        self._require(guest, "protection", day)
+        _days(duration_days)
+        disclosure = self.disclosures.get(disclosure_id)
+        if disclosure is None or disclosure["subject"] != guest:
+            raise PerkError("You can only shield a prepared disclosure about you.")
+        if disclosure.get("essential"):
+            raise PerkError("Essential murder facts cannot be shielded.")
+        if disclosure["released"] or disclosure["shield"]:
+            raise PerkError("This disclosure cannot be shielded now.")
+        effect = self.perks.use(guest, target=f"disclosure:{disclosure_id}",
+                                day=day, duration_days=duration_days)
+        disclosure["shield"] = effect["id"]
+        disclosure["release_day"] = max(disclosure["release_day"], effect["until_day"])
+        return disclosure
+
+    def expose(self, guest, effect_id, day):
+        """Expose: end the shield; the disclosure keeps its original timing."""
+        self._require(guest, "expose", day)
+        effect = self._active_effect(effect_id, "protection", day)
+        disclosure = self.disclosures[effect["target"].split(":", 1)[1]]
+        self.perks.use(guest, day=day, against=effect_id)
+        disclosure["shield"] = None
+        disclosure["release_day"] = max(disclosure["original_day"], day)
+        return disclosure
+
+    # ---- releases and expiry --------------------------------------------
+
+    def due_releases(self, day, game_over=False):
+        """Release everything due. Safe to call repeatedly: nothing repeats."""
+        released = []
+        for release in self.releases:
+            if not release["released"] and (game_over or release["release_day"] <= day):
+                release["released"] = True
+                released.append(self._release(release["evidence_id"], release["guest"],
+                                              day, f"perk:{release['effect_id']}"))
+        for disclosure_id, item in self.disclosures.items():
+            if not item["released"] and (game_over or item["release_day"] <= day):
+                item["released"] = True
+                item["shield"] = None
+                self.evidence.evidence[item["evidence_id"]]["visibility"] = "house"
+                self.evidence.evidence[item["evidence_id"]]["provenance"].append(
+                    {"event": "house_disclosure", "disclosure": disclosure_id, "day": day}
+                )
+                released.append(dict(disclosure_id=disclosure_id, day=day))
+        return released
 
     def expire(self, day, game_over=False):
         self.perks.expire(day, game_over=game_over)
-
         if game_over:
-            for concealment in self.evidence.concealments:
-                if concealment["status"] == "active":
-                    self.evidence.end_concealment(
-                        concealment["id"],
-                        "system",
-                        reason="expired",
-                    )
-        else:
-            self.evidence.expire_concealments(day)
-
-        if self.consequences is not None:
-            if game_over:
-                for aid, record in self.consequences.records.items():
-                    deflection = record.get("deflection")
-                    if deflection and deflection["status"] == "active":
-                        self.consequences.end_deflection(
-                            aid,
-                            deflection["effect_id"],
-                            "system",
-                            reason="expired",
-                        )
-            else:
-                self.consequences.expire_deflections(day)
+            return self.due_releases(day, game_over=True)
+        return []

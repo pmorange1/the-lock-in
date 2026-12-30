@@ -15,14 +15,10 @@ PERKS = {
 
 COUNTERS = set(PERKS.values())
 
-# Which active effect each counter can answer.
-COUNTER_EFFECTS = {
-    "challenge": "information",
-    "deflect": "influence",
-    "conceal": "discovery",
-    "expose": "influence",
-    "protection": "influence",
-}
+# Which perk each counter answers (Game Bible 11.3): Challenge answers
+# Information, Deflect answers Influence, Conceal answers Discovery and
+# Expose answers Protection.
+COUNTER_EFFECTS = {counter: perk for perk, counter in PERKS.items()}
 
 MAX_GAME_DAY = 5
 MAX_DURATION_DAYS = 5
@@ -92,6 +88,7 @@ class PerkLedger:
 
             if (
                 effect is None
+                or effect["guest"] == guest
                 or effect["until_day"] <= day
                 or effect["countered_by"] is not None
                 or COUNTER_EFFECTS.get(perk) != effect["perk"]

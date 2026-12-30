@@ -3,21 +3,21 @@ import unittest
 from datetime import date, datetime, timezone
 
 from lockin import outcomes, relationships, consequences, perks, messaging, schedule, roles, scenarios, access, evidence
-from lockin.perk_actions import PerkActionService
 
 G = ["ana", "ben", "cat", "dev", "eve"]
+M = ["financial_gain", "jealousy", "revenge"]
 
 
 class Votes(unittest.TestCase):
     def ballots(self, picks):
-        box = outcomes.BallotBox(G + ["fay", "gus"])
+        box = outcomes.BallotBox(G + ["fay", "gus"], M)
         for g, p in picks.items():
             box.lock(g, abstain=True) if p is None else box.lock(g, *p)
         return box.unseal()
 
     def test_strict_majority_of_valid_votes_solves(self):
         r = outcomes.collective_outcome(self.ballots({"ana": ("ben", "money"), "cat": ("ben", "money"),
-                                                     "dev": ("eve", "love"), "eve": None}), "ben", "money")
+                                                     "dev": ("eve", "jealousy"), "eve": None}), "ben", "money")
         self.assertEqual((r["result"], r["valid"]), ("solved", 3))  # abstention left out of the 3
         self.assertFalse(r["killer_role_victory"])
 
@@ -28,18 +28,18 @@ class Votes(unittest.TestCase):
 
     def test_tie_is_unsolved(self):
         r = outcomes.collective_outcome(self.ballots({"ana": ("ben", "money"), "cat": ("ben", "money"),
-                                                     "dev": ("eve", "love"), "eve": ("eve", "love")}), "ben", "money")
+                                                     "dev": ("eve", "jealousy"), "eve": ("eve", "jealousy")}), "ben", "money")
         self.assertEqual(r["result"], "unsolved")
         self.assertTrue(r["killer_role_victory"])
 
     def test_right_killer_wrong_motive_is_partial(self):
-        r = outcomes.collective_outcome(self.ballots({"ana": ("ben", "love"), "cat": ("ben", "money"),
-                                                     "dev": ("ben", "fear")}), "ben", "money")
+        r = outcomes.collective_outcome(self.ballots({"ana": ("ben", "jealousy"), "cat": ("ben", "money"),
+                                                     "dev": ("ben", "revenge")}), "ben", "money")
         self.assertEqual(r["result"], "partial")
         self.assertTrue(r["killer_role_victory"])
 
     def test_ballot_is_locked_and_complete(self):
-        box = outcomes.BallotBox(G)
+        box = outcomes.BallotBox(G, M)
         with self.assertRaises(outcomes.BallotError):
             box.lock("ana", "ben", None)
         box.lock("ana", "ben", "money")
@@ -51,7 +51,7 @@ class Votes(unittest.TestCase):
         
     
     def test_cannot_vote_after_ballot_is_unsealed(self):
-        box = outcomes.BallotBox(G)
+        box = outcomes.BallotBox(G, M)
         box.lock("ana", "ben", "money")
         box.unseal()
 
@@ -258,7 +258,7 @@ class Perks(unittest.TestCase):
         with self.assertRaises(perks.PerkError):
             P.use("ana")
 
-        P.grant("ben", "protection")
+        P.grant("ben", "deflect")
         P.use("ben", day=2, against=effect["id"])
         self.assertEqual(effect["countered_by"], "ben")
 
@@ -268,6 +268,35 @@ class Perks(unittest.TestCase):
 
         P.expire(3)
         self.assertEqual(P.active, [])
+
+    def test_each_counter_answers_only_its_bible_perk(self):
+        self.assertEqual(perks.COUNTER_EFFECTS, {
+            "challenge": "information",
+            "deflect": "influence",
+            "conceal": "discovery",
+            "expose": "protection",
+        })
+        for perk, counter in perks.PERKS.items():
+            for other in perks.PERKS:
+                with self.subTest(counter=counter, effect=other):
+                    P = perks.PerkLedger()
+                    P.grant("ana", other)
+                    effect = P.use("ana", target="x", day=2)
+                    P.grant("ben", counter)
+                    if other == perk:
+                        P.use("ben", day=2, against=effect["id"])
+                    else:
+                        with self.assertRaises(perks.PerkError):
+                            P.use("ben", day=2, against=effect["id"])
+
+    def test_guest_cannot_counter_their_own_effect(self):
+        P = perks.PerkLedger()
+        P.grant("ana", "influence")
+        effect = P.use("ana", target="x", day=2)
+        P.grant("ana", "deflect")
+        with self.assertRaises(perks.PerkError):
+            P.use("ana", day=2, against=effect["id"])
+        self.assertEqual(P.held["ana"], "deflect")
 
     def test_invalid_use_does_not_consume_perk(self):
         P = perks.PerkLedger()
@@ -305,14 +334,14 @@ class Perks(unittest.TestCase):
             duration_days=1,
         )
 
-        P.grant("ben", "protection")
+        P.grant("ben", "deflect")
         P.use("ben", day=2, against=effect["id"])
 
-        P.grant("cat", "protection")
+        P.grant("cat", "deflect")
         with self.assertRaises(perks.PerkError):
             P.use("cat", day=2, against=effect["id"])
 
-        self.assertEqual(P.held["cat"], "protection")
+        self.assertEqual(P.held["cat"], "deflect")
 
     def test_effect_cannot_be_countered_after_expiry(self):
         P = perks.PerkLedger()
@@ -324,11 +353,11 @@ class Perks(unittest.TestCase):
             duration_days=1,
         )
 
-        P.grant("ben", "protection")
+        P.grant("ben", "deflect")
         with self.assertRaises(perks.PerkError):
             P.use("ben", day=3, against=effect["id"])
 
-        self.assertEqual(P.held["ben"], "protection")
+        self.assertEqual(P.held["ben"], "deflect")
 
 
 class Messaging(unittest.TestCase):
@@ -760,447 +789,6 @@ class AccessPolicyTests(unittest.TestCase):
                 "arch", "unknown", {"ana"}
             )
         )
-
-class PerkActionIntegrationTests(unittest.TestCase):
-    def setUp(self):
-        self.perks = perks.PerkLedger()
-        self.evidence = evidence.EvidenceLedger(archivist="arch")
-        self.service = PerkActionService(
-            self.perks,
-            self.evidence,
-        )
-
-        self.evidence.add(
-            "letter-1",
-            "ana",
-            "The letter",
-            "Original letter content",
-            "Found in the study",
-            visibility="private",
-            recipients=["ben"],
-        )
-
-    def test_information_perk_creates_real_challenge(self):
-        self.perks.grant("ben", "information")
-
-        challenge = self.service.challenge(
-            "ben",
-            "letter-1",
-            "context",
-            "The date may be misleading.",
-            day=2,
-        )
-
-        self.assertEqual(len(self.evidence.challenges), 1)
-        self.assertIs(self.evidence.challenges[0], challenge)
-        self.assertNotIn("ben", self.perks.held)
-        self.assertEqual(len(self.perks.used), 1)
-        self.assertEqual(self.perks.active, [])
-
-    def test_failed_challenge_does_not_consume_information(self):
-        self.perks.grant("cat", "information")
-
-        with self.assertRaises(evidence.EvidenceError):
-            self.service.challenge(
-                "cat",
-                "letter-1",
-                "context",
-                "I cannot access this letter.",
-                day=2,
-            )
-
-        self.assertEqual(
-            self.perks.held["cat"],
-            "information",
-        )
-        self.assertEqual(self.perks.used, [])
-        self.assertEqual(self.evidence.challenges, [])
-
-    def test_information_cannot_bypass_evidence_permissions(self):
-        self.perks.grant("cat", "information")
-
-        with self.assertRaises(evidence.EvidenceError):
-            self.service.challenge(
-                "cat",
-                "letter-1",
-                "context",
-                "I want to challenge this.",
-                day=2,
-                visibility="house",
-            )
-
-        self.assertEqual(
-            self.perks.held["cat"],
-            "information",
-        )
-        self.assertEqual(self.evidence.challenges, [])
-
-    def test_information_requires_information_perk(self):
-        self.perks.grant("ben", "protection")
-
-        with self.assertRaises(perks.PerkError):
-            self.service.challenge(
-                "ben",
-                "letter-1",
-                "context",
-                "The date may be misleading.",
-                day=2,
-            )
-
-        self.assertEqual(self.evidence.challenges, [])
-
-
-    def test_discovery_perk_conceals_and_then_expires(self):
-        self.evidence.add(
-            "house-letter",
-            "arch",
-            "House letter",
-            "Original house letter",
-            "Found in the library",
-            visibility="house",
-            house_original=True,
-        )
-
-        discovery = self.evidence.discover(
-            "house-letter",
-            "ana",
-            day=2,
-            visibility="house",
-        )
-
-        challenge = self.evidence.challenge(
-            "house-letter",
-            "ana",
-            "context",
-            "The letter's date may be misleading.",
-            visibility="house",
-        )
-
-        original_content = self.evidence.evidence[
-            "house-letter"
-        ]["content"]
-        original_provenance = list(
-            self.evidence.evidence["house-letter"]["provenance"]
-        )
-
-        self.perks.grant("ana", "discovery")
-        concealment = self.service.conceal(
-            "ana",
-            discovery["id"],
-            day=2,
-            duration_days=1,
-        )
-
-        self.assertEqual(concealment["status"], "active")
-        self.assertIn(
-            discovery,
-            self.evidence.visible_discoveries("ana", day=2),
-        )
-        self.assertIn(
-            discovery,
-            self.evidence.visible_discoveries("arch", day=2),
-        )
-        self.assertNotIn(
-            discovery,
-            self.evidence.visible_discoveries("ben", day=2),
-        )
-        self.assertIn(
-            self.evidence.evidence["house-letter"],
-            self.evidence.visible_evidence("ana", day=2),
-        )
-        self.assertIn(
-            self.evidence.evidence["house-letter"],
-            self.evidence.visible_evidence("arch", day=2),
-        )
-        # The House original stays visible: only the discovery record is hidden.
-        ben_evidence = next(
-            item
-            for item in self.evidence.visible_evidence(
-                "ben",
-                day=2,
-            )
-            if item["id"] == "house-letter"
-        )
-
-        self.assertEqual(
-            ben_evidence["content"],
-            original_content,
-        )
-
-        self.assertEqual(
-            [
-                entry["by"]
-                for entry in ben_evidence["provenance"]
-                if entry["event"] == "discovered"
-            ],
-            [],
-        )
-        self.assertNotIn(
-            discovery,
-            self.evidence.visible_discoveries(
-                "arch",
-                house_record_only=True,
-                day=2,
-            ),
-        )
-        self.assertIn(
-            challenge,
-            self.evidence.visible_challenges("ana", day=2),
-        )
-        self.assertIn(
-            challenge,
-            self.evidence.visible_challenges("arch", day=2),
-        )
-        self.assertNotIn(
-            challenge,
-            self.evidence.visible_challenges("ben", day=2),
-        )
-
-        self.assertNotIn("ana", self.perks.held)
-        self.assertEqual(len(self.perks.used), 1)
-
-        self.assertEqual(
-            self.evidence.evidence["house-letter"]["content"],
-            original_content,
-        )
-        self.assertEqual(
-            self.evidence.evidence["house-letter"]["provenance"],
-            original_provenance,
-        )
-
-        self.service.expire(3)
-
-        self.assertIn(
-            challenge,
-            self.evidence.visible_challenges("ben", day=3),
-        )
-
-        self.assertIn(
-            self.evidence.evidence["house-letter"],
-            self.evidence.visible_evidence("ben", day=3),
-        )
-
-        self.assertEqual(concealment["status"], "expired")
-        self.assertIn(
-            discovery,
-            self.evidence.visible_discoveries("ben", day=3),
-        )
-
-    def test_failed_conceal_does_not_consume_discovery(self):
-        self.evidence.add(
-            "house-letter",
-            "arch",
-            "House letter",
-            "Original house letter",
-            "Found in the library",
-            visibility="house",
-            house_original=True,
-        )
-
-        discovery = self.evidence.discover(
-            "house-letter",
-            "ana",
-            day=2,
-            visibility="house",
-        )
-
-        self.perks.grant("ben", "discovery")
-
-        with self.assertRaises(perks.PerkError):
-            self.service.conceal(
-                "ben",
-                discovery["id"],
-                day=2,
-            )
-
-        self.assertEqual(self.perks.held["ben"], "discovery")
-        self.assertEqual(self.perks.used, [])
-        self.assertEqual(self.evidence.concealments, [])
-
-    def test_invalid_conceal_duration_does_not_consume_discovery(self):
-        self.evidence.add(
-            "house-letter",
-            "arch",
-            "House letter",
-            "Original house letter",
-            "Found in the library",
-            visibility="house",
-            house_original=True,
-        )
-
-        discovery = self.evidence.discover(
-            "house-letter",
-            "ana",
-            day=2,
-            visibility="house",
-        )
-
-        self.perks.grant("ana", "discovery")
-
-        with self.assertRaises(perks.PerkError):
-            self.service.conceal(
-                "ana",
-                discovery["id"],
-                day=2,
-                duration_days=0,
-            )
-
-        self.assertEqual(self.perks.held["ana"], "discovery")
-        self.assertEqual(self.perks.used, [])
-        self.assertEqual(self.evidence.concealments, [])
-
-    def test_game_over_ends_active_concealments(self):
-        self.evidence.add(
-            "house-letter",
-            "arch",
-            "House letter",
-            "Original house letter",
-            "Found in the library",
-            visibility="house",
-            house_original=True,
-        )
-
-        discovery = self.evidence.discover(
-            "house-letter",
-            "ana",
-            day=2,
-            visibility="house",
-        )
-
-        self.perks.grant("ana", "discovery")
-        concealment = self.service.conceal(
-            "ana",
-            discovery["id"],
-            day=2,
-            duration_days=5,
-        )
-
-        self.service.expire(5, game_over=True)
-
-        self.assertEqual(concealment["status"], "expired")
-        self.assertIn(
-            discovery,
-            self.evidence.visible_discoveries("ben", day=5),
-        )
-
-    def test_concealment_never_blocks_other_routes_to_a_house_original(self):
-        """Game Bible 7: two independent routes; House originals can't be hidden."""
-        self.evidence.add(
-            "house-letter", "arch", "House letter", "Original house letter",
-            "Found in the library", visibility="house", house_original=True,
-        )
-        discovery = self.evidence.discover("house-letter", "ana", day=2, visibility="house")
-        self.perks.grant("ana", "discovery")
-        self.service.conceal("ana", discovery["id"], day=2, duration_days=2)
-
-        # Ben's own route still works, and he can challenge the original.
-        ben_found = self.evidence.discover("house-letter", "ben", day=2, visibility="house")
-        self.perks.grant("ben", "information")
-        self.service.challenge("ben", "house-letter", "context", "I want to challenge this.", day=2)
-        self.assertEqual(len(self.evidence.challenges), 1)
-        self.assertNotIn("ben", self.perks.held)
-
-        # Only Ana's discovery record is hidden from him.
-        self.assertNotIn(discovery, self.evidence.visible_discoveries("ben", day=2))
-        self.assertIn(ben_found, self.evidence.visible_discoveries("ben", day=2))
-
-    def test_concealment_still_delays_shared_non_house_evidence(self):
-        self.evidence.add(
-            "ana-note", "ana", "Ana's note", "A copied page", "Ana's notebook",
-            visibility="participants", recipients=("ben",),
-        )
-        discovery = self.evidence.discover("ana-note", "ana", day=2, visibility="private")
-        self.perks.grant("ana", "discovery")
-        self.service.conceal("ana", discovery["id"], day=2, duration_days=1)
-
-        with self.assertRaises(evidence.EvidenceError):
-            self.evidence.discover("ana-note", "ben", day=2, visibility="private")
-        self.assertTrue(self.evidence._can_access_evidence("ana-note", "ana", day=2))
-        self.assertTrue(self.evidence._can_access_evidence("ana-note", "arch", day=2))
-        self.assertTrue(self.evidence._can_access_evidence("ana-note", "ben", day=3))
-
-
-class InfluenceDeflectTests(unittest.TestCase):
-    def setUp(self):
-        self.perks = perks.PerkLedger()
-        self.evidence = evidence.EvidenceLedger(archivist="arch")
-        self.consequences = consequences.Ledger(archivist="arch")
-        self.service = PerkActionService(
-            self.perks,
-            self.evidence,
-            self.consequences,
-        )
-        self.accusation = self.consequences.accuse(
-            "ana",
-            "ben",
-            "hid the photograph",
-            "the witness account",
-        )
-
-    def test_only_accused_can_deflect(self):
-        self.perks.grant("cat", "influence")
-
-        with self.assertRaises(perks.PerkError):
-            self.service.deflect("cat", self.accusation["id"], 2)
-
-        self.assertEqual(self.perks.held["cat"], "influence")
-
-    def test_deflection_hides_accusation_from_house(self):
-        self.perks.grant("ben", "influence")
-        self.service.deflect("ben", self.accusation["id"], 2)
-
-        self.assertIn(self.accusation, self.consequences.visible_to("ana", day=2))
-        self.assertIn(self.accusation, self.consequences.visible_to("ben", day=2))
-        self.assertIn(self.accusation, self.consequences.visible_to("arch", day=2))
-        self.assertNotIn(self.accusation, self.consequences.visible_to("cat", day=2))
-
-        self.assertEqual(self.accusation["visibility"], "house")
-
-    def test_accused_can_still_reply_during_deflection(self):
-        self.perks.grant("ben", "influence")
-        self.service.deflect("ben", self.accusation["id"], 2)
-
-        self.consequences.reply(
-            self.accusation["id"],
-            "ben",
-            "I did not hide it.",
-        )
-        self.assertEqual(self.accusation["reply"], "I did not hide it.")
-
-    def test_deflection_expires_and_house_access_returns(self):
-        self.perks.grant("ben", "influence")
-        self.service.deflect(
-            "ben",
-            self.accusation["id"],
-            2,
-            duration_days=1,
-        )
-
-        self.assertNotIn(self.accusation, self.consequences.visible_to("cat", day=2))
-
-        self.service.expire(3)
-
-        self.assertIn(self.accusation, self.consequences.visible_to("cat", day=3))
-        self.assertEqual(
-            self.accusation["deflection"]["status"],
-            "expired",
-        )
-
-    def test_protection_exposes_and_ends_deflection(self):
-        self.perks.grant("ben", "influence")
-        self.service.deflect(self.accusation["accused"], self.accusation["id"], 2)
-
-        effect_id = self.accusation["deflection"]["effect_id"]
-        self.perks.grant("cat", "protection")
-        self.service.expose("cat", self.accusation["id"], effect_id, 2)
-
-        self.assertIn(self.accusation, self.consequences.visible_to("cat", day=2))
-        self.assertEqual(
-            self.accusation["deflection"]["status"],
-            "countered",
-        )
-        self.assertNotIn("cat", self.perks.held)
-
 
 class ArchiveTests(unittest.TestCase):
     def setUp(self):
