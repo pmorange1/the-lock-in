@@ -43,33 +43,33 @@ class MysteryGenerationTests(unittest.TestCase):
             self.assertEqual(len(templates), 3)
 
     def test_every_foundation_and_template_can_generate(self):
-    for foundation_key, templates in FOUNDATION_TEMPLATES.items():
-        for template in templates:
-            with self.subTest(
-                foundation=foundation_key,
-                mystery=template["key"],
-            ):
-                seed = next(
-                    seed
-                    for seed in range(1000)
-                    if random.Random(seed).choice(list(templates))
-                    == template
-                )
-
-                mystery = self.build(
+        for foundation_key, templates in FOUNDATION_TEMPLATES.items():
+            for template in templates:
+                with self.subTest(
                     foundation=foundation_key,
-                    seed=seed,
-                )
+                    mystery=template["key"],
+                ):
+                    seed = next(
+                        seed
+                        for seed in range(1000)
+                        if random.Random(seed).choice(list(templates))
+                        == template
+                    )
 
-                self.assertEqual(
-                    mystery["foundation"]["key"],
-                    foundation_key,
-                )
-                self.assertEqual(
-                    mystery["foundation"]["mystery_key"],
-                    template["key"],
-                )
-                self.assertEqual(validate_mystery(mystery), [])
+                    mystery = self.build(
+                        foundation=foundation_key,
+                        seed=seed,
+                    )
+
+                    self.assertEqual(
+                        mystery["foundation"]["key"],
+                        foundation_key,
+                    )
+                    self.assertEqual(
+                        mystery["foundation"]["mystery_key"],
+                        template["key"],
+                    )
+                    self.assertEqual(validate_mystery(mystery), [])
 
     def test_all_fifteen_roles_have_knowledge_templates(self):
         for role in ROLES:
