@@ -726,6 +726,47 @@ def validate_mystery(mystery):
 
     if len(roles) < MIN_GUESTS:
         errors.append("The mystery has fewer than five guests.")
+        relationships = mystery["relationships"]
+
+            if not isinstance(relationships, list):
+                errors.append("Relationships must be a list.")
+            else:
+                relationship_ids = []
+
+                for relationship in relationships:
+                    if not isinstance(relationship, dict):
+                        errors.append("A relationship record is invalid.")
+                        continue
+
+                    guest_id = relationship.get("guest_id")
+
+                    if not isinstance(guest_id, str) or guest_id not in roles:
+                        errors.append(
+                            "A relationship references an unknown guest."
+                        )
+                    else:
+                        relationship_ids.append(guest_id)
+
+                    if relationship.get("category") not in {
+                        "established_connection",
+                        "strained_connection",
+                    }:
+                        errors.append("A relationship has an invalid category.")
+
+                    description = relationship.get("description")
+
+                    if not isinstance(description, str) or not description.strip():
+                        errors.append(
+                            "A relationship has an invalid description."
+                        )
+
+                if len(relationship_ids) != len(set(relationship_ids)):
+                    errors.append("Relationship guest IDs must be unique.")
+
+                if set(relationship_ids) != set(roles):
+                    errors.append(
+                        "Relationships must cover every guest exactly once."
+                    )
 
     if any(
         not isinstance(guest_id, str) or not guest_id.strip()
@@ -753,8 +794,9 @@ def validate_mystery(mystery):
     if not isinstance(truth.get("victim"), str) or not truth["victim"].strip():
         errors.append("The victim is missing.")
 
-    if truth.get("motive") not in MOTIVES:
-        errors.append("The true motive is not in the motive catalogue.")
+    motive = truth.get("motive")
+        if not isinstance(motive, str) or motive not in MOTIVES:
+            errors.append("The true motive is not in the motive catalogue.")
 
     if foundation.get("name") != foundation.get("title"):
         errors.append("Foundation name does not match selected template.")
@@ -816,7 +858,7 @@ def validate_mystery(mystery):
                     f"Guest {guest_id} has a fact with invalid content."
                 )
 
-            if truth_status not in {
+            if not isinstance(truth_status, str) or truth_status not in {
                 "true", "false_but_plausible", "unverified"
             }:
                 errors.append(
@@ -891,17 +933,20 @@ def validate_mystery(mystery):
                 if not isinstance(established, dict):
                     errors.append("Established truth facts are invalid.")
                 else:
-                    counterfact = established.get(counterfact_id)
+                    if not isinstance(counterfact_id, str) or not counterfact_id:
+                        errors.append("False belief has an invalid counterfact ID.")
+                    else:
+                        counterfact = established.get(counterfact_id)
 
-                    if not isinstance(counterfact, dict):
-                        errors.append(
-                            "False belief has no matching established counterfact."
-                        )
-                    elif misinformation.get("counterfact") != counterfact:
-                        errors.append(
-                            "Sealed misinformation counterfact does not "
-                            "match established truth."
-                        )
+                        if not isinstance(counterfact, dict):
+                            errors.append(
+                                "False belief has no matching established counterfact."
+                            )
+                        elif misinformation.get("counterfact") != counterfact:
+                            errors.append(
+                                "Sealed misinformation counterfact does not "
+                                "match established truth."
+                            )
 
     established = truth.get("established_facts")
 
