@@ -463,6 +463,47 @@ class MysteryGenerationTests(unittest.TestCase):
 
         self.assertTrue(errors)
 
+    def test_validator_handles_unhashable_motive(self):
+        mystery = self.build()
+        mystery["truth"]["motive"] = ["invalid"]
+
+        errors = validate_mystery(mystery)
+
+        self.assertTrue(errors)
+
+    def test_validator_handles_unhashable_fact_status(self):
+        mystery = self.build()
+        mystery["role_knowledge"]["b"]["facts"][0]["truth_status"] = [
+            "invalid"
+        ]
+
+        errors = validate_mystery(mystery)
+
+        self.assertTrue(errors)
+
+    def test_validator_handles_unhashable_counterfact_id(self):
+        mystery = self.build()
+        false_fact = next(
+            fact
+            for fact in mystery["role_knowledge"][
+                mystery["hidden_conditions"]["misinformed_guest_id"]
+            ]["facts"]
+            if fact["truth_status"] == "false_but_plausible"
+        )
+        false_fact["counterfact_id"] = ["invalid"]
+
+        errors = validate_mystery(mystery)
+
+        self.assertTrue(errors)
+
+    def test_validator_rejects_invalid_relationship_structure(self):
+        mystery = self.build()
+        mystery["relationships"] = "invalid"
+
+        errors = validate_mystery(mystery)
+
+        self.assertTrue(errors)
+
 
 if __name__ == "__main__":
     unittest.main()
