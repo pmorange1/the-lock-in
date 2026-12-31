@@ -1,3 +1,4 @@
+import json
 import tempfile
 import unittest
 from datetime import datetime, timedelta, timezone
@@ -36,7 +37,11 @@ class ArchivistAgendaEventStoreTests(unittest.TestCase):
         self.temp_dir = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp_dir.cleanup)
         self.data_dir = Path(self.temp_dir.name)
-        self.paths_patch = patch.object(paths, "DATA", self.data_dir)
+        self.paths_patch = patch.object(
+            paths,
+            "DATA",
+            self.data_dir,
+        )
         self.game_store_patch = patch.object(
             game_store,
             "DATA",
@@ -48,11 +53,14 @@ class ArchivistAgendaEventStoreTests(unittest.TestCase):
         self.addCleanup(self.game_store_patch.stop)
         self._prepare_game(GAME_ID)
         self._prepare_game(OTHER_GAME_ID)
-    def _prepare_game(self, game_id, assignments=None, status="prepared"):
+    def _prepare_game(
+        self,
+        game_id,
+        assignments=None,
+        status="prepared",
+    ):
         if assignments is None:
             assignments = ASSIGNMENTS
-        game_dir = self.data_dir / "games" / game_id
-        game_dir.mkdir(parents=True, exist_ok=True)
         game_store.write_game_json(
             game_id,
             "game_manifest.json",
@@ -64,42 +72,23 @@ class ArchivistAgendaEventStoreTests(unittest.TestCase):
         game_store.write_game_json(
             game_id,
             "player_assignments.json",
-            {
-                "assignments": assignments,
-            },
+            assignments,
         )
     def _create(self, game_id=GAME_ID):
         return create_archivist_agenda_event_ledger(game_id)
     def _saved_store(self, game_id=GAME_ID):
-        game_dir = self.data_dir / "games" / game_id
-        store_path = game_dir / FILENAME
-        with store_path.open("r", encoding="utf-8") as file:
-            import json
+        path = game_store.game_file(game_id, FILENAME)
+        with path.open("r", encoding="utf-8") as file:
             return json.load(file)
     def _replace_saved_store(self, payload, game_id=GAME_ID):
-        import json
-        game_dir = self.data_dir / "games" / game_id
-        game_dir.mkdir(parents=True, exist_ok=True)
-        store_path = game_dir / FILENAME
-        with store_path.open("w", encoding="utf-8") as file:
+        path = game_store.game_file(game_id, FILENAME)
+        with path.open("w", encoding="utf-8") as file:
             json.dump(payload, file)
     def _timestamp(self, minutes=0):
         return (
-            datetime.now(timezone.utc) + timedelta(minutes=minutes)
-        ).replace(microsecond=0).isoformat()
-    def _register_opportunity(self, ledger, opportunity_id="opportunity-1"):
-        available_at = datetime.now(timezone.utc).replace(microsecond=0)
-        deadline_at = available_at + timedelta(minutes=30)
-        return update_archivist_agenda_event_ledger(
-            GAME_ID,
-            "register_opportunity",
-            {
-                "opportunity_id": opportunity_id,
-                "opportunity_type": "timely_intervention",
-                "available_at": available_at.isoformat(),
-                "deadline_at": deadline_at.isoformat(),
-            },
-        )
+            datetime.now(timezone.utc)
+            + timedelta(minutes=minutes)
+        ).replace(microsecond=0).isoformat().replace("+00:00", "Z")
     def test_creates_empty_persistent_ledger(self):
         ledger = self._create()
         self.assertEqual(ledger.all_events(), [])
@@ -107,6 +96,7 @@ class ArchivistAgendaEventStoreTests(unittest.TestCase):
         self.assertEqual(stored["game_id"], GAME_ID)
         self.assertEqual(stored["format_version"], 1)
         self.assertEqual(stored["events"], [])
+        self.assertEqual(stored["opportunities"], [])
     def test_rejects_duplicate_ledger_creation(self):
         self._create()
         with self.assertRaises(ArchivistAgendaEventStoreError):
@@ -120,93 +110,101 @@ class ArchivistAgendaEventStoreTests(unittest.TestCase):
         update_archivist_agenda_event_ledger(
             GAME_ID,
             "record_obligation_accepted",
-            {
-                "obligation_id": "obligation-1",
-                "guest_id": "guest-1",
-                "source_type": "structured_interaction",
-                "source_id": "interaction-1",
-            },
+            obligation_id="obligation-1",
+            guest_id="guest-1",
+            accepted_at=self._timestamp(),
+            source_type="structured_interaction",
+            source_id="interaction-1",
         )
         ledger = load_archivist_agenda_event_ledger(GAME_ID)
         events = ledger.all_events()
         self.assertEqual(len(events), 1)
         self.assertEqual(
             events[0]["event_type"],
-            "obligation_accepted",
+            "archivist_obligation_accepted",
         )
-        self.assertEqual(events[0]["actor_id"], "guest-1")
+        self.assertEqual(events[0]["actor_id"], "archivist-1")
+        self.assertEqual(
+            events[0]["metadata"]["guest_id"],
+            "guest-1",
+        )
     def test_opportunity_and_resolution_survive_reload(self):
         self._create()
-        available_at = datetime.now(timezone.utc).replace(microsecond=0)
+        available_at = self._timestamp()
+        deadline_at = (
+            datetime.fromisoformat(
+                available_at.replace("Z", "+00:00")
+            ) + timedelta(minutes=30)
+        ).isoformat().replace("+00:00", "Z")
+        resolved_at = (
+            datetime.fromisoformat(
+                available_at.replace("Z", "+00:00")
+            ) + timedelta(minutes=5)
+        ).isoformat().replace("+00:00", "Z")
         update_archivist_agenda_event_ledger(
             GAME_ID,
             "register_opportunity",
-            {
-                "opportunity_id": "opportunity-1",
-                "opportunity_type": "timely_intervention",
-                "available_at": available_at.isoformat(),
-                "deadline_at": (
-                    available_at + timedelta(minutes=30)
-                ).isoformat(),
-            },
+            opportunity_id="opportunity-1",
+            opportunity_type="timely_intervention",
+            available_at=available_at,
+            deadline_at=deadline_at,
         )
         update_archivist_agenda_event_ledger(
             GAME_ID,
             "record_opportunity_resolved",
-            {
-                "opportunity_id": "opportunity-1",
-                "source_type": "archivist_action",
-                "source_id": "action-1",
-                "occurred_at": (
-                    available_at + timedelta(minutes=5)
-                ).isoformat(),
-            },
+            opportunity_id="opportunity-1",
+            resolved_at=resolved_at,
+            source_type="archivist_action",
+            source_id="action-1",
         )
         ledger = load_archivist_agenda_event_ledger(GAME_ID)
         self.assertEqual(len(ledger.all_events()), 1)
+        self.assertEqual(
+            ledger.all_events()[0]["event_type"],
+            "timely_intervention",
+        )
         with self.assertRaises(ArchivistAgendaEventStoreError):
             update_archivist_agenda_event_ledger(
                 GAME_ID,
                 "record_opportunity_resolved",
-                {
-                    "opportunity_id": "opportunity-1",
-                    "source_type": "archivist_action",
-                    "source_id": "action-2",
-                    "occurred_at": (
-                        available_at + timedelta(minutes=6)
-                    ).isoformat(),
-                },
+                opportunity_id="opportunity-1",
+                resolved_at=resolved_at,
+                source_type="archivist_action",
+                source_id="action-2",
             )
     def test_records_and_reloads_linked_commitment(self):
         self._create()
+        accepted_at = self._timestamp()
+        committed_at = (
+            datetime.fromisoformat(
+                accepted_at.replace("Z", "+00:00")
+            ) + timedelta(minutes=5)
+        ).isoformat().replace("+00:00", "Z")
         update_archivist_agenda_event_ledger(
             GAME_ID,
             "record_obligation_accepted",
-            {
-                "obligation_id": "obligation-1",
-                "guest_id": "guest-1",
-                "source_type": "structured_interaction",
-                "source_id": "interaction-1",
-            },
+            obligation_id="obligation-1",
+            guest_id="guest-1",
+            accepted_at=accepted_at,
+            source_type="structured_interaction",
+            source_id="interaction-1",
         )
         update_archivist_agenda_event_ledger(
             GAME_ID,
             "record_commitment_secured",
-            {
-                "obligation_id": "obligation-1",
-                "guest_id": "guest-1",
-                "commitment_id": "commitment-1",
-                "source_type": "consequence",
-                "source_id": "consequence-1",
-                "occurred_at": self._timestamp(5),
-            },
+            commitment_id="commitment-1",
+            obligation_id="obligation-1",
+            guest_id="guest-1",
+            committed_at=committed_at,
+            source_type="consequence",
+            source_id="consequence-1",
         )
         ledger = load_archivist_agenda_event_ledger(GAME_ID)
         events = ledger.all_events()
         self.assertEqual(len(events), 2)
         self.assertEqual(
             events[1]["event_type"],
-            "commitment_secured",
+            "archivist_commitment_secured",
         )
     def test_games_have_separate_histories(self):
         self._create(GAME_ID)
@@ -214,12 +212,11 @@ class ArchivistAgendaEventStoreTests(unittest.TestCase):
         update_archivist_agenda_event_ledger(
             GAME_ID,
             "record_obligation_accepted",
-            {
-                "obligation_id": "obligation-1",
-                "guest_id": "guest-1",
-                "source_type": "structured_interaction",
-                "source_id": "interaction-1",
-            },
+            obligation_id="obligation-1",
+            guest_id="guest-1",
+            accepted_at=self._timestamp(),
+            source_type="structured_interaction",
+            source_id="interaction-1",
         )
         first = load_archivist_agenda_event_ledger(GAME_ID)
         second = load_archivist_agenda_event_ledger(OTHER_GAME_ID)
@@ -232,12 +229,11 @@ class ArchivistAgendaEventStoreTests(unittest.TestCase):
             update_archivist_agenda_event_ledger(
                 GAME_ID,
                 "record_obligation_accepted",
-                {
-                    "obligation_id": "obligation-1",
-                    "guest_id": "guest-1",
-                    "source_type": "structured_interaction",
-                    "source_id": "interaction-1",
-                },
+                obligation_id="obligation-1",
+                guest_id="guest-1",
+                accepted_at=self._timestamp(),
+                source_type="structured_interaction",
+                source_id="interaction-1",
             )
     def test_closed_game_history_remains_readable(self):
         self._create()
@@ -277,12 +273,11 @@ class ArchivistAgendaEventStoreTests(unittest.TestCase):
         update_archivist_agenda_event_ledger(
             GAME_ID,
             "record_obligation_accepted",
-            {
-                "obligation_id": "obligation-1",
-                "guest_id": "guest-1",
-                "source_type": "structured_interaction",
-                "source_id": "interaction-1",
-            },
+            obligation_id="obligation-1",
+            guest_id="guest-1",
+            accepted_at=self._timestamp(),
+            source_type="structured_interaction",
+            source_id="interaction-1",
         )
         stored = self._saved_store()
         del stored["events"][0]["metadata"]
@@ -293,9 +288,12 @@ class ArchivistAgendaEventStoreTests(unittest.TestCase):
         assignments = [
             assignment
             for assignment in ASSIGNMENTS
-            if not assignment["is_archivist"]
+            if assignment["is_archivist"] is False
         ]
-        self._prepare_game(GAME_ID, assignments=assignments)
+        self._prepare_game(
+            GAME_ID,
+            assignments=assignments,
+        )
         with self.assertRaises(ArchivistAgendaEventStoreError):
             self._create()
     def test_rejects_duplicate_guest_assignments(self):
@@ -304,7 +302,10 @@ class ArchivistAgendaEventStoreTests(unittest.TestCase):
             ASSIGNMENTS[0],
             ASSIGNMENTS[2],
         ]
-        self._prepare_game(GAME_ID, assignments=assignments)
+        self._prepare_game(
+            GAME_ID,
+            assignments=assignments,
+        )
         with self.assertRaises(ArchivistAgendaEventStoreError):
             self._create()
 if __name__ == "__main__":
