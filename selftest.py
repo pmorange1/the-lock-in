@@ -16,7 +16,8 @@ from datetime import datetime
 
 import game_config as g
 import abilities
-import game_builder
+from lockin import game_builder
+from lockin.scenarios import FOUNDATIONS
 from abilities import ABILITIES, use_ability
 from archivist import render_archivist_file
 from build_day5_reveal import render_reveal
@@ -328,12 +329,15 @@ for total, case in ((5, cases[0]), (6, cases[1]), (7, cases[2]), (8, cases[3]), 
         assert "RESULT: PASSED." in case_output, case_output
 print("ALL CHECKS PASSED")
 
+
+
 def check_generation_failure_safety():
     enrolments = [
         {"account_id": f"test-account-{i}", "player_name": name}
         for i, name in enumerate(HUMANS[:5], start=1)
     ]
     original_enrolments = [dict(item) for item in enrolments]
+    foundation_key = next(iter(FOUNDATIONS))
 
     with tempfile.TemporaryDirectory() as tmp:
         data_root = Path(tmp) / "data"
@@ -354,7 +358,7 @@ def check_generation_failure_safety():
              ), \
              patch.object(
                  game_builder,
-                 "validate_scenario",
+                 "validate_mystery",
                  return_value=["Forced test validation failure."],
              ) as validator:
 
@@ -362,7 +366,7 @@ def check_generation_failure_safety():
                 game_builder.build_game(
                     game_id="forced-failure-test",
                     title="Automated fail-safe test",
-                    case_id=cases[0],
+                    case_id=foundation_key,
                     start_date="2026-12-07",
                     enrolments=enrolments,
                     archivist_name=g.ARCHIVIST_NAME,
@@ -372,7 +376,7 @@ def check_generation_failure_safety():
                     "Generation unexpectedly succeeded after failed validation."
                 )
             except RuntimeError as exc:
-                assert "10 attempts" in str(exc), str(exc)
+                assert "V2 game generation failed" in str(exc)
                 assert "Forced test validation failure." in str(exc)
 
             assert validator.call_count == 10, validator.call_count
@@ -381,6 +385,7 @@ def check_generation_failure_safety():
                 "forced-failure-test"
             ]
             assert enrolments == original_enrolments
+            assert not list(games_root.glob(".*.building-*"))
 
     with tempfile.TemporaryDirectory() as tmp:
         target = Path(tmp) / "protected-game"
@@ -397,7 +402,7 @@ def check_generation_failure_safety():
                 game_builder.build_game(
                     game_id="protected-game",
                     title="Existing game protection test",
-                    case_id=cases[0],
+                    case_id=foundation_key,
                     start_date="2026-12-07",
                     enrolments=enrolments,
                     archivist_name=g.ARCHIVIST_NAME,
@@ -413,11 +418,7 @@ def check_generation_failure_safety():
             "Existing game must remain untouched."
         )
 
-    print("generation failure safety OK")
-
-
-check_generation_failure_safety()
-print("ALL CHECKS PASSED")
+    print("v2 generation failure safety OK")
 
 
 def check_generation_success():
@@ -425,6 +426,7 @@ def check_generation_success():
         {"account_id": f"success-test-account-{i}", "player_name": name}
         for i, name in enumerate(HUMANS[:5], start=1)
     ]
+    foundation_key = next(iter(FOUNDATIONS))
 
     with tempfile.TemporaryDirectory() as tmp:
         data_root = Path(tmp) / "data"
@@ -447,7 +449,7 @@ def check_generation_success():
             result = game_builder.build_game(
                 game_id="successful-generation-test",
                 title="Automated successful generation test",
-                case_id=cases[0],
+                case_id=foundation_key,
                 start_date="2026-12-07",
                 enrolments=enrolments,
                 archivist_name=g.ARCHIVIST_NAME,
@@ -456,14 +458,16 @@ def check_generation_success():
 
         assert result["ok"] is True, result
         assert result["status"] == "prepared", result
+        assert result["engine_version"] == 2, result
         assert result["validation_passed"] is True, result
         assert 1 <= result["generation_attempts"] <= 10
 
         expected_files = {
-            "scenario.json",
+            "mystery.json",
             "game_packets.json",
             "day5_solution_key.json",
             "player_assignments.json",
+            "archivist_private.json",
             "archivist_master_file.txt",
             "private_intel_drops.json",
             "master_schedule.json",
@@ -477,18 +481,30 @@ def check_generation_success():
             (target / "game_manifest.json").read_text(encoding="utf-8")
         )
         assert manifest["status"] == "prepared"
+        assert manifest["engine_version"] == 2
         assert manifest["validation_passed"] is True
         assert manifest["game_id"] == "successful-generation-test"
 
-        scenario = json.loads(
-            (target / "scenario.json").read_text(encoding="utf-8")
+        mystery = json.loads(
+            (target / "mystery.json").read_text(encoding="utf-8")
         )
         assignments = json.loads(
             (target / "player_assignments.json").read_text(encoding="utf-8")
         )
+        packets = json.loads(
+            (target / "game_packets.json").read_text(encoding="utf-8")
+        )
+        archivist = json.loads(
+            (target / "archivist_private.json").read_text(encoding="utf-8")
+        )
 
-        assert len(scenario["ids"]) == 6
+        assert mystery["foundation"]["key"] == foundation_key
         assert len(assignments) == 6
+        assert len(packets) == 5
+        assert sum(item["is_archivist"] for item in assignments) == 1
+        assert archivist["account_id"] == "success-test-archivist"
+        assert archivist["agenda"]["key"] in game_builder.ARCHIVIST_AGENDAS
+
         assert {
             item["account_id"] for item in assignments
         } == {
@@ -496,11 +512,11 @@ def check_generation_success():
             "success-test-archivist",
         }
 
-        assert not list(games_root.glob("*.building-*"))
+        assert not list(games_root.glob(".*.building-*"))
 
-    print("generation success and publication OK")
+    print("v2 generation success and publication OK")
 
 
+check_generation_failure_safety()
 check_generation_success()
 print("ALL CHECKS PASSED")
-
