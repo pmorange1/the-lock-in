@@ -114,6 +114,7 @@ class MysteryGenerationTests(unittest.TestCase):
             "truth",
             "relationships",
             "role_knowledge",
+            "role_profiles",
             "hidden_conditions",
             "motive_options",
             "evidence",
@@ -139,6 +140,59 @@ class MysteryGenerationTests(unittest.TestCase):
             set(mystery["role_knowledge"]),
             set(self.guests),
         )
+
+    def test_every_guest_receives_a_role_profile(self):
+        mystery = self.build()
+
+        self.assertEqual(
+            set(mystery["role_profiles"]),
+            set(self.guests),
+        )
+
+        for guest_id, profile in mystery["role_profiles"].items():
+            with self.subTest(guest=guest_id):
+                self.assertEqual(
+                    profile["role_key"],
+                    mystery["guest_roles"][guest_id],
+                )
+                self.assertTrue(profile["personal_objective"]["wording"])
+                self.assertTrue(profile["ability_opportunity"]["ability_key"])
+
+    def test_shared_role_holders_receive_distinct_objectives(self):
+        allocation = {
+            "a": "killer",
+            "b": "witness",
+            "c": "witness",
+            "d": "protector",
+            "e": "mediator",
+        }
+
+        mystery = self.build(allocation=allocation)
+
+        first = mystery["role_profiles"]["b"]
+        second = mystery["role_profiles"]["c"]
+
+        self.assertNotEqual(
+            first["personal_objective"]["variation_id"],
+            second["personal_objective"]["variation_id"],
+        )
+        self.assertNotEqual(first["profile_id"], second["profile_id"])
+
+    def test_profile_opportunity_uses_guest_knowledge_facts(self):
+        mystery = self.build()
+
+        for guest_id, profile in mystery["role_profiles"].items():
+            known_ids = {
+                fact["fact_id"]
+                for fact in mystery["role_knowledge"][guest_id]["facts"]
+            }
+
+            supporting_ids = set(
+                profile["ability_opportunity"]["supporting_fact_ids"]
+            )
+
+            with self.subTest(guest=guest_id):
+                self.assertTrue(supporting_ids.issubset(known_ids))
 
     def test_every_guest_has_a_relationship_record(self):
         mystery = self.build()
@@ -407,6 +461,49 @@ class MysteryGenerationTests(unittest.TestCase):
             )
 
     # Validator behaviour
+
+    def test_validator_rejects_missing_role_profile(self):
+        mystery = self.build()
+        del mystery["role_profiles"]["b"]
+
+        self.assertTrue(validate_mystery(mystery))
+
+    def test_validator_rejects_duplicate_profile_ids(self):
+        mystery = self.build()
+        mystery["role_profiles"]["b"]["profile_id"] = (
+            mystery["role_profiles"]["a"]["profile_id"]
+        )
+
+        self.assertTrue(validate_mystery(mystery))
+
+    def test_validator_rejects_wrong_profile_role(self):
+        mystery = self.build()
+        mystery["role_profiles"]["b"]["role_key"] = "killer"
+
+        self.assertTrue(validate_mystery(mystery))
+
+    def test_validator_rejects_duplicate_shared_role_objectives(self):
+        allocation = {
+            "a": "killer",
+            "b": "witness",
+            "c": "witness",
+            "d": "protector",
+            "e": "mediator",
+        }
+
+        mystery = self.build(allocation=allocation)
+
+        mystery["role_profiles"]["c"]["personal_objective"] = (
+            mystery["role_profiles"]["b"]["personal_objective"].copy()
+        )
+
+        self.assertTrue(validate_mystery(mystery))
+
+    def test_validator_handles_malformed_role_profile(self):
+        mystery = self.build()
+        mystery["role_profiles"]["b"] = "invalid"
+
+        self.assertTrue(validate_mystery(mystery))
 
     def test_validator_rejects_missing_required_fields(self):
         mystery = self.build()
