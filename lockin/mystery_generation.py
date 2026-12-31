@@ -726,47 +726,47 @@ def validate_mystery(mystery):
 
     if len(roles) < MIN_GUESTS:
         errors.append("The mystery has fewer than five guests.")
-        relationships = mystery["relationships"]
+    relationships = mystery["relationships"]
 
-            if not isinstance(relationships, list):
-                errors.append("Relationships must be a list.")
+    if not isinstance(relationships, list):
+        errors.append("Relationships must be a list.")
+    else:
+        relationship_ids = []
+
+        for relationship in relationships:
+            if not isinstance(relationship, dict):
+                errors.append("A relationship record is invalid.")
+                continue
+
+            guest_id = relationship.get("guest_id")
+
+            if not isinstance(guest_id, str) or guest_id not in roles:
+                errors.append(
+                    "A relationship references an unknown guest."
+                )
             else:
-                relationship_ids = []
+                relationship_ids.append(guest_id)
 
-                for relationship in relationships:
-                    if not isinstance(relationship, dict):
-                        errors.append("A relationship record is invalid.")
-                        continue
+            if relationship.get("category") not in {
+                "established_connection",
+                "strained_connection",
+            }:
+                errors.append("A relationship has an invalid category.")
 
-                    guest_id = relationship.get("guest_id")
+            description = relationship.get("description")
 
-                    if not isinstance(guest_id, str) or guest_id not in roles:
-                        errors.append(
-                            "A relationship references an unknown guest."
-                        )
-                    else:
-                        relationship_ids.append(guest_id)
+            if not isinstance(description, str) or not description.strip():
+                errors.append(
+                    "A relationship has an invalid description."
+                )
 
-                    if relationship.get("category") not in {
-                        "established_connection",
-                        "strained_connection",
-                    }:
-                        errors.append("A relationship has an invalid category.")
+        if len(relationship_ids) != len(set(relationship_ids)):
+            errors.append("Relationship guest IDs must be unique.")
 
-                    description = relationship.get("description")
-
-                    if not isinstance(description, str) or not description.strip():
-                        errors.append(
-                            "A relationship has an invalid description."
-                        )
-
-                if len(relationship_ids) != len(set(relationship_ids)):
-                    errors.append("Relationship guest IDs must be unique.")
-
-                if set(relationship_ids) != set(roles):
-                    errors.append(
-                        "Relationships must cover every guest exactly once."
-                    )
+        if set(relationship_ids) != set(roles):
+            errors.append(
+                "Relationships must cover every guest exactly once."
+            )
 
     if any(
         not isinstance(guest_id, str) or not guest_id.strip()
