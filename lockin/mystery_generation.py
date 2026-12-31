@@ -1,11 +1,9 @@
 
-"""Generate a structured, immutable mystery for The Lock-In v2.
+"""Structured mystery generation for The Lock-In v2.
 
-This module creates the underlying story truth, guest knowledge,
-misinformation, motive ballot and discoverable evidence.
-
-It does not publish a game or write to persistent storage. The game
-builder will call it after enrolments and role allocation are complete.
+The generated truth is authoritative. Guest knowledge is a controlled,
+role-specific view of that truth. False beliefs always have an explicit
+contradicting fact in the sealed truth record.
 """
 
 from copy import deepcopy
@@ -15,19 +13,12 @@ from lockin.roles import ROLES, MIN_GUESTS
 from lockin.motive_catalogue import MOTIVES, ballot_options
 
 
-GENERATOR_VERSION = 1
+GENERATOR_VERSION = 2
 
 VICTIM_NAMES = (
-    "Alexandra Vale",
-    "Edward Whitmore",
-    "Margot Ellis",
-    "Julian Ashford",
-    "Clara Bennett",
-    "Sebastian Moore",
-    "Isobel Grant",
-    "Thomas Wren",
-    "Eleanor Shaw",
-    "Richard Hale",
+    "Alexandra Vale", "Edward Whitmore", "Margot Ellis",
+    "Julian Ashford", "Clara Bennett", "Sebastian Moore",
+    "Isobel Grant", "Thomas Wren", "Eleanor Shaw", "Richard Hale",
 )
 
 FOUNDATION_TEMPLATES = {
@@ -174,53 +165,86 @@ def _validate_guests(guest_ids, allocation):
         raise ValueError("Guest IDs must be supplied as a list.")
 
     if len(guest_ids) < MIN_GUESTS:
-        raise ValueError(
-            f"A game requires at least {MIN_GUESTS} guests."
-        )
+        raise ValueError(f"A game requires at least {MIN_GUESTS} guests.")
 
-    if any(
-        not isinstance(person, str) or not person.strip()
-        for person in guest_ids
-    ):
+    if any(not isinstance(p, str) or not p.strip() for p in guest_ids):
         raise ValueError("Every guest must have a valid account ID.")
 
     if len(set(guest_ids)) != len(guest_ids):
         raise ValueError("Guest IDs must be unique.")
 
-    if not isinstance(allocation, dict):
-        raise ValueError("A valid role allocation is required.")
+    if not isinstance(allocation, dict) or set(allocation) != set(guest_ids):
+        raise ValueError("Allocation must contain every guest exactly once.")
 
-    if set(allocation) != set(guest_ids):
-        raise ValueError(
-            "Role allocation must contain every guest exactly once."
-        )
-
-    roles = list(allocation.values())
-
-    if any(role not in ROLES for role in roles):
+    if any(role not in ROLES for role in allocation.values()):
         raise ValueError("The allocation contains an unknown role.")
 
-    if roles.count("killer") != 1:
+    if list(allocation.values()).count("killer") != 1:
         raise ValueError("Exactly one guest must be the Killer.")
 
 
-def _make_relationships(guest_ids, killer_id, rng):
-    others = [person for person in guest_ids if person != killer_id]
-    rng.shuffle(others)
+def _make_truth(guest_ids, killer_id, victim_name, foundation, rng):
+    """Create the complete sealed truth before any guest knowledge."""
+    non_killers = [p for p in guest_ids if p != killer_id]
+    rng.shuffle(non_killers)
 
+    corroborator_id = non_killers[0]
+    misinformed_candidate_id = non_killers[1]
+
+    return {
+        "victim": victim_name,
+        "killer_id": killer_id,
+        "responsibility": killer_id,
+        "motive": foundation["motive"],
+        "incident": foundation["incident"],
+        "established_facts": {
+            "victim_last_confirmed_with": {
+                "guest_id": corroborator_id,
+                "fact": (
+                    f"The victim was last independently confirmed "
+                    f"speaking with guest {corroborator_id}."
+                ),
+            },
+            "misinformation_counterfact": {
+                "guest_id": misinformed_candidate_id,
+                "fact": (
+                    f"Guest {misinformed_candidate_id} was elsewhere "
+                    "during the alleged private meeting and did not "
+                    "meet the victim at that time."
+                ),
+            },
+            "murder_responsibility": {
+                "guest_id": killer_id,
+                "fact": "This guest was responsible for the murder.",
+            },
+            "motive": {
+                "key": foundation["motive"],
+                "fact": (
+                    "The true motive is "
+                    f"{foundation['motive'].replace('_', ' ')}."
+                ),
+            },
+        },
+    }
+
+
+def _make_relationships(guest_ids, killer_id, truth, rng):
+    others = [p for p in guest_ids if p != killer_id]
+    rng.shuffle(others)
     relationships = []
 
     for index, person in enumerate(others):
+        category = (
+            "established_connection"
+            if index % 2 == 0
+            else "strained_connection"
+        )
         relationships.append({
             "guest_id": person,
-            "category": (
-                "established_connection"
-                if index % 2 == 0
-                else "strained_connection"
-            ),
+            "category": category,
             "description": (
                 "This guest had an established connection to the victim."
-                if index % 2 == 0
+                if category == "established_connection"
                 else "This guest had a strained connection to the victim."
             ),
         })
@@ -228,16 +252,304 @@ def _make_relationships(guest_ids, killer_id, rng):
     return relationships
 
 
-def _make_evidence(killer_id, victim_name, motive, foundation):
-    """Create fixed evidence originals with independent discovery routes."""
+def _fact(fact_id, content, truth_status="true", **extra):
+    result = {
+        "fact_id": fact_id,
+        "content": content,
+        "truth_status": truth_status,
+    }
+    result.update(extra)
+    return result
+
+
+def _make_role_knowledge(
+    guest_ids, allocation, truth, foundation, relationships, rng
+):
+    """Give each role information relevant to its identity and purpose."""
+    knowledge = {}
+    killer_id = truth["killer_id"]
+    victim = truth["victim"]
+    corroborator = truth["established_facts"][
+        "victim_last_confirmed_with"
+    ]["guest_id"]
+
+    for guest_id in guest_ids:
+        role = allocation[guest_id]
+        relationship = next(
+            item for item in relationships
+            if item["guest_id"] == guest_id
+        )
+
+        if role == "killer":
+            facts = [
+                _fact(
+                    "killer_responsibility",
+                    f"You are responsible for the murder of {victim}.",
+                ),
+                _fact(
+                    "killer_motive",
+                    "You know the true motive: "
+                    f"{truth['motive'].replace('_', ' ')}.",
+                ),
+                _fact(
+                    "killer_incident",
+                    foundation["incident"] + ".",
+                ),
+            ]
+
+        elif role == "witness":
+            facts = [
+                _fact(
+                    "witness_last_movement",
+                    f"You saw the victim speaking with guest {corroborator}.",
+                ),
+                _fact(
+                    "witness_incomplete_account",
+                    "Your view of what happened afterwards was incomplete.",
+                ),
+            ]
+
+        elif role == "investigator":
+            facts = [
+                _fact(
+                    "investigator_timeline",
+                    "You have access to a partial timeline of the victim's "
+                    "final movements.",
+                    evidence_ids=["evidence_timeline"],
+                ),
+                _fact(
+                    "investigator_relationship",
+                    "You have access to a separate record of a strained "
+                    "relationship involving the victim.",
+                    evidence_ids=["evidence_relationship"],
+                ),
+            ]
+
+        elif role == "blackmailer":
+            target = rng.choice([p for p in guest_ids if p != guest_id])
+            facts = [
+                _fact(
+                    "blackmailer_secret",
+                    f"You know an established damaging secret held by guest {target}.",
+                    target_id=target,
+                ),
+                _fact(
+                    "blackmailer_leverage",
+                    "The secret could create pressure, but does not guarantee "
+                    "the target will comply.",
+                ),
+            ]
+
+        elif role == "protector":
+            target = rng.choice([p for p in guest_ids if p != guest_id])
+            facts = [
+                _fact(
+                    "protector_target",
+                    f"You have a reason to protect guest {target} from a "
+                    "prepared personal disclosure.",
+                    target_id=target,
+                ),
+                _fact(
+                    "protector_uncertainty",
+                    "Your information does not establish whether this guest "
+                    "is innocent or responsible.",
+                ),
+            ]
+
+        elif role == "rumourmonger":
+            facts = [
+                _fact(
+                    "rumourmonger_rumour",
+                    "A story-grounded rumour claims that the victim was "
+                    "preparing to confront someone at the gathering.",
+                    "unverified",
+                ),
+                _fact(
+                    "rumourmonger_detail",
+                    "The underlying dispute concerned: "
+                    f"{foundation['incident']}.",
+                ),
+            ]
+
+        elif role == "frame_artist":
+            facts = [
+                _fact(
+                    "frame_artist_opportunity",
+                    "You have a prepared misleading artefact that can be "
+                    "planted once. It is not a House original.",
+                ),
+                _fact(
+                    "frame_artist_limit",
+                    "Planting the artefact cannot change the sealed truth "
+                    "or the provenance of genuine evidence.",
+                ),
+            ]
+
+        elif role == "lookout":
+            observed = rng.choice([p for p in guest_ids if p != guest_id])
+            facts = [
+                _fact(
+                    "lookout_observation",
+                    f"You noticed guest {observed} leaving a conversation "
+                    "shortly before the gathering changed.",
+                    observed_guest_id=observed,
+                ),
+                _fact(
+                    "lookout_limit",
+                    "The observation does not establish what that guest "
+                    "was thinking or doing elsewhere.",
+                ),
+            ]
+
+        elif role == "confidant":
+            facts = [
+                _fact(
+                    "confidant_confidence",
+                    "The victim privately expressed concern about a "
+                    "relationship that had become difficult.",
+                ),
+                _fact(
+                    "confidant_detail",
+                    f"The concern related to: {foundation['incident']}.",
+                ),
+            ]
+
+        elif role == "insider":
+            facts = [
+                _fact(
+                    "insider_social_circle",
+                    "You know that the victim's dispute affected more than "
+                    "one established relationship in the gathering.",
+                ),
+                _fact(
+                    "insider_background",
+                    relationship["description"],
+                ),
+            ]
+
+        elif role == "kitty_thief":
+            facts = [
+                _fact(
+                    "kitty_thief_item",
+                    "You took a small personal item belonging to a guest. "
+                    "The theft is unrelated to the murder.",
+                ),
+                _fact(
+                    "kitty_thief_consequence",
+                    "The item's custody and location can become a separate "
+                    "source of suspicion.",
+                ),
+            ]
+
+        elif role == "fraud_partner":
+            facts = [
+                _fact(
+                    "fraud_partner_scheme",
+                    "You shared a financial or personal scheme with the victim.",
+                ),
+                _fact(
+                    "fraud_partner_detail",
+                    "The scheme was connected to the wider dispute: "
+                    f"{foundation['incident']}.",
+                ),
+            ]
+
+        elif role == "double_dealer":
+            facts = [
+                _fact(
+                    "double_dealer_promise_one",
+                    "You made a specific promise to one guest.",
+                ),
+                _fact(
+                    "double_dealer_promise_two",
+                    "You made a conflicting promise to another guest.",
+                ),
+            ]
+
+        elif role == "agitator":
+            facts = [
+                _fact(
+                    "agitator_link",
+                    "You know a private fact connecting two other guests.",
+                ),
+                _fact(
+                    "agitator_pressure",
+                    "You can use a prepared House pressure event, but "
+                    "cannot force either guest to act.",
+                ),
+            ]
+
+        elif role == "mediator":
+            facts = [
+                _fact(
+                    "mediator_disagreement",
+                    "You know of a genuine unresolved disagreement between "
+                    "two guests.",
+                ),
+                _fact(
+                    "mediator_terms",
+                    "You may offer both parties a structured opportunity "
+                    "to state their positions and consider a proposal.",
+                ),
+            ]
+
+        else:
+            raise ValueError(f"No knowledge template exists for role {role}.")
+
+        # Each non-Killer also receives one genuine piece of social context.
+        facts.append(_fact(
+            f"{role}_relationship_context",
+            relationship["description"],
+        ))
+
+        knowledge[guest_id] = {
+            "category": role,
+            "facts": facts,
+        }
+
+    return knowledge
+
+
+def _apply_misinformed_condition(guest_ids, allocation, knowledge, truth, rng):
+    """Attach a false belief and its exact sealed counterfact."""
+    eligible = [p for p in guest_ids if allocation[p] != "killer"]
+    selected = rng.choice(eligible)
+
+    counterfact = truth["established_facts"]["misinformation_counterfact"]
+
+    claim = _fact(
+        "misinformed_false_claim",
+        "You believe the victim had a private meeting with you shortly "
+        "before the gathering.",
+        "false_but_plausible",
+        counterfact_id="misinformation_counterfact",
+    )
+
+    knowledge[selected]["facts"].append(claim)
+
+    truth["misinformation"] = {
+        "guest_id": selected,
+        "false_claim_id": "misinformed_false_claim",
+        "counterfact_id": "misinformation_counterfact",
+        "counterfact": deepcopy(counterfact),
+    }
+
+    return selected
+
+
+def _make_evidence(victim_name, foundation, truth):
+    """Create evidence records without exposing sealed solution facts."""
+    corroborator = truth["established_facts"][
+        "victim_last_confirmed_with"
+    ]["guest_id"]
 
     return [
         {
             "id": "evidence_timeline",
             "title": "The Final Movements",
             "content": (
-                f"The established timeline records the victim, {victim_name}, "
-                "at the gathering before the murder."
+                f"The victim, {victim_name}, was last independently "
+                f"confirmed speaking with guest {corroborator}."
             ),
             "source": "Prepared event record",
             "truth_status": "established_fact",
@@ -252,7 +564,7 @@ def _make_evidence(killer_id, victim_name, motive, foundation):
             "title": "A Complicated Relationship",
             "content": (
                 "The victim had a significant unresolved relationship "
-                "with at least one person in the gathering."
+                "within the gathering."
             ),
             "source": "Prepared relationship record",
             "truth_status": "established_fact",
@@ -276,136 +588,31 @@ def _make_evidence(killer_id, victim_name, motive, foundation):
         },
         {
             "id": "evidence_motive",
-            "title": "The Underlying Motive",
+            "title": "Sealed Motive Record",
             "content": (
-                "The established motive category is "
-                f"{motive.replace('_', ' ')}."
+                "The true motive is held in the sealed solution. "
+                "It is not available through ordinary discovery."
             ),
             "source": "Sealed solution record",
             "truth_status": "solution_fact",
-            "discovery_routes": [
-                "independent_evidence",
-                "final_solution",
-            ],
+            "discovery_routes": ["final_solution"],
         },
         {
             "id": "evidence_responsibility",
-            "title": "Responsibility",
+            "title": "Sealed Responsibility Record",
             "content": (
-                "The sealed solution identifies one guest as responsible "
-                "for the murder."
+                "The identity of the responsible guest is held in the "
+                "sealed solution. It is not available through ordinary discovery."
             ),
             "source": "Sealed solution record",
             "truth_status": "solution_fact",
-            "discovery_routes": [
-                "independent_evidence",
-                "final_solution",
-            ],
+            "discovery_routes": ["final_solution"],
         },
     ]
 
 
-def _make_role_knowledge(guest_ids, allocation, killer_id, victim_name,
-                         foundation, relationships, rng):
-    knowledge = {}
-
-    for guest_id in guest_ids:
-        role = allocation[guest_id]
-
-        if role == "killer":
-            knowledge[guest_id] = {
-                "category": "murder_truth",
-                "facts": [
-                    {
-                        "fact_id": "killer_responsibility",
-                        "content": (
-                            "You are responsible for the murder of "
-                            f"{victim_name}."
-                        ),
-                        "truth_status": "true",
-                    },
-                    {
-                        "fact_id": "killer_motive",
-                        "content": (
-                            "You know the real reason behind the murder."
-                        ),
-                        "truth_status": "true",
-                    },
-                ],
-            }
-            continue
-
-        relationship = next(
-            item for item in relationships
-            if item["guest_id"] == guest_id
-        )
-
-        knowledge[guest_id] = {
-            "category": role,
-            "facts": [
-                {
-                    "fact_id": f"{role}_background",
-                    "content": relationship["description"],
-                    "truth_status": "true",
-                },
-                {
-                    "fact_id": f"{role}_incident",
-                    "content": foundation["incident"] + ".",
-                    "truth_status": "true",
-                },
-            ],
-        }
-
-    return knowledge
-
-
-def _apply_misinformed_condition(guest_ids, allocation, knowledge, rng):
-    """Give one non-Killer a plausible but explicitly false private fact."""
-
-    eligible = [
-        person for person in guest_ids
-        if allocation[person] != "killer"
-    ]
-
-    if not eligible:
-        raise ValueError("Misinformation requires a non-Killer guest.")
-
-    selected = rng.choice(eligible)
-    facts = knowledge[selected]["facts"]
-
-    facts.append({
-        "fact_id": "misinformed_false_claim",
-        "content": (
-            "You believe the victim was seen having a private meeting "
-            "with a guest shortly before the gathering."
-        ),
-        "truth_status": "false_but_plausible",
-    })
-
-    return selected
-
-
-def generate_mystery(
-    guest_ids,
-    allocation,
-    rng,
-    foundation_key=None,
-):
-    """Generate one complete, structured mystery.
-
-    Returns a dictionary containing:
-      - fixed truth
-      - scenario foundation
-      - guest relationships
-      - role-specific knowledge
-      - one hidden Misinformed condition
-      - motive ballot options
-      - evidence originals and discovery routes
-
-    The returned data is not a player-facing packet. The caller must
-    control which fields are visible to each account.
-    """
-
+def generate_mystery(guest_ids, allocation, rng, foundation_key=None):
+    """Generate a complete structured mystery without publishing it."""
     _require_rng(rng)
     _validate_guests(guest_ids, allocation)
 
@@ -420,63 +627,42 @@ def generate_mystery(
         person for person, role in allocation.items()
         if role == "killer"
     )
-
     victim_name = rng.choice(VICTIM_NAMES)
-    motive = foundation["motive"]
 
-    offered_motives = [motive]
+    truth = _make_truth(
+        guest_ids, killer_id, victim_name, foundation, rng
+    )
+
     alternatives = list(foundation["alternatives"])
     rng.shuffle(alternatives)
-    offered_motives.extend(alternatives[:3])
-
+    offered_motives = [foundation["motive"]] + alternatives[:3]
     options = ballot_options(offered_motives)
 
     relationships = _make_relationships(
-        guest_ids,
-        killer_id,
-        rng,
+        guest_ids, killer_id, truth, rng
     )
 
     knowledge = _make_role_knowledge(
-        guest_ids,
-        allocation,
-        killer_id,
-        victim_name,
-        foundation,
-        relationships,
-        rng,
+        guest_ids, allocation, truth, foundation, relationships, rng
     )
 
     misinformed_id = _apply_misinformed_condition(
-        guest_ids,
-        allocation,
-        knowledge,
-        rng,
+        guest_ids, allocation, knowledge, truth, rng
     )
 
-    evidence = _make_evidence(
-        killer_id,
-        victim_name,
-        motive,
-        foundation,
-    )
+    evidence = _make_evidence(victim_name, foundation, truth)
 
     mystery = {
         "generator_version": GENERATOR_VERSION,
         "foundation": {
             "key": foundation_key,
-            "name": FOUNDATION_TEMPLATES[foundation_key][0]["title"],
+            "name": foundation["title"],
             "mystery_key": foundation["key"],
             "title": foundation["title"],
             "setting": foundation["setting"],
             "incident": foundation["incident"],
         },
-        "truth": {
-            "victim": victim_name,
-            "killer_id": killer_id,
-            "motive": motive,
-            "responsibility": killer_id,
-        },
+        "truth": truth,
         "relationships": relationships,
         "role_knowledge": knowledge,
         "hidden_conditions": {
@@ -489,43 +675,32 @@ def generate_mystery(
     }
 
     errors = validate_mystery(mystery)
-
     if errors:
         raise ValueError(
-            "Generated mystery failed validation: "
-            + "; ".join(errors)
+            "Generated mystery failed validation: " + "; ".join(errors)
         )
 
     return mystery
 
 
 def validate_mystery(mystery):
-    """Validate the generated structure before it can be used."""
-
+    """Validate truth, allocation, knowledge, misinformation and evidence."""
     errors = []
 
     if not isinstance(mystery, dict):
         return ["Mystery must be a dictionary."]
 
     required = {
-        "generator_version",
-        "foundation",
-        "truth",
-        "relationships",
-        "role_knowledge",
-        "hidden_conditions",
-        "motive_options",
-        "evidence",
-        "guest_roles",
+        "generator_version", "foundation", "truth", "relationships",
+        "role_knowledge", "hidden_conditions", "motive_options",
+        "evidence", "guest_roles",
     }
-
     missing = required - set(mystery)
-
     if missing:
         return ["Missing fields: " + ", ".join(sorted(missing))]
 
-    truth = mystery["truth"]
     roles = mystery["guest_roles"]
+    truth = mystery["truth"]
 
     if not isinstance(roles, dict):
         return ["Guest roles must be a dictionary."]
@@ -533,16 +708,18 @@ def validate_mystery(mystery):
     if len(roles) < MIN_GUESTS:
         errors.append("The mystery has fewer than five guests.")
 
+    if any(role not in ROLES for role in roles.values()):
+        errors.append("The mystery contains an unknown role.")
+
     if list(roles.values()).count("killer") != 1:
         errors.append("The mystery must have exactly one Killer.")
 
     killer_id = truth.get("killer_id")
-
     if roles.get(killer_id) != "killer":
-        errors.append("The truth does not identify the allocated Killer.")
+        errors.append("Truth does not identify the allocated Killer.")
 
     if truth.get("responsibility") != killer_id:
-        errors.append("The responsibility record conflicts with the Killer.")
+        errors.append("Responsibility conflicts with the Killer.")
 
     if not truth.get("victim"):
         errors.append("The victim is missing.")
@@ -550,24 +727,24 @@ def validate_mystery(mystery):
     if truth.get("motive") not in MOTIVES:
         errors.append("The true motive is not in the motive catalogue.")
 
-    knowledge = mystery["role_knowledge"]
+    foundation = mystery["foundation"]
+    if foundation.get("name") != foundation.get("title"):
+        errors.append("Foundation name does not match selected template.")
 
-    if set(knowledge) != set(roles):
+    knowledge = mystery["role_knowledge"]
+    if not isinstance(knowledge, dict) or set(knowledge) != set(roles):
         errors.append("Role knowledge does not cover every guest.")
+        knowledge = {}
 
     for guest_id, record in knowledge.items():
         if not isinstance(record, dict) or not isinstance(
             record.get("facts"), list
         ):
-            errors.append(
-                f"Invalid knowledge record for guest {guest_id}."
-            )
+            errors.append(f"Invalid knowledge record for guest {guest_id}.")
             continue
 
         if not record["facts"]:
-            errors.append(
-                f"Guest {guest_id} has no assigned knowledge."
-            )
+            errors.append(f"Guest {guest_id} has no assigned knowledge.")
 
         for fact in record["facts"]:
             if (
@@ -575,16 +752,12 @@ def validate_mystery(mystery):
                 or not fact.get("fact_id")
                 or not fact.get("content")
                 or fact.get("truth_status") not in {
-                    "true",
-                    "false_but_plausible",
+                    "true", "false_but_plausible", "unverified"
                 }
             ):
-                errors.append(
-                    f"Guest {guest_id} has an invalid knowledge fact."
-                )
+                errors.append(f"Guest {guest_id} has an invalid knowledge fact.")
 
     condition = mystery["hidden_conditions"]
-
     misinformed_id = condition.get("misinformed_guest_id")
 
     if (
@@ -593,19 +766,36 @@ def validate_mystery(mystery):
         or roles.get(misinformed_id) == "killer"
     ):
         errors.append("The Misinformed condition is invalid.")
-
-    if misinformed_id in knowledge:
+    else:
         false_facts = [
-            fact for fact in knowledge[misinformed_id]["facts"]
+            fact for fact in knowledge.get(misinformed_id, {}).get("facts", [])
             if fact.get("truth_status") == "false_but_plausible"
         ]
         if not false_facts:
-            errors.append(
-                "The Misinformed guest has no false private information."
-            )
+            errors.append("Misinformed guest has no false private information.")
+
+        misinformation = truth.get("misinformation", {})
+        if misinformation.get("guest_id") != misinformed_id:
+            errors.append("Sealed misinformation record identifies the wrong guest.")
+
+        counterfact_id = false_facts[0].get("counterfact_id")
+        established = truth.get("established_facts", {})
+        if (
+            counterfact_id not in established
+            or misinformation.get("counterfact_id") != counterfact_id
+        ):
+            errors.append("False belief has no matching established counterfact.")
+
+    established = truth.get("established_facts", {})
+    if established.get("motive", {}).get("key") != truth.get("motive"):
+        errors.append("Established motive conflicts with sealed truth.")
+
+    if established.get("murder_responsibility", {}).get(
+        "guest_id"
+    ) != killer_id:
+        errors.append("Established responsibility conflicts with sealed truth.")
 
     options = mystery["motive_options"]
-
     try:
         option_keys = [item["key"] for item in options]
         ballot_options(option_keys)
@@ -615,28 +805,31 @@ def validate_mystery(mystery):
         errors.append("The motive ballot options are invalid.")
 
     evidence = mystery["evidence"]
-
     if not isinstance(evidence, list) or not evidence:
         errors.append("The mystery has no evidence.")
     else:
         evidence_ids = []
-
         for item in evidence:
             if not isinstance(item, dict):
                 errors.append("An evidence item is invalid.")
                 continue
 
             evidence_ids.append(item.get("id"))
-
             if not all(item.get(field) for field in (
                 "id", "title", "content", "source"
             )):
                 errors.append("An evidence item is missing required fields.")
 
-            if not item.get("discovery_routes"):
-                errors.append(
-                    f"Evidence {item.get('id')} has no discovery route."
-                )
+            routes = item.get("discovery_routes")
+            if not isinstance(routes, list) or not routes:
+                errors.append(f"Evidence {item.get('id')} has no discovery route.")
+
+            if item.get("truth_status") == "solution_fact":
+                if routes != ["final_solution"]:
+                    errors.append(
+                        f"Sealed evidence {item.get('id')} has an ordinary "
+                        "discovery route."
+                    )
 
         if len(evidence_ids) != len(set(evidence_ids)):
             errors.append("Evidence IDs must be unique.")
