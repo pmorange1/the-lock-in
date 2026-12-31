@@ -795,8 +795,8 @@ def validate_mystery(mystery):
         errors.append("The victim is missing.")
 
     motive = truth.get("motive")
-        if not isinstance(motive, str) or motive not in MOTIVES:
-            errors.append("The true motive is not in the motive catalogue.")
+    if not isinstance(motive, str) or motive not in MOTIVES:
+        errors.append("The true motive is not in the motive catalogue.")
 
     if foundation.get("name") != foundation.get("title"):
         errors.append("Foundation name does not match selected template.")
