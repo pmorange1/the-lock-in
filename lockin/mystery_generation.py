@@ -683,8 +683,9 @@ def generate_mystery(guest_ids, allocation, rng, foundation_key=None):
     return mystery
 
 
+
 def validate_mystery(mystery):
-    """Validate truth, allocation, knowledge, misinformation and evidence."""
+    """Validate the complete mystery without crashing on malformed data."""
     errors = []
 
     if not isinstance(mystery, dict):
@@ -701,133 +702,292 @@ def validate_mystery(mystery):
 
     roles = mystery["guest_roles"]
     truth = mystery["truth"]
+    foundation = mystery["foundation"]
+    knowledge = mystery["role_knowledge"]
+    condition = mystery["hidden_conditions"]
 
     if not isinstance(roles, dict):
         return ["Guest roles must be a dictionary."]
 
+    if not isinstance(truth, dict):
+        return ["Sealed truth must be a dictionary."]
+
+    if not isinstance(foundation, dict):
+        errors.append("Foundation must be a dictionary.")
+        foundation = {}
+
+    if not isinstance(knowledge, dict):
+        errors.append("Role knowledge must be a dictionary.")
+        knowledge = {}
+
+    if not isinstance(condition, dict):
+        errors.append("Hidden conditions must be a dictionary.")
+        condition = {}
+
     if len(roles) < MIN_GUESTS:
         errors.append("The mystery has fewer than five guests.")
 
-    if any(role not in ROLES for role in roles.values()):
+    if any(
+        not isinstance(guest_id, str) or not guest_id.strip()
+        for guest_id in roles
+    ):
+        errors.append("Guest IDs must be non-empty strings.")
+
+    if any(
+        not isinstance(role, str) or role not in ROLES
+        for role in roles.values()
+    ):
         errors.append("The mystery contains an unknown role.")
 
     if list(roles.values()).count("killer") != 1:
         errors.append("The mystery must have exactly one Killer.")
 
     killer_id = truth.get("killer_id")
-    if roles.get(killer_id) != "killer":
+
+    if not isinstance(killer_id, str) or roles.get(killer_id) != "killer":
         errors.append("Truth does not identify the allocated Killer.")
 
     if truth.get("responsibility") != killer_id:
         errors.append("Responsibility conflicts with the Killer.")
 
-    if not truth.get("victim"):
+    if not isinstance(truth.get("victim"), str) or not truth["victim"].strip():
         errors.append("The victim is missing.")
 
     if truth.get("motive") not in MOTIVES:
         errors.append("The true motive is not in the motive catalogue.")
 
-    foundation = mystery["foundation"]
     if foundation.get("name") != foundation.get("title"):
         errors.append("Foundation name does not match selected template.")
 
-    knowledge = mystery["role_knowledge"]
-    if not isinstance(knowledge, dict) or set(knowledge) != set(roles):
+    if not isinstance(foundation.get("key"), str):
+        errors.append("Foundation key is invalid.")
+
+    if not isinstance(foundation.get("mystery_key"), str):
+        errors.append("Mystery template key is invalid.")
+
+    if set(knowledge) != set(roles):
         errors.append("Role knowledge does not cover every guest.")
-        knowledge = {}
 
     for guest_id, record in knowledge.items():
-        if not isinstance(record, dict) or not isinstance(
-            record.get("facts"), list
-        ):
+        if not isinstance(record, dict):
             errors.append(f"Invalid knowledge record for guest {guest_id}.")
             continue
 
-        if not record["facts"]:
+        expected_role = roles.get(guest_id)
+
+        if record.get("category") != expected_role:
+            errors.append(
+                f"Knowledge category does not match the allocated role "
+                f"for guest {guest_id}."
+            )
+
+        facts = record.get("facts")
+
+        if not isinstance(facts, list):
+            errors.append(f"Knowledge facts must be a list for guest {guest_id}.")
+            continue
+
+        if not facts:
             errors.append(f"Guest {guest_id} has no assigned knowledge.")
+            continue
 
-        for fact in record["facts"]:
-            if (
-                not isinstance(fact, dict)
-                or not fact.get("fact_id")
-                or not fact.get("content")
-                or fact.get("truth_status") not in {
-                    "true", "false_but_plausible", "unverified"
-                }
-            ):
-                errors.append(f"Guest {guest_id} has an invalid knowledge fact.")
+        fact_ids = []
 
-    condition = mystery["hidden_conditions"]
+        for fact in facts:
+            if not isinstance(fact, dict):
+                errors.append(
+                    f"Guest {guest_id} has an invalid knowledge fact."
+                )
+                continue
+
+            fact_id = fact.get("fact_id")
+            content = fact.get("content")
+            truth_status = fact.get("truth_status")
+
+            if not isinstance(fact_id, str) or not fact_id.strip():
+                errors.append(
+                    f"Guest {guest_id} has a fact with an invalid ID."
+                )
+            else:
+                fact_ids.append(fact_id)
+
+            if not isinstance(content, str) or not content.strip():
+                errors.append(
+                    f"Guest {guest_id} has a fact with invalid content."
+                )
+
+            if truth_status not in {
+                "true", "false_but_plausible", "unverified"
+            }:
+                errors.append(
+                    f"Guest {guest_id} has an invalid fact truth status."
+                )
+
+        if len(fact_ids) != len(set(fact_ids)):
+            errors.append(
+                f"Guest {guest_id} has duplicate knowledge fact IDs."
+            )
+
     misinformed_id = condition.get("misinformed_guest_id")
 
     if (
         condition.get("condition") != "misinformed"
+        or not isinstance(misinformed_id, str)
         or misinformed_id not in roles
         or roles.get(misinformed_id) == "killer"
     ):
         errors.append("The Misinformed condition is invalid.")
     else:
+        guest_record = knowledge.get(misinformed_id)
+
+        if not isinstance(guest_record, dict):
+            guest_facts = []
+        else:
+            guest_facts = guest_record.get("facts", [])
+
+        if not isinstance(guest_facts, list):
+            guest_facts = []
+
         false_facts = [
-            fact for fact in knowledge.get(misinformed_id, {}).get("facts", [])
-            if fact.get("truth_status") == "false_but_plausible"
+            fact for fact in guest_facts
+            if isinstance(fact, dict)
+            and fact.get("truth_status") == "false_but_plausible"
         ]
-        if not false_facts:
-            errors.append("Misinformed guest has no false private information.")
 
-        misinformation = truth.get("misinformation", {})
-        if misinformation.get("guest_id") != misinformed_id:
-            errors.append("Sealed misinformation record identifies the wrong guest.")
+        misinformation = truth.get("misinformation")
 
-        counterfact_id = false_facts[0].get("counterfact_id")
-        established = truth.get("established_facts", {})
-        if (
-            counterfact_id not in established
-            or misinformation.get("counterfact_id") != counterfact_id
-        ):
-            errors.append("False belief has no matching established counterfact.")
+        if not isinstance(misinformation, dict):
+            errors.append("Sealed misinformation record is invalid.")
+        else:
+            if misinformation.get("guest_id") != misinformed_id:
+                errors.append(
+                    "Sealed misinformation record identifies the wrong guest."
+                )
 
-    established = truth.get("established_facts", {})
-    if established.get("motive", {}).get("key") != truth.get("motive"):
+            if len(false_facts) != 1:
+                errors.append(
+                    "Misinformed guest must have exactly one false claim."
+                )
+            else:
+                false_fact = false_facts[0]
+
+                if (
+                    false_fact.get("fact_id")
+                    != misinformation.get("false_claim_id")
+                ):
+                    errors.append(
+                        "False claim ID conflicts with sealed misinformation."
+                    )
+
+                counterfact_id = false_fact.get("counterfact_id")
+
+                if counterfact_id != misinformation.get("counterfact_id"):
+                    errors.append(
+                        "False claim references the wrong counterfact."
+                    )
+
+                established = truth.get("established_facts")
+
+                if not isinstance(established, dict):
+                    errors.append("Established truth facts are invalid.")
+                else:
+                    counterfact = established.get(counterfact_id)
+
+                    if not isinstance(counterfact, dict):
+                        errors.append(
+                            "False belief has no matching established counterfact."
+                        )
+                    elif misinformation.get("counterfact") != counterfact:
+                        errors.append(
+                            "Sealed misinformation counterfact does not "
+                            "match established truth."
+                        )
+
+    established = truth.get("established_facts")
+
+    if not isinstance(established, dict):
+        errors.append("Established truth facts must be a dictionary.")
+        established = {}
+
+    motive_fact = established.get("motive")
+    if (
+        not isinstance(motive_fact, dict)
+        or motive_fact.get("key") != truth.get("motive")
+    ):
         errors.append("Established motive conflicts with sealed truth.")
 
-    if established.get("murder_responsibility", {}).get(
-        "guest_id"
-    ) != killer_id:
-        errors.append("Established responsibility conflicts with sealed truth.")
+    responsibility_fact = established.get("murder_responsibility")
+    if (
+        not isinstance(responsibility_fact, dict)
+        or responsibility_fact.get("guest_id") != killer_id
+    ):
+        errors.append(
+            "Established responsibility conflicts with sealed truth."
+        )
 
     options = mystery["motive_options"]
-    try:
-        option_keys = [item["key"] for item in options]
-        ballot_options(option_keys)
-        if truth.get("motive") not in option_keys:
-            errors.append("The true motive is missing from the ballot.")
-    except (KeyError, TypeError, ValueError):
+
+    if not isinstance(options, list):
         errors.append("The motive ballot options are invalid.")
+    else:
+        try:
+            option_keys = [
+                item["key"]
+                for item in options
+                if isinstance(item, dict)
+            ]
+
+            if len(option_keys) != len(options):
+                raise ValueError("Invalid motive option record.")
+
+            ballot_options(option_keys)
+
+            if truth.get("motive") not in option_keys:
+                errors.append("The true motive is missing from the ballot.")
+        except (KeyError, TypeError, ValueError):
+            errors.append("The motive ballot options are invalid.")
 
     evidence = mystery["evidence"]
+
     if not isinstance(evidence, list) or not evidence:
         errors.append("The mystery has no evidence.")
     else:
         evidence_ids = []
+
         for item in evidence:
             if not isinstance(item, dict):
                 errors.append("An evidence item is invalid.")
                 continue
 
-            evidence_ids.append(item.get("id"))
-            if not all(item.get(field) for field in (
-                "id", "title", "content", "source"
-            )):
+            evidence_id = item.get("id")
+
+            if not isinstance(evidence_id, str) or not evidence_id.strip():
+                errors.append("An evidence item has an invalid ID.")
+            else:
+                evidence_ids.append(evidence_id)
+
+            if not all(
+                isinstance(item.get(field), str)
+                and item[field].strip()
+                for field in ("id", "title", "content", "source")
+            ):
                 errors.append("An evidence item is missing required fields.")
 
             routes = item.get("discovery_routes")
-            if not isinstance(routes, list) or not routes:
-                errors.append(f"Evidence {item.get('id')} has no discovery route.")
 
-            if item.get("truth_status") == "solution_fact":
+            if (
+                not isinstance(routes, list)
+                or not routes
+                or any(not isinstance(route, str) or not route.strip()
+                       for route in routes)
+            ):
+                errors.append(
+                    f"Evidence {evidence_id} has invalid discovery routes."
+                )
+            elif item.get("truth_status") == "solution_fact":
                 if routes != ["final_solution"]:
                     errors.append(
-                        f"Sealed evidence {item.get('id')} has an ordinary "
+                        f"Sealed evidence {evidence_id} has an ordinary "
                         "discovery route."
                     )
 
