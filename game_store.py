@@ -114,14 +114,16 @@ def write_game_json(
     return path
 
 
+
 def verify_prepared_game(game_id: str):
-    """Confirm that a complete, correctly identified game was generated."""
+    """Verify a complete v2 game before it can be started."""
 
     required_files = (
-        "scenario.json",
+        "mystery.json",
         "game_packets.json",
         "day5_solution_key.json",
         "player_assignments.json",
+        "archivist_private.json",
         "archivist_master_file.txt",
         "private_intel_drops.json",
         "master_schedule.json",
@@ -132,13 +134,19 @@ def verify_prepared_game(game_id: str):
 
     for filename in required_files:
         path = folder / filename
-
         if not path.is_file() or path.stat().st_size == 0:
             raise ValueError(
-                f"Game generation is incomplete: {filename} is missing."
+                f"V2 game generation is incomplete: {filename} is missing."
             )
 
     manifest = read_game_json(game_id, "game_manifest.json")
+    mystery = read_game_json(game_id, "mystery.json")
+    packets = read_game_json(game_id, "game_packets.json")
+    assignments = read_game_json(game_id, "player_assignments.json")
+    solution = read_game_json(game_id, "day5_solution_key.json")
+    archivist_private = read_game_json(game_id, "archivist_private.json")
+    intel = read_game_json(game_id, "private_intel_drops.json")
+    schedule = read_game_json(game_id, "master_schedule.json")
 
     if not isinstance(manifest, dict):
         raise ValueError("The game manifest is invalid.")
@@ -147,159 +155,180 @@ def verify_prepared_game(game_id: str):
         raise ValueError("The game manifest ID does not match.")
 
     if manifest.get("status") != "prepared":
-        raise ValueError("The game has not been prepared successfully.")
+        raise ValueError("The game has not been prepared.")
 
-    scenario = read_game_json(game_id, "scenario.json")
-    packets = read_game_json(game_id, "game_packets.json")
-    assignments = read_game_json(game_id, "player_assignments.json")
-    solution = read_game_json(game_id, "day5_solution_key.json")
-    intel = read_game_json(game_id, "private_intel_drops.json")
-    schedule = read_game_json(game_id, "master_schedule.json")
+    if manifest.get("engine_version") != 2:
+        raise ValueError("This is not a v2 game.")
 
-    if not isinstance(scenario, dict):
-        raise ValueError("The generated scenario is invalid.")
+    from lockin.mystery_generation import validate_mystery
 
-    # Verify the saved Archivist file still matches this scenario.
-    from archivist import render_archivist_file
-
-    master_path = game_file(
-        game_id,
-        "archivist_master_file.txt",
-    )
-    saved_master_file = master_path.read_text(encoding="utf-8")
-    expected_master_file = render_archivist_file(scenario)
-
-    if saved_master_file != expected_master_file:
+    errors = validate_mystery(mystery)
+    if errors:
         raise ValueError(
-            "The Archivist master file does not match the generated scenario."
+            "The generated mystery is invalid: " + "; ".join(errors)
         )
 
-    if not isinstance(packets, list) or not packets:
-        raise ValueError("The generated character packets are invalid.")
-
     if not isinstance(assignments, list) or not assignments:
-        raise ValueError("The generated player assignments are invalid.")
+        raise ValueError("The player assignments are invalid.")
+
+    if not isinstance(packets, list) or not packets:
+        raise ValueError("The guest packets are invalid.")
 
     if not isinstance(solution, dict):
-        raise ValueError("The generated solution key is invalid.")
+        raise ValueError("The solution key is invalid.")
 
-    if not isinstance(intel, (dict, list)):
-        raise ValueError("The generated private intel is invalid.")
+    if not isinstance(archivist_private, dict):
+        raise ValueError("The Archivist's private record is invalid.")
 
-    if not isinstance(schedule, (dict, list)):
-        raise ValueError("The generated schedule is invalid.")
+    if not isinstance(intel, list):
+        raise ValueError("The private intel file is invalid.")
+
+    if not isinstance(schedule, list) or not schedule:
+        raise ValueError("The House schedule is invalid.")
 
     expected_count = manifest.get("total_count")
+    guest_count = manifest.get("player_count")
 
-    if not isinstance(expected_count, int):
-        raise ValueError("The manifest player count is invalid.")
-
-    if len(packets) != expected_count:
-        raise ValueError("The character packet count does not match.")
+    if (
+        type(expected_count) is not int
+        or type(guest_count) is not int
+        or guest_count < 5
+        or expected_count != guest_count + 1
+    ):
+        raise ValueError("The manifest player counts are invalid.")
 
     if len(assignments) != expected_count:
-        raise ValueError("The player assignment count does not match.")
+        raise ValueError("The assignment count does not match the manifest.")
 
-    # Verify that the generated scenario and manifest agree.
-    scenario_ids = scenario.get("ids")
-    scenario_players = scenario.get("players")
-    archivist = scenario.get("archivist")
+    if len(packets) != guest_count:
+        raise ValueError("The guest packet count does not match the manifest.")
 
-    if not isinstance(scenario_ids, dict) or not isinstance(scenario_players, dict):
-        raise ValueError("The scenario roster is invalid.")
+    guest_roles = mystery["guest_roles"]
+    profiles = mystery["role_profiles"]
+    knowledge = mystery["role_knowledge"]
 
-    if not isinstance(archivist, dict):
-        raise ValueError("The Archivist assignment is missing.")
+    guest_assignments = [
+        item for item in assignments
+        if isinstance(item, dict) and item.get("is_archivist") is False
+    ]
+    archivist_assignments = [
+        item for item in assignments
+        if isinstance(item, dict) and item.get("is_archivist") is True
+    ]
 
-    if scenario.get("total") != expected_count:
-        raise ValueError("The scenario player count does not match.")
+    if len(guest_assignments) != guest_count:
+        raise ValueError("The guest assignment roster is incomplete.")
 
-    if len(packets) != expected_count:
-        raise ValueError("The character packet count does not match.")
+    if len(archivist_assignments) != 1:
+        raise ValueError("There must be exactly one Archivist assignment.")
 
-    packet_roles = set()
-    packet_names = set()
-    archivist_packets = 0
+    if set(guest_roles) != set(profiles) or set(guest_roles) != set(knowledge):
+        raise ValueError("Mystery guest records do not agree.")
+
+    assignment_accounts = set()
+    assignment_guest_ids = set()
+
+    for item in guest_assignments:
+        account_id = str(item.get("account_id") or "").strip()
+        guest_id = item.get("guest_id")
+        role_key = item.get("role_key")
+        player_name = str(item.get("player_name") or "").strip()
+
+        if not account_id or account_id in assignment_accounts:
+            raise ValueError("Guest account assignments are invalid.")
+
+        if not guest_id or guest_id in assignment_guest_ids:
+            raise ValueError("Guest IDs are invalid or duplicated.")
+
+        if not player_name:
+            raise ValueError("A guest name is missing.")
+
+        if guest_roles.get(guest_id) != role_key:
+            raise ValueError("A guest role does not match the mystery.")
+
+        profile = profiles.get(guest_id)
+        if not isinstance(profile, dict):
+            raise ValueError("A guest role profile is missing.")
+
+        if profile.get("role_key") != role_key:
+            raise ValueError("A guest profile has the wrong role.")
+
+        if item.get("personal_objective") != profile.get("personal_objective"):
+            raise ValueError("A guest objective does not match its profile.")
+
+        if item.get("ability_opportunity") != profile.get("ability_opportunity"):
+            raise ValueError("A guest ability does not match its profile.")
+
+        assignment_accounts.add(account_id)
+        assignment_guest_ids.add(guest_id)
+
+    if assignment_guest_ids != set(guest_roles):
+        raise ValueError("The assigned guests do not match the mystery.")
+
+    archivist = archivist_assignments[0]
+    if (
+        not str(archivist.get("account_id") or "").strip()
+        or archivist.get("role_key") != "archivist"
+        or archivist.get("account_id") in assignment_accounts
+    ):
+        raise ValueError("The Archivist assignment is invalid.")
+
+    if archivist_private.get("account_id") != archivist.get("account_id"):
+        raise ValueError("The private Archivist account does not match.")
+
+    if archivist_private.get("player_name") != archivist.get("player_name"):
+        raise ValueError("The private Archivist name does not match.")
+
+    agenda = archivist_private.get("agenda")
+    if (
+        not isinstance(agenda, dict)
+        or not agenda.get("key")
+        or not agenda.get("objective")
+    ):
+        raise ValueError("The Archivist agenda is missing.")
+
+    packet_ids = set()
 
     for packet in packets:
         if not isinstance(packet, dict):
-            raise ValueError("A character packet is invalid.")
+            raise ValueError("A guest packet is invalid.")
 
-        role = packet.get("role_key")
-        name = packet.get("player_name")
+        guest_id = packet.get("guest_id")
 
-        if not role or not name or role in packet_roles:
-            raise ValueError("Character roles or names are invalid.")
+        if guest_id in packet_ids or guest_id not in guest_roles:
+            raise ValueError("A guest packet has an invalid guest ID.")
 
-        if role not in scenario_ids or role not in scenario_players:
-            raise ValueError("A character does not match the scenario.")
+        assignment = next(
+            item for item in guest_assignments
+            if item.get("guest_id") == guest_id
+        )
 
-        if name != scenario_players[role].get("name"):
-            raise ValueError("A character name does not match the scenario.")
+        if (
+            packet.get("account_id") != assignment.get("account_id")
+            or packet.get("player_name") != assignment.get("player_name")
+            or packet.get("role_key") != assignment.get("role_key")
+            or packet.get("knowledge") != knowledge.get(guest_id)
+        ):
+            raise ValueError("A guest packet does not match its assignment.")
 
-        if packet.get("smart_lock_id") != scenario_ids[role]:
-            raise ValueError("A character's Smart-Lock ID does not match.")
+        packet_ids.add(guest_id)
 
-        packet_roles.add(role)
-        packet_names.add(name)
+    if packet_ids != set(guest_roles):
+        raise ValueError("The guest packet roster is incomplete.")
 
-        if packet.get("is_archivist"):
-            archivist_packets += 1
-            if role != archivist.get("role") or packet.get("dossier") is not None:
-                raise ValueError("The Archivist packet is invalid.")
-        elif not packet.get("dossier"):
-            raise ValueError("An investigator dossier is missing.")
+    truth = mystery["truth"]
 
-    if len(packet_names) != expected_count or archivist_packets != 1:
-        raise ValueError("The character roster is incomplete.")
+    expected_solution = {
+        "killer_guest_id": truth["killer_id"],
+        "motive": truth["motive"],
+        "victim": truth["victim"],
+        "foundation_key": mystery["foundation"]["key"],
+        "guest_roles": guest_roles,
+    }
 
-    assignment_roles = set()
-    investigator_accounts = set()
-    archivist_assignments = 0
+    if solution != expected_solution:
+        raise ValueError("The sealed solution does not match the mystery.")
 
-    for assignment in assignments:
-        if not isinstance(assignment, dict):
-            raise ValueError("A player assignment is invalid.")
-
-        role = assignment.get("role_key")
-        name = assignment.get("player_name")
-
-        if not role or role in assignment_roles:
-            raise ValueError("Player assignments contain duplicate roles.")
-
-        if role not in packet_roles:
-            raise ValueError("A player assignment has no character packet.")
-
-        matching = [
-            packet for packet in packets
-            if packet.get("role_key") == role
-            and packet.get("player_name") == name
-        ]
-
-        if len(matching) != 1:
-            raise ValueError("A player assignment does not match its packet.")
-
-        assignment_roles.add(role)
-
-        if assignment.get("is_archivist"):
-            archivist_assignments += 1
-            if role != archivist.get("role"):
-                raise ValueError("The Archivist assignment is invalid.")
-        else:
-            account_id = str(assignment.get("account_id") or "").strip()
-
-            if not account_id or account_id in investigator_accounts:
-                raise ValueError("Investigator account assignments are invalid.")
-
-            investigator_accounts.add(account_id)
-
-    if assignment_roles != packet_roles or archivist_assignments != 1:
-        raise ValueError("The assignment roster is incomplete.")
-
-    if len(investigator_accounts) != expected_count - 1:
-        raise ValueError("The investigator account count is incorrect.")
-
-    # Verify generated investigator assignments against live enrolments.
     from account_store import list_upcoming_game_enrolments
 
     live_enrolments = list_upcoming_game_enrolments(game_id)
@@ -317,58 +346,38 @@ def verify_prepared_game(game_id: str):
             str(item.get("account_id") or "").strip(),
             str(item.get("player_name") or "").strip(),
         )
-        for item in assignments
-        if not item.get("is_archivist")
+        for item in guest_assignments
     }
 
     if (
-        len(live_enrolments) != expected_count - 1
-        or generated_roster != expected_roster
+        len(live_enrolments) != guest_count
+        or expected_roster != generated_roster
     ):
         raise ValueError(
-            "The generated player assignments do not match "
-            "the game's live enrolment roster."
+            "The generated guest assignments do not match live enrolments."
         )
 
-    if solution.get("killer_id") != scenario_ids.get("killer"):
-        raise ValueError("The solution key does not match the scenario.")
+    if manifest.get("foundation_key") != mystery["foundation"]["key"]:
+        raise ValueError("The manifest foundation does not match the mystery.")
 
-    if solution.get("killer_name") != scenario_players.get("killer", {}).get("name"):
-        raise ValueError("The Killer's name does not match the solution key.")
+    master_file = game_file(
+        game_id,
+        "archivist_master_file.txt",
+    ).read_text(encoding="utf-8")
 
-    expected_solution = {
-        "killer_id": scenario_ids["killer"],
-        "killer_name": scenario_players["killer"]["name"],
-        "archivist_variant": archivist["variant"],
-        "variants": scenario["variants"],
-        "players": [
-            {
-                key: packet[key]
-                for key in (
-                    "player_name",
-                    "smart_lock_id",
-                    "role_key",
-                    "is_killer",
-                    "secret_summary",
-                )
-            }
-            for packet in packets
-        ],
-    }
-
-    if solution != expected_solution:
-        raise ValueError(
-            "The Day 5 solution key does not exactly match the generated game."
-        )
+    if not master_file.strip():
+        raise ValueError("The Archivist master file is empty.")
 
     return {
         "ok": True,
         "game_id": str(game_id),
         "title": manifest.get("title"),
-        "player_count": manifest.get("player_count"),
+        "player_count": guest_count,
         "total_count": expected_count,
         "status": "prepared",
+        "engine_version": 2,
     }
+
 
 
 def inspect_game_generation(game_id: str):
