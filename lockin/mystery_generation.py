@@ -750,6 +750,13 @@ def generate_mystery(guest_ids, allocation, rng, foundation_key=None):
         rng,
     )
 
+    role_profiles = _make_role_profiles(
+        guest_ids,
+        allocation,
+        knowledge,
+        rng,
+    )
+
     misinformed_id = _apply_misinformed_condition(
         guest_ids,
         allocation,
@@ -777,6 +784,7 @@ def generate_mystery(guest_ids, allocation, rng, foundation_key=None):
         "truth": truth,
         "relationships": relationships,
         "role_knowledge": knowledge,
+        "role_profiles": role_profiles,
         "hidden_conditions": {
             "misinformed_guest_id": misinformed_id,
             "condition": "misinformed",
@@ -809,6 +817,7 @@ def validate_mystery(mystery):
         "truth",
         "relationships",
         "role_knowledge",
+        "role_profiles",
         "hidden_conditions",
         "motive_options",
         "evidence",
@@ -1000,6 +1009,162 @@ def validate_mystery(mystery):
         if len(fact_ids) != len(set(fact_ids)):
             errors.append(
                 f"Guest {guest_id} has duplicate knowledge fact IDs."
+            )
+
+    profiles = mystery["role_profiles"]
+
+    if not isinstance(profiles, dict):
+        errors.append("Role profiles must be a dictionary.")
+        profiles = {}
+
+    if set(profiles) != set(roles):
+        errors.append("Role profiles must cover every guest exactly once.")
+
+    abilities_by_role = {
+        ability["role_key"]: ability
+        for ability in ABILITIES
+    }
+
+    profile_ids = []
+    opportunity_ids = []
+    holder_indexes = {}
+    objectives_by_role = {}
+    expected_holder_counts = {
+        role: list(roles.values()).count(role)
+        for role in set(roles.values())
+    }
+
+    for guest_id, profile in profiles.items():
+        if not isinstance(profile, dict):
+            errors.append(f"Invalid role profile for guest {guest_id}.")
+            continue
+
+        role = roles.get(guest_id)
+
+        if profile.get("role_key") != role:
+            errors.append(
+                f"Role profile does not match guest {guest_id}'s role."
+            )
+
+        profile_id = profile.get("profile_id")
+        if not isinstance(profile_id, str) or not profile_id.strip():
+            errors.append(f"Guest {guest_id} has an invalid profile ID.")
+        else:
+            profile_ids.append(profile_id)
+
+        holder_index = profile.get("role_holder_index")
+        holder_count = profile.get("role_holder_count")
+
+        if (
+            not isinstance(holder_index, int)
+            or isinstance(holder_index, bool)
+            or holder_index < 1
+        ):
+            errors.append(f"Guest {guest_id} has an invalid role-holder index.")
+        else:
+            holder_indexes.setdefault(role, []).append(holder_index)
+
+        if holder_count != expected_holder_counts.get(role):
+            errors.append(
+                f"Guest {guest_id} has an incorrect role-holder count."
+            )
+
+        objective = profile.get("personal_objective")
+        if not isinstance(objective, dict):
+            errors.append(f"Guest {guest_id} has an invalid personal objective.")
+        else:
+            ambition_id = objective.get("ambition_id")
+            variation_id = objective.get("variation_id")
+
+            try:
+                allowed = {
+                    (item["ambition_id"], item["variation_id"])
+                    for item in ambition_options(role)
+                }
+            except (KeyError, TypeError, ValueError):
+                allowed = set()
+
+            objective_key = (ambition_id, variation_id)
+
+            if objective_key not in allowed:
+                errors.append(
+                    f"Guest {guest_id} has an invalid objective for role {role}."
+                )
+            else:
+                objectives_by_role.setdefault(role, []).append(objective_key)
+
+        opportunity = profile.get("ability_opportunity")
+        if not isinstance(opportunity, dict):
+            errors.append(f"Guest {guest_id} has an invalid ability opportunity.")
+            continue
+
+        ability = abilities_by_role.get(role)
+
+        if ability is None or opportunity.get("ability_key") != ability["key"]:
+            errors.append(
+                f"Guest {guest_id} has an ability that does not match their role."
+            )
+        elif opportunity.get("use_limit") != ability["limit"]:
+            errors.append(
+                f"Guest {guest_id} has an incorrect ability use limit."
+            )
+
+        opportunity_id = opportunity.get("opportunity_id")
+        if (
+            not isinstance(opportunity_id, str)
+            or not opportunity_id.strip()
+        ):
+            errors.append(
+                f"Guest {guest_id} has an invalid opportunity ID."
+            )
+        else:
+            opportunity_ids.append(opportunity_id)
+
+        supporting_ids = opportunity.get("supporting_fact_ids")
+        guest_record = knowledge.get(guest_id)
+
+        if not isinstance(supporting_ids, list) or not all(
+            isinstance(item, str) and item.strip()
+            for item in supporting_ids
+        ):
+            errors.append(
+                f"Guest {guest_id} has invalid supporting fact IDs."
+            )
+        elif isinstance(guest_record, dict):
+            guest_facts = guest_record.get("facts", [])
+            known_ids = {
+                fact.get("fact_id")
+                for fact in guest_facts
+                if isinstance(fact, dict)
+                and isinstance(fact.get("fact_id"), str)
+            } if isinstance(guest_facts, list) else set()
+
+            if not set(supporting_ids).issubset(known_ids):
+                errors.append(
+                    f"Guest {guest_id} references an unknown supporting fact."
+                )
+
+    if len(profile_ids) != len(set(profile_ids)):
+        errors.append("Role profile IDs must be unique.")
+
+    if len(opportunity_ids) != len(set(opportunity_ids)):
+        errors.append("Ability opportunity IDs must be unique.")
+
+    for role, indexes in holder_indexes.items():
+        if (
+            len(indexes) != expected_holder_counts.get(role, 0)
+            or set(indexes) != set(
+                range(1, expected_holder_counts.get(role, 0) + 1)
+            )
+        ):
+            errors.append(
+                f"Role-holder indexes are invalid for role {role}."
+            )
+
+    for role, objectives in objectives_by_role.items():
+        if len(objectives) != len(set(objectives)):
+            errors.append(
+                f"Guests sharing role {role} have duplicate objectives."
             )
 
     misinformed_id = condition.get("misinformed_guest_id")
