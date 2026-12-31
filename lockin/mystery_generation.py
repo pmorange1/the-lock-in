@@ -10,6 +10,8 @@ import random
 
 from lockin.roles import ROLES, MIN_GUESTS
 from lockin.motive_catalogue import MOTIVES, ballot_options
+from lockin.personal_objectives import ambition_options
+from lockin.ability_catalogue import ABILITIES
 
 
 GENERATOR_VERSION = 2
@@ -268,6 +270,71 @@ def _fact(fact_id, content, truth_status="true", **extra):
     }
     result.update(extra)
     return result
+
+def _make_role_profiles(guest_ids, allocation, knowledge, rng):
+    """Give every guest a distinct personal objective and ability profile."""
+    abilities_by_role = {
+        ability["role_key"]: ability
+        for ability in ABILITIES
+    }
+
+    holders_by_role = {}
+    for guest_id in guest_ids:
+        role = allocation[guest_id]
+        holders_by_role.setdefault(role, []).append(guest_id)
+
+    profiles = {}
+
+    for role, holders in holders_by_role.items():
+        options = ambition_options(role)
+        rng.shuffle(options)
+
+        if len(options) < len(holders):
+            raise ValueError(
+                f"Not enough distinct personal objectives for {role}."
+            )
+
+        ability = abilities_by_role.get(role)
+        if ability is None:
+            raise ValueError(
+                f"No ability catalogue entry exists for {role}."
+            )
+
+        for index, guest_id in enumerate(holders):
+            objective = options[index]
+
+            supporting_facts = [
+                fact["fact_id"]
+                for fact in knowledge[guest_id]["facts"]
+                if isinstance(fact, dict)
+                and isinstance(fact.get("fact_id"), str)
+            ]
+
+            profiles[guest_id] = {
+                "profile_id": f"{role}:{index + 1}",
+                "role_key": role,
+                "role_holder_index": index + 1,
+                "role_holder_count": len(holders),
+                "personal_objective": {
+                    "ambition_id": objective["ambition_id"],
+                    "variation_id": objective["variation_id"],
+                    "ambition_name": objective["ambition_name"],
+                    "title": objective["title"],
+                    "wording": objective["wording"],
+                    "criteria": deepcopy(objective["criteria"]),
+                    "separation_rule": objective["separation_rule"],
+                },
+                "ability_opportunity": {
+                    "ability_key": ability["key"],
+                    "opportunity_id": (
+                        f"{role}:{index + 1}:opportunity"
+                    ),
+                    "supporting_fact_ids": supporting_facts,
+                    "use_limit": ability["limit"],
+                },
+            }
+
+    return profiles
 
 
 def _make_role_knowledge(
