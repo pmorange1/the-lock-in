@@ -229,7 +229,7 @@ def _make_truth(guest_ids, killer_id, victim_name, foundation, rng):
 
 
 def _make_relationships(guest_ids, killer_id, truth, rng):
-    others = [p for p in guest_ids if p != killer_id]
+    others = list(guest_ids)
     rng.shuffle(others)
     relationships = []
 
