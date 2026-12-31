@@ -553,5 +553,11 @@ def load_account_player_record(game_id: str, account_id: str):
             "smart_lock_id": packet.get("smart_lock_id"),
             "is_killer": bool(packet.get("is_killer")),
             "dossier": packet["dossier"],
+            "personal_objective": assignment.get(
+                "personal_objective"
+            ),
+            "ability_opportunity": assignment.get(
+                "ability_opportunity"
+            ),
         },
     }
