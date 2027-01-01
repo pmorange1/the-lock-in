@@ -2,12 +2,12 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 from fastapi import FastAPI, HTTPException
-import player_routes
 from player_routes import (
     ArchivistOfferResponseRequest,
     register_player_routes,
 )
 from lockin import archivist_action_routes
+from lockin.archivist_action_routes import ArchivistOfferRequest
 GAME_ID = "11111111-1111-4111-8111-111111111111"
 def find_endpoint(app, path, method):
     for route in app.routes:
@@ -158,10 +158,10 @@ class ArchivistOfferRouteTests(unittest.TestCase):
         self.assertEqual(caught.exception.status_code, 401)
     def test_unassigned_account_cannot_access_archivist_offers(self):
         with patch(
-            "account_store.parse_account_token",
+            "lockin.archivist_action_routes.parse_account_token",
             return_value={"id": "other-account"},
         ), patch(
-            "account_store.list_account_archivist_games",
+            "lockin.archivist_action_routes.list_account_archivist_games",
             return_value=[],
         ):
             with self.assertRaises(HTTPException) as caught:
@@ -172,10 +172,10 @@ class ArchivistOfferRouteTests(unittest.TestCase):
         self.assertEqual(caught.exception.status_code, 403)
     def test_archivist_can_list_assigned_game_offers(self):
         with patch(
-            "account_store.parse_account_token",
+            "lockin.archivist_action_routes.parse_account_token",
             return_value={"id": "archivist-1"},
         ), patch(
-            "account_store.list_account_archivist_games",
+            "lockin.archivist_action_routes.list_account_archivist_games",
             return_value=[
                 {
                     "id": GAME_ID,
@@ -201,10 +201,10 @@ class ArchivistOfferRouteTests(unittest.TestCase):
         )
     def test_archivist_can_create_offer_for_assigned_game(self):
         with patch(
-            "account_store.parse_account_token",
+            "lockin.archivist_action_routes.parse_account_token",
             return_value={"id": "archivist-1"},
         ), patch(
-            "account_store.list_account_archivist_games",
+            "lockin.archivist_action_routes.list_account_archivist_games",
             return_value=[
                 {
                     "id": GAME_ID,
@@ -215,7 +215,6 @@ class ArchivistOfferRouteTests(unittest.TestCase):
             "lockin.archivist_interaction_store.create_archivist_offer",
             return_value={"id": "offer-1"},
         ) as create_offer:
-            from archivist_action_routes import ArchivistOfferRequest
             result = self.archivist_create(
                 GAME_ID,
                 ArchivistOfferRequest(
