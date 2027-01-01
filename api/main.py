@@ -520,6 +520,87 @@ def health():
         "player_accounts_count": accounts_count,
         
     }
+  
+@app.get("/api/gm/storage-diagnostic")
+def storage_diagnostic():
+    """Read-only inventory of database files."""
+    roots = [DATA, ROOT]
+    found = []
+
+    for root in roots:
+        if not root.exists():
+            continue
+
+        for current, dirs, files in os.walk(
+            root, followlinks=False
+        ):
+            dirs[:] = [
+                d for d in dirs
+                if not (Path(current) / d).is_symlink()
+            ]
+
+            for filename in files:
+                path = Path(current) / filename
+
+                if path.suffix.lower() not in (
+                    ".db", ".sqlite", ".sqlite3"
+                ):
+                    continue
+
+                try:
+                    if path.is_symlink() or not path.is_file():
+                        continue
+
+                    item = {
+                        "location": str(path.relative_to(root)),
+                        "root": str(root),
+                        "size_bytes": path.stat().st_size,
+                        "modified": path.stat().st_mtime,
+                        "tables": [],
+                        "account_count": None,
+                    }
+
+                    uri = path.resolve().as_uri() + "?mode=ro"
+                    db = sqlite3.connect(
+                        uri, uri=True, timeout=3
+                    )
+
+                    try:
+                        db.execute("PRAGMA query_only = ON")
+
+                        tables = db.execute(
+                            "SELECT name FROM sqlite_master "
+                            "WHERE type='table' ORDER BY name"
+                        ).fetchall()
+
+                        item["tables"] = [
+                            row[0] for row in tables
+                        ]
+
+                        if "player_accounts" in item["tables"]:
+                            item["account_count"] = db.execute(
+                                "SELECT COUNT(*) "
+                                "FROM player_accounts"
+                            ).fetchone()[0]
+
+                    finally:
+                        db.close()
+
+                    found.append(item)
+
+                except Exception as error:
+                    found.append({
+                        "location": str(path),
+                        "error": type(error).__name__,
+                    })
+
+    return {
+        "ok": True,
+        "read_only": True,
+        "databases_found": len(found),
+        "databases": found,
+    }
+
 
 
 @app.get("/api/cases")
