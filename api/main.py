@@ -180,6 +180,78 @@ def valid_owner_session(token):
     except (ValueError, KeyError, TypeError):
         return False
 
+@app.get("/api/account-transfer/export")
+def export_accounts(request: Request):
+    if not valid_owner_session(
+        request.cookies.get(OWNER_SESSION_COOKIE)
+    ):
+        raise HTTPException(403, "Owner login required.")
+
+    from account_store import DB_PATH
+
+    columns = [
+        "id",
+        "email",
+        "email_normalized",
+        "password_hash",
+        "password_salt",
+        "created_at",
+        "updated_at",
+        "is_active",
+        "session_version",
+        "must_change_password",
+    ]
+
+    db = sqlite3.connect(
+        f"file:{DB_PATH.as_posix()}?mode=ro",
+        uri=True,
+        timeout=10,
+    )
+
+    try:
+        db.execute("PRAGMA query_only = ON")
+        db.execute("BEGIN")
+
+        accounts = [
+            dict(zip(columns, row))
+            for row in db.execute(
+                "SELECT " + ", ".join(columns)
+                + " FROM player_accounts ORDER BY created_at"
+            ).fetchall()
+        ]
+
+        owners = [
+            {
+                "account_id": row[0],
+                "granted_at": row[1],
+            }
+            for row in db.execute(
+                "SELECT account_id, granted_at FROM owner_accounts"
+            ).fetchall()
+        ]
+
+        if len(accounts) != 7 or not owners:
+            raise HTTPException(
+                409, "Production account data failed validation."
+            )
+
+        return JSONResponse(
+            {
+                "version": 1,
+                "accounts": accounts,
+                "owners": owners,
+            },
+            headers={
+                "Content-Disposition":
+                    'attachment; filename="lockin-account-transfer.json"'
+            },
+        )
+
+    finally:
+        db.close()
+
+
+
 
 def set_owner_session_cookie(response, token):
     response.set_cookie(
