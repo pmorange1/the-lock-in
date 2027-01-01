@@ -359,7 +359,7 @@ def update_archivist_agenda_event_ledger(
 ):
     """Apply and persist one validated agenda ledger operation."""
     allowed_operations = {
-        "register_opportunity",
+        
         "record_opportunity_resolved",
         "record_obligation_accepted",
         "record_commitment_secured",
