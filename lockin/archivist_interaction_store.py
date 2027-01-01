@@ -226,21 +226,15 @@ def _restore(game_id, payload):
         created_at = offer["created_at"]
         responded_at = offer["responded_at"]
 
-        if not isinstance(created_at, str) or not created_at:
+        if not isinstance(created_at, str) or not created_at.endswith("Z"):
             raise ArchivistInteractionStoreError(
                 "A saved offer timestamp is invalid."
             )
 
         try:
-            parsed_created_at = datetime.fromisoformat(
-                created_at.replace("Z", "+00:00")
+            datetime.fromisoformat(
+                created_at[:-1] + "+00:00"
             )
-            if parsed_created_at.tzinfo is None:
-                raise ValueError("Timestamp must include a timezone.")
-        except ValueError as error:
-            raise ArchivistInteractionStoreError(
-                "A saved offer timestamp is invalid."
-            ) from error
         except ValueError as error:
             raise ArchivistInteractionStoreError(
                 "A saved offer timestamp is invalid."
@@ -252,27 +246,26 @@ def _restore(game_id, payload):
             )
 
         if status in {"accepted", "declined"}:
-            if not isinstance(responded_at, str) or not responded_at:
+            if (
+                not isinstance(responded_at, str)
+                or not responded_at.endswith("Z")
+            ):
                 raise ArchivistInteractionStoreError(
-                    "A responded offer needs a response timestamp."
+                    "A responded offer needs a valid UTC timestamp."
                 )
 
-                    try:
-                parsed_responded_at = datetime.fromisoformat(
-                    responded_at.replace("Z", "+00:00")
+            try:
+                datetime.fromisoformat(
+                    responded_at[:-1] + "+00:00"
                 )
-                if parsed_responded_at.tzinfo is None:
-                    raise ValueError("Timestamp must include a timezone.")
             except ValueError as error:
                 raise ArchivistInteractionStoreError(
                     "A response timestamp is invalid."
-                ) from error    
+                ) from error
 
         seen_ids.add(offer_id)
 
     return deepcopy(payload)
-
-
 def _load_unlocked(game_id):
     payload = read_game_json(game_id, FILENAME)
 
