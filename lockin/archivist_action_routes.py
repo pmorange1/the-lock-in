@@ -38,6 +38,10 @@ class ArchivistActionReasonRequest(BaseModel):
     reason: str | None = None
 
 
+class ArchivistOfferRequest(BaseModel):
+    recipient_account_id: str
+    offer_type: str
+
 def _archivist_account_id(request):
     token = request.cookies.get("lockin_owner_session")
 
@@ -287,3 +291,53 @@ def record_archivist_technical_failure(
         _store_error(error)
 
     return {"ok": True, **result}
+
+@router.get("/api/gm/archivist/games/{game_id}/offers")
+def get_archivist_offers(game_id: str, request: Request):
+    game = _authorised_game(request, game_id)
+
+    from lockin.archivist_interaction_store import (
+        list_archivist_offers,
+    )
+
+    try:
+        offers = list_archivist_offers(
+            game_id,
+            game["archivist_account_id"],
+        )
+    except (ValueError, KeyError) as error:
+        raise HTTPException(409, str(error))
+
+    return {
+        "ok": True,
+        "game_id": game_id,
+        "offers": offers,
+    }
+
+
+@router.post("/api/gm/archivist/games/{game_id}/offers")
+def create_archivist_offer_route(
+    game_id: str,
+    body: ArchivistOfferRequest,
+    request: Request,
+):
+    game = _authorised_game(request, game_id)
+
+    from lockin.archivist_interaction_store import (
+        create_archivist_offer,
+    )
+
+    try:
+        offer = create_archivist_offer(
+            game_id,
+            game["archivist_account_id"],
+            body.recipient_account_id,
+            body.offer_type,
+        )
+    except (ValueError, KeyError) as error:
+        raise HTTPException(400, str(error))
+
+    return {
+        "ok": True,
+        "offer": offer,
+    }
