@@ -359,7 +359,8 @@ async def protect_gm_endpoints(request: Request, call_next):
         "/api/gm/auth/me",
         "/api/gm/auth/logout",
         "/api/gm/auth/owner-login",
-        "/api/gm/auth/owner-change-password"
+        "/api/gm/auth/owner-change-password",
+        "/api/gm/storage-diagnostic",
     }
 
     # GM-only data and management endpoints.
