@@ -41,6 +41,10 @@ app = FastAPI(
     description="API + Archivist Companion + Player app for The Lock-In",
     version="0.8.0",
 )
+
+from account_transfer import router as account_transfer_router
+app.include_router(account_transfer_router)
+
 _scheduler_task = None
 
 
