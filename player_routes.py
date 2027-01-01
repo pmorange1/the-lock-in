@@ -99,6 +99,9 @@ class AccountGameCommitmentRequest(BaseModel):
     key: str
     value: str
 
+class ArchivistOfferResponseRequest(BaseModel):
+    accepted: bool
+
 class HouseChatRequest(BaseModel):
     message: str
 
@@ -3292,4 +3295,66 @@ def register_player_routes(app, load_json, require_scenario):
             return calculate_game_final_scores(game_id)
         except ValueError as error:
             raise HTTPException(409, str(error))
+
+    @app.get("/api/account/games/{game_id}/archivist-offers")
+    def account_archivist_offers(
+        game_id: str,
+        authorization: Optional[str] = Header(default=None),
+    ):
+        access = require_started_game_player(
+            game_id,
+            authorization,
+        )
+
+        from lockin.archivist_interaction_store import (
+            list_guest_offers,
+        )
+
+        try:
+            offers = list_guest_offers(
+                game_id,
+                access["account"]["id"],
+            )
+        except ValueError as error:
+            raise HTTPException(409, str(error))
+
+        return {
+            "ok": True,
+            "game_id": game_id,
+            "offers": offers,
+        }
+
+
+    @app.post(
+        "/api/account/games/{game_id}/archivist-offers/{offer_id}/respond"
+    )
+    def account_respond_to_archivist_offer(
+        game_id: str,
+        offer_id: str,
+        body: ArchivistOfferResponseRequest,
+        authorization: Optional[str] = Header(default=None),
+    ):
+        access = require_started_game_player(
+            game_id,
+            authorization,
+        )
+
+        from lockin.archivist_interaction_store import (
+            respond_to_archivist_offer,
+        )
+
+        try:
+            offer = respond_to_archivist_offer(
+                game_id,
+                offer_id,
+                access["account"]["id"],
+                body.accepted,
+            )
+        except ValueError as error:
+            raise HTTPException(409, str(error))
+
+        return {
+            "ok": True,
+            "offer": offer,
+        }
 
