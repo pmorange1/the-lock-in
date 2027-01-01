@@ -128,50 +128,22 @@ class ArchivistAgendaEventStoreTests(unittest.TestCase):
             events[0]["metadata"]["guest_id"],
             "guest-1",
         )
-    def test_opportunity_and_resolution_survive_reload(self):
+    def test_rejects_caller_created_scoring_opportunity(self):
         self._create()
-        available_at = self._timestamp()
-        deadline_at = (
-            datetime.fromisoformat(
-                available_at.replace("Z", "+00:00")
-            ) + timedelta(minutes=30)
-        ).isoformat().replace("+00:00", "Z")
-        resolved_at = (
-            datetime.fromisoformat(
-                available_at.replace("Z", "+00:00")
-            ) + timedelta(minutes=5)
-        ).isoformat().replace("+00:00", "Z")
-        update_archivist_agenda_event_ledger(
-            GAME_ID,
-            "register_opportunity",
-            opportunity_id="opportunity-1",
-            opportunity_type="timely_intervention",
-            available_at=available_at,
-            deadline_at=deadline_at,
-        )
-        update_archivist_agenda_event_ledger(
-            GAME_ID,
-            "record_opportunity_resolved",
-            opportunity_id="opportunity-1",
-            resolved_at=resolved_at,
-            source_type="archivist_action",
-            source_id="action-1",
-        )
-        ledger = load_archivist_agenda_event_ledger(GAME_ID)
-        self.assertEqual(len(ledger.all_events()), 1)
-        self.assertEqual(
-            ledger.all_events()[0]["event_type"],
-            "timely_intervention",
-        )
+
         with self.assertRaises(ArchivistAgendaEventStoreError):
             update_archivist_agenda_event_ledger(
                 GAME_ID,
-                "record_opportunity_resolved",
+                "register_opportunity",
                 opportunity_id="opportunity-1",
-                resolved_at=resolved_at,
-                source_type="archivist_action",
-                source_id="action-2",
+                opportunity_type="timely_intervention",
+                available_at=self._timestamp(),
+                deadline_at=self._timestamp(30),
             )
+
+        ledger = load_archivist_agenda_event_ledger(GAME_ID)
+        self.assertEqual(ledger.all_events(), [])
+        self.assertEqual(ledger._opportunities, {})
     def test_records_and_reloads_linked_commitment(self):
         self._create()
         accepted_at = self._timestamp()
