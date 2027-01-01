@@ -232,9 +232,15 @@ def _restore(game_id, payload):
             )
 
         try:
-            datetime.fromisoformat(
+            parsed_created_at = datetime.fromisoformat(
                 created_at.replace("Z", "+00:00")
             )
+            if parsed_created_at.tzinfo is None:
+                raise ValueError("Timestamp must include a timezone.")
+        except ValueError as error:
+            raise ArchivistInteractionStoreError(
+                "A saved offer timestamp is invalid."
+            ) from error
         except ValueError as error:
             raise ArchivistInteractionStoreError(
                 "A saved offer timestamp is invalid."
