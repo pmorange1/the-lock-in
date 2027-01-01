@@ -294,7 +294,8 @@ def record_archivist_technical_failure(
 
 @router.get("/api/gm/archivist/games/{game_id}/offers")
 def get_archivist_offers(game_id: str, request: Request):
-    game = _authorised_game(request, game_id)
+    _authorised_game(request, game_id)
+    archivist_account_id = _archivist_account_id(request)
 
     from lockin.archivist_interaction_store import (
         list_archivist_offers,
@@ -303,7 +304,7 @@ def get_archivist_offers(game_id: str, request: Request):
     try:
         offers = list_archivist_offers(
             game_id,
-            game["archivist_account_id"],
+            archivist_account_id,
         )
     except (ValueError, KeyError) as error:
         raise HTTPException(409, str(error))
@@ -321,7 +322,8 @@ def create_archivist_offer_route(
     body: ArchivistOfferRequest,
     request: Request,
 ):
-    game = _authorised_game(request, game_id)
+    _authorised_game(request, game_id)
+    archivist_account_id = _archivist_account_id(request)
 
     from lockin.archivist_interaction_store import (
         create_archivist_offer,
@@ -330,7 +332,7 @@ def create_archivist_offer_route(
     try:
         offer = create_archivist_offer(
             game_id,
-            game["archivist_account_id"],
+            archivist_account_id,
             body.recipient_account_id,
             body.offer_type,
         )
