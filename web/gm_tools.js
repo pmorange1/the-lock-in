@@ -289,6 +289,122 @@
 
   var archivistActionState = null;
   var archivistActionCatalogue = {};
+  var archivistEffects = null;
+
+  function pretty(key) {
+    return String(key || "").replace(/_/g, " ").replace(/^./, function (c) { return c.toUpperCase(); });
+  }
+
+  function selectField(id, label, options, optional) {
+    return '<label for="' + id + '">' + esc(label) + (optional ? " (optional)" : "") + '</label>' +
+      '<select id="' + id + '" data-param>' +
+      '<option value="">' + (optional ? "None" : "Choose…") + '</option>' +
+      options.map(function (o) {
+        return '<option value="' + esc(o[0]) + '">' + esc(o[1]) + '</option>';
+      }).join("") + '</select>';
+  }
+
+  /* Build the fields one action needs, from the server's own lists, so the
+     Archivist can only pick records and guests the rules allow. */
+  function archivistFieldsHtml(actionId) {
+    var fx = archivistEffects;
+    if (!fx || !actionId) return "";
+    var help = fx.help, opt = fx.options;
+    var ev = opt.evidence || [];
+    var releasable = ev.filter(function (e) { return e.releasable && !e.published; })
+      .map(function (e) { return [e.id, e.title]; });
+    var published = ev.filter(function (e) { return e.published; })
+      .map(function (e) { return [e.id, e.title]; });
+    var anyEv = ev.filter(function (e) { return e.releasable || e.published; })
+      .map(function (e) { return [e.id, e.title + (e.published ? " (published)" : "")]; });
+    var guests = (opt.guests || []).map(function (g) { return [g.account_id, g.name]; });
+    var challenges = function (special) {
+      return Object.keys(help.challenges).filter(function (k) {
+        return help.challenges[k].special === special;
+      }).map(function (k) { return [k, pretty(k) + " — " + help.challenges[k].counterplay]; });
+    };
+    var map = {
+      evidence_release: function () { return selectField("fx_evidence_id", "Record to release", releasable); },
+      evidence_release_optional: function () { return selectField("fx_evidence_id", "Record", releasable.concat(published), true); },
+      evidence_published: function () { return selectField("fx_evidence_id", "Published record", published); },
+      second_evidence_published: function () { return selectField("fx_second_evidence_id", "Second published record", published); },
+      evidence_any: function () { return selectField("fx_evidence_id", "Record", anyEv); },
+      recipient: function () { return selectField("fx_recipient_account_id", "Guest", guests); },
+      recipient_optional: function () { return selectField("fx_recipient_account_id", "Guest (blank = whole House)", guests, true); },
+      second_recipient_optional: function () { return selectField("fx_second_recipient_account_id", "Second guest", guests, true); },
+      reward_optional: function () { return selectField("fx_evidence_id", "Reward record if accepted", releasable.concat(published), true); },
+      notice: function () {
+        return selectField("fx_notice", "Notice", Object.keys(help.procedural_notices).map(function (k) { return [k, pretty(k)]; }));
+      },
+      challenge_public: function () { return selectField("fx_challenge", "Challenge", challenges(false)); },
+      challenge_special: function () { return selectField("fx_challenge", "Challenge", challenges(true)); },
+      complication: function () {
+        return selectField("fx_complication", "Complication", Object.keys(help.complications).map(function (k) {
+          return [k, pretty(k) + " — " + help.complications[k].counterplay];
+        }));
+      },
+      intervention: function () {
+        return selectField("fx_intervention", "Intervention", Object.keys(help.interventions).map(function (k) {
+          return [k, help.interventions[k]];
+        }));
+      },
+      opportunity_optional: function () {
+        return selectField("fx_opportunity_id", "Open opportunity to extend", (opt.open_opportunities || []).map(function (o) {
+          return [o.opportunity_id, pretty(o.key) + " · closes " + new Date(o.closes_at).toLocaleString()];
+        }), true);
+      },
+      failure_reference_optional: function () {
+        return '<label for="fx_failure_reference">Failed action it repairs (reservation ID)</label>' +
+          '<input id="fx_failure_reference" data-param type="text" placeholder="arch-…">';
+      },
+      offer_type: function () {
+        return selectField("fx_offer_type", "Offer", (help.offer_types || []).map(function (k) { return [k, pretty(k)]; }));
+      }
+    };
+    return (help.fields[actionId] || []).map(function (f) { return map[f] ? map[f]() : ""; }).join("") +
+      '<label for="fx_release_at">Take effect at (blank = when you press “Make effective”)</label>' +
+      '<input id="fx_release_at" type="datetime-local">';
+  }
+
+  function archivistParams() {
+    var params = {};
+    document.querySelectorAll("#archivistActionFields [data-param]").forEach(function (el) {
+      if (el.value) params[el.id.replace(/^fx_/, "")] = el.value;
+    });
+    return params;
+  }
+
+  function archivistEffectsHtml() {
+    var fx = archivistEffects;
+    if (!fx) return "";
+    var e = fx.effects, html = "";
+    var open = Object.values(e.opportunities || {}).filter(function (o) { return o.status === "open"; });
+    html += '<div class="section-heading"><h3>Open opportunities</h3></div>';
+    html += open.length ? open.map(function (o) {
+      return '<article class="panel"><b>' + esc(pretty(o.key)) + '</b>' +
+        '<p class="small">' + esc(o.text) + '</p>' +
+        '<p class="muted small">Counterplay: ' + esc(o.counterplay) +
+        ' · closes ' + esc(new Date(o.closes_at).toLocaleString()) + '</p></article>';
+    }).join("") : '<p class="muted small">None open.</p>';
+    var done = (e.effects || []).slice().reverse();
+    html += '<div class="section-heading"><h3>What your actions did</h3></div>';
+    html += done.length ? '<ul class="small">' + done.map(function (x) {
+      return '<li>Day ' + x.day + ' · ' + esc(x.summary) + '</li>';
+    }).join("") + '</ul>' : '<p class="muted small">No actions have taken effect yet.</p>';
+    var sc = fx.score;
+    if (sc) {
+      html += '<div class="section-heading"><h3>Your score · ' + sc.total + ' / ' + sc.maximum +
+        (sc.agenda ? ' · ' + esc(pretty(sc.agenda)) + ' agenda' : '') + '</h3></div>';
+      html += Object.keys(sc.components).map(function (c) {
+        var part = sc.components[c];
+        return '<p class="small"><b>' + esc(pretty(c)) + '</b></p><ul class="small">' +
+          Object.keys(part).map(function (k) {
+            return '<li>' + (part[k].earned ? "✓ " : "○ ") + esc(part[k].reason) + '</li>';
+          }).join("") + '</ul>';
+      }).join("");
+    }
+    return html;
+  }
 
   async function refreshArchivistActions() {
     var status = $("archivistActionStatus");
@@ -314,6 +430,12 @@
 
       archivistActionState = result.state;
       archivistActionCatalogue = result.catalogue || {};
+      try {
+        archivistEffects = await api(
+          "/api/gm/archivist/games/" +
+          encodeURIComponent(gameId) + "/effects"
+        );
+      } catch (e) { archivistEffects = null; }
 
       renderArchivistActions();
     } catch (error) {
@@ -381,9 +503,7 @@
           '</option>';
       }).join("") +
       '</select>' +
-      '<label for="archivistActionTarget">Target or reference (optional)</label>' +
-      '<input id="archivistActionTarget" type="text" ' +
-      'placeholder="Player, evidence or reference">' +
+      '<div id="archivistActionFields" class="form-stack"></div>' +
       '<button type="button" class="btn" ' +
       'data-archivist-action="schedule">Reserve action</button>' +
       '</div>';
@@ -410,7 +530,7 @@
           '<button type="button" class="btn" ' +
           'data-archivist-action="complete" ' +
           'data-reservation="' + esc(item.reservation_id) + '">' +
-          'Mark completed</button>' +
+          'Make effective now</button>' +
           '<button type="button" class="btn secondary" ' +
           'data-archivist-action="cancel" ' +
           'data-reservation="' + esc(item.reservation_id) + '">' +
@@ -420,7 +540,14 @@
       }).join("");
     }
 
-    controls.innerHTML = html;
+    controls.innerHTML = html + archivistEffectsHtml();
+
+    var choiceEl = $("archivistActionChoice");
+    if (choiceEl) {
+      choiceEl.addEventListener("change", function () {
+        $("archivistActionFields").innerHTML = archivistFieldsHtml(choiceEl.value);
+      });
+    }
   }
 
   async function performArchivistAction(button) {
@@ -449,17 +576,20 @@
         });
       } else if (action === "schedule") {
         var choice = $("archivistActionChoice");
-        var target = $("archivistActionTarget");
+        var when = $("fx_release_at");
 
         if (!choice || !choice.value) {
           throw new Error("Choose an Archivist action first.");
         }
 
+        var params = archivistParams();
         result = await api(base + "/actions/schedule", {
           method: "POST",
           body: JSON.stringify({
             action_id: choice.value,
-            target: target ? target.value.trim() || null : null
+            target: params.recipient_account_id || params.evidence_id || null,
+            params: params,
+            release_at: when && when.value ? new Date(when.value).toISOString() : null
           })
         });
       } else {
@@ -485,7 +615,10 @@
         }
       }
 
-      toast("Archivist action updated.");
+      toast(result && result.summary ? result.summary :
+        result && result.status === "technical_failure"
+          ? "Delivery failed — your resources were refunded."
+          : "Archivist action updated.");
       await refreshArchivistActions();
 
     } catch (error) {
