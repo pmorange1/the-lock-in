@@ -32,6 +32,13 @@ class StartArchivistDayRequest(BaseModel):
 class ScheduleArchivistActionRequest(BaseModel):
     action_id: str
     target: str | None = None
+    params: dict | None = None
+    release_at: str | None = None
+
+
+class UpdateArchivistPlanRequest(BaseModel):
+    params: dict | None = None
+    release_at: str | None = None
 
 
 class ArchivistActionReasonRequest(BaseModel):
@@ -185,18 +192,75 @@ def schedule_archivist_action(
     request: Request,
 ):
     _authorised_game(request, game_id)
+    from lockin import archivist_effects as effects
 
     try:
+        # With no params this is a plain resource reservation (the older
+        # clients' behaviour). With params, the plan is checked first so a
+        # bad request never costs resources, then stored for execution.
+        wants_effect = body.params is not None or body.release_at is not None
+        if wants_effect:
+            effects.validate_plan(
+                game_id, body.action_id, body.params, body.release_at
+            )
         result = update_archivist_action_ledger(
             game_id,
             "schedule",
             body.action_id,
             body.target,
         )
+        plan = None
+        if wants_effect:
+            plan = effects.plan_action(
+                game_id,
+                result["result"],
+                body.params,
+                body.release_at,
+                actor=_archivist_account_id(request),
+            )
+    except effects.ArchivistEffectError as error:
+        raise HTTPException(status_code=400, detail=str(error))
     except (ArchivistActionError, ArchivistActionStoreError) as error:
         _store_error(error)
 
-    return {"ok": True, **result}
+    return {"ok": True, "plan": plan, **result}
+
+
+@router.patch(
+    "/api/gm/archivist/games/{game_id}/actions/{reservation_id}/plan"
+)
+def update_archivist_plan(
+    game_id: str,
+    reservation_id: str,
+    body: UpdateArchivistPlanRequest,
+    request: Request,
+):
+    _authorised_game(request, game_id)
+    from lockin import archivist_effects as effects
+
+    try:
+        plan = effects.update_plan(
+            game_id, reservation_id, body.params, body.release_at
+        )
+    except effects.ArchivistEffectError as error:
+        raise HTTPException(status_code=400, detail=str(error))
+
+    return {"ok": True, "plan": plan}
+
+
+@router.get("/api/gm/archivist/games/{game_id}/effects")
+def get_archivist_effects(game_id: str, request: Request):
+    _authorised_game(request, game_id)
+    from lockin import archivist_effects as effects
+    from lockin.archivist_scoring import archivist_score
+
+    return {
+        "ok": True,
+        "effects": effects.effects_view(game_id),
+        "help": effects.catalogue_help(),
+        "options": effects.planning_options(game_id),
+        "score": archivist_score(game_id),
+    }
 
 
 @router.post(
@@ -208,13 +272,23 @@ def complete_archivist_action(
     request: Request,
 ):
     _authorised_game(request, game_id)
+    from lockin import archivist_effects as effects
 
     try:
+        if effects.has_plan(game_id, reservation_id):
+            # Make it effective now: apply the gameplay effect, then
+            # complete the reservation (or refund on a technical failure).
+            status, summary = effects.execute_plan(game_id, reservation_id)
+            state = load_archivist_action_ledger(game_id).state()
+            return {"ok": True, "status": status, "summary": summary,
+                    "state": state}
         result = update_archivist_action_ledger(
             game_id,
             "complete",
             reservation_id,
         )
+    except effects.ArchivistEffectError as error:
+        raise HTTPException(status_code=400, detail=str(error))
     except (ArchivistActionError, ArchivistActionStoreError) as error:
         _store_error(error)
 
@@ -242,6 +316,9 @@ def cancel_archivist_action(
     except (ArchivistActionError, ArchivistActionStoreError) as error:
         _store_error(error)
 
+    from lockin import archivist_effects as effects
+    effects.drop_plan(game_id, reservation_id, "cancelled")
+
     return {"ok": True, **result}
 
 
@@ -266,6 +343,9 @@ def fail_archivist_action(
     except (ArchivistActionError, ArchivistActionStoreError) as error:
         _store_error(error)
 
+    from lockin import archivist_effects as effects
+    effects.drop_plan(game_id, reservation_id, "strategic_failure")
+
     return {"ok": True, **result}
 
 
@@ -289,6 +369,9 @@ def record_archivist_technical_failure(
         )
     except (ArchivistActionError, ArchivistActionStoreError) as error:
         _store_error(error)
+
+    from lockin import archivist_effects as effects
+    effects.drop_plan(game_id, reservation_id, "technical_failure")
 
     return {"ok": True, **result}
 

@@ -64,6 +64,11 @@ async def scheduled_release_worker():
                     f"{result['released']} released."
                 )
 
+            from lockin.archivist_effects import process_all_games
+            actions = await asyncio.to_thread(process_all_games)
+            if actions:
+                print(f"Archivist actions: {actions} took effect.")
+
         except Exception as error:
             print(f"Scheduled release worker error: {error}")
 

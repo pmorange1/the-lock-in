@@ -102,6 +102,11 @@ class AccountGameCommitmentRequest(BaseModel):
 class ArchivistOfferResponseRequest(BaseModel):
     accepted: bool
 
+
+class HouseOpportunityResponseRequest(BaseModel):
+    accepted: bool
+    second_evidence_id: Optional[str] = None
+
 class HouseChatRequest(BaseModel):
     message: str
 
@@ -3323,6 +3328,53 @@ def register_player_routes(app, load_json, require_scenario):
             "game_id": game_id,
             "offers": offers,
         }
+
+
+    @app.get("/api/account/games/{game_id}/house-opportunities")
+    def account_house_opportunities(
+        game_id: str,
+        authorization: Optional[str] = Header(default=None),
+    ):
+        access = require_started_game_player(game_id, authorization)
+        from lockin.archivist_effects import effects_view
+
+        view = effects_view(game_id)
+        me = access["account"]["id"]
+        # Public ones for everyone, personal ones only for their guest.
+        mine = {
+            key: dict(opp, responses={})
+            for key, opp in view["opportunities"].items()
+            if not opp.get("target") or opp["target"] == me
+        }
+        return {"ok": True, "game_id": game_id, "opportunities": mine}
+
+
+    @app.post(
+        "/api/account/games/{game_id}/house-opportunities/{opportunity_id}/respond"
+    )
+    def account_respond_to_house_opportunity(
+        game_id: str,
+        opportunity_id: str,
+        body: HouseOpportunityResponseRequest,
+        authorization: Optional[str] = Header(default=None),
+    ):
+        access = require_started_game_player(game_id, authorization)
+        from lockin.archivist_effects import (
+            ArchivistEffectError,
+            respond_to_opportunity,
+        )
+
+        try:
+            opportunity = respond_to_opportunity(
+                game_id,
+                opportunity_id,
+                access["account"]["id"],
+                body.accepted,
+                body.second_evidence_id,
+            )
+        except ArchivistEffectError as error:
+            raise HTTPException(409, str(error))
+        return {"ok": True, "opportunity": dict(opportunity, responses={})}
 
 
     @app.post(
