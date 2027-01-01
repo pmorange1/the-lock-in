@@ -257,14 +257,16 @@ def _restore(game_id, payload):
                     "A responded offer needs a response timestamp."
                 )
 
-            try:
-                datetime.fromisoformat(
+                    try:
+                parsed_responded_at = datetime.fromisoformat(
                     responded_at.replace("Z", "+00:00")
                 )
+                if parsed_responded_at.tzinfo is None:
+                    raise ValueError("Timestamp must include a timezone.")
             except ValueError as error:
                 raise ArchivistInteractionStoreError(
                     "A response timestamp is invalid."
-                ) from error
+                ) from error    
 
         seen_ids.add(offer_id)
 
