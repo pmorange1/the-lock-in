@@ -16,6 +16,7 @@ proposals waiting for the owner's decision.
 """
 
 from game_store import read_game_json
+from lockin.archivist_stakes import EXPOSURE_THRESHOLD, stake_disclosed
 from lockin.game_state_store import game_state
 
 
@@ -70,7 +71,7 @@ def _point(earned, reason):
 
 # ---------------------------------------------------------------- agenda
 
-def _agenda_points(agenda, eff, events, ballot, killer, closed, game_events):
+def _agenda_points(agenda, eff, events, ballot, killer, closed, game_events, private):
     plans = eff["plans"]
     effective = [p for p in plans.values() if p["status"] == "effective"]
     opps = list(eff["opportunities"].values())
@@ -126,15 +127,20 @@ def _agenda_points(agenda, eff, events, ballot, killer, closed, game_events):
 
     if agenda == "self_interested":
         accepted = _types(events, "archivist_obligation_accepted")
-        disclosed = any(
-            e.get("event_type") == "disclosure"
-            and (e.get("metadata") or {}).get("subject") == "archivist_stake"
-            for e in game_events
-        )
+        if not private.get("stake"):
+            protected = _point(False, "This game was generated without a stake, so it cannot be judged.")
+        elif not (closed and ballot is not None):
+            protected = _point(False, "Judged when the game closes and the final ballot is revealed.")
+        else:
+            disclosed, correct, answered = stake_disclosed(
+                private, ballot.get("stake_guesses"), game_events)
+            protected = _point(not disclosed,
+                f"The stake stayed hidden: {correct} of {answered} guests who answered guessed it."
+                if not disclosed else
+                f"The stake was disclosed: {correct} of {answered} guests who answered guessed it"
+                f" (most of them, and at least {EXPOSURE_THRESHOLD}), or a recorded disclosure named it.")
         return {
-            "stake_protected": _point(closed and not disclosed,
-                "The Archivist's stake stayed undisclosed to the end."
-                if closed and not disclosed else "Judged when the game closes."),
+            "stake_protected": protected,
             "measurable_advantage": _point(accepted,
                 "A guest voluntarily accepted a formal offer."
                 if accepted else "No formal offer has been accepted yet."),
@@ -142,14 +148,18 @@ def _agenda_points(agenda, eff, events, ballot, killer, closed, game_events):
 
     if agenda == "vengeful":
         solved = ballot is not None and (ballot.get("result") or {}).get("result") == "solved"
-        hearings = [o for o in opps if o["key"] == "formal_hearing" and o["status"] == "closed"]
+        grievance = private.get("grievance") or {}
+        target = grievance.get("target_account_id")
+        hearings = [o for o in opps if o["key"] == "formal_hearing" and o["status"] == "closed"
+                    and (target is None or o.get("target") == target)]
         return {
             "accountability": _point(solved,
                 "The House correctly named the Killer and motive."
                 if solved else "The House has not (yet) solved the case."),
             "redress_process": _point(hearings,
-                "A formal hearing was opened and completed."
-                if hearings else "No formal hearing has been completed."),
+                "A formal hearing for the guest named in the grievance reached a result."
+                if hearings else
+                "No formal hearing for the guest named in the grievance has reached a result."),
         }
 
     return {}
@@ -158,8 +168,11 @@ def _agenda_points(agenda, eff, events, ballot, killer, closed, game_events):
 # ---------------------------------------------------------------- judgement
 
 def _judgement_points(eff, actions, events_game):
+    """PROVISIONAL. No action counts: each point needs a guest to have done
+    something with what the Archivist put in front of them."""
     plans = list(eff["plans"].values())
-    effective = [p for p in plans if p["status"] == "effective"]
+    opps = list(eff["opportunities"].values())
+
     def records(value):
         return value.values() if isinstance(value, dict) else (value or [])
 
@@ -169,7 +182,6 @@ def _judgement_points(eff, actions, events_game):
         if isinstance(r, dict) and r.get("status") == "strategic_failure"
     ]
     strategic_failures += [p for p in plans if p["status"] == "strategic_failure"]
-    days = {p["day"] for p in effective}
 
     used = {
         e.get("metadata", {}).get("evidence_id")
@@ -180,34 +192,49 @@ def _judgement_points(eff, actions, events_game):
            if info.get("action_id") in DISCRETIONARY_RELEASES}
     relevant = own & used
 
+    taken_up = [o for o in opps if o["kind"] == "challenge"
+                and any(r.get("accepted") for r in o.get("responses", {}).values())]
+    judged = bool(taken_up) and not strategic_failures
+
+    if judged:
+        taken_reason = "A guest chose to take up an opportunity the Archivist opened, and no action misfired."
+    elif strategic_failures:
+        taken_reason = "An Archivist action ended as a strategic failure."
+    else:
+        taken_reason = "No guest has taken up an opportunity the Archivist opened yet."
+
     return {
         "relevant_release": _point(relevant,
             "A record the Archivist released was later used by a guest in a challenge or discovery."
             if relevant else "No Archivist-released record has been used by a guest yet."),
-        "disciplined_play": _point(
-            not strategic_failures and len(effective) >= 3 and len(days) >= 2,
-            f"{len(effective)} effective actions over {len(days)} days, "
-            f"{len(strategic_failures)} strategic failures (need 3+, 2+ days, none failed)."),
+        "opportunity_taken_up": _point(judged, taken_reason),
     }
 
 
 def _consequence_points(eff, ballot_opened):
+    """PROVISIONAL. Judged on what happened to the consequences the Archivist
+    created, never on how many there were."""
     opps = list(eff["opportunities"].values())
     complications = [o for o in opps if o["kind"] == "complication"]
-    challenges = [o for o in opps if o["kind"] == "challenge" and o.get("target")]
+    personal = [o for o in opps if o["kind"] == "challenge" and o.get("target")]
 
-    def settled(items):
-        return items and all(o["status"] == "closed" for o in items)
+    engaged = [o for o in complications if o.get("responses")]
+    all_closed = all(o["status"] == "closed" for o in complications)
+    answered = [o for o in personal if o.get("result") in ("accepted", "declined")]
+    none_open = all(o["status"] == "closed" for o in personal)
+
+    settled = ballot_opened and bool(engaged) and all_closed
+    concluded = ballot_opened and bool(answered) and none_open
 
     return {
-        "complications_settled": _point(ballot_opened and settled(complications),
-            "Every complication was settled before the final ballot opened."
-            if ballot_opened and settled(complications)
-            else "Needs at least one complication, all settled before the ballot."),
-        "offers_concluded": _point(ballot_opened and settled(challenges),
-            "Every personal challenge or hearing reached a result before the ballot."
-            if ballot_opened and settled(challenges)
-            else "Needs at least one personal challenge, all concluded before the ballot."),
+        "complications_settled": _point(settled,
+            "Guests engaged with a complication the Archivist created, and none was left open at the ballot."
+            if settled else
+            "Needs a complication that guests engaged with, and none still open when the ballot opens."),
+        "offers_concluded": _point(concluded,
+            "A guest gave an answer to a personal challenge or hearing, and none was left open at the ballot."
+            if concluded else
+            "Needs a personal challenge or hearing that its guest answered, and none still open when the ballot opens."),
     }
 
 
@@ -228,7 +255,8 @@ def archivist_score(game_id):
         game_events = []
 
     parts = {
-        "agenda": _agenda_points(agenda, eff, events, ballot, _true_killer(game_id), closed, game_events),
+        "agenda": _agenda_points(agenda, eff, events, ballot, _true_killer(game_id), closed,
+                                 game_events, private),
         "strategic_judgement": _judgement_points(eff, _action_state(game_id), game_events),
         "consequence_management": _consequence_points(eff, bool(ballot_file.get("opened"))),
     }
