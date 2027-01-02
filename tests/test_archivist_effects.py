@@ -284,6 +284,27 @@ class EffectTests(unittest.TestCase):
             eff, True, "2027-01-02T12:00:00Z"
         )
         self.assertFalse(result["offers_concluded"]["earned"])
+
+    def test_declined_contested_record_does_not_count_as_settled(self):
+        eff = {
+            "opportunities": {
+                "contested": {
+                    "kind": "complication",
+                    "key": "contested_record",
+                    "status": "closed",
+                    "result": "expired",
+                    "closed_at": "2027-01-02T11:00:00Z",
+                    "closes_at": "2027-01-02T11:00:00Z",
+                    "responses": {
+                        "ben": {"accepted": False}
+                    },
+                }
+            }
+        }
+        result = _consequence_points(
+            eff, True, "2027-01-02T12:00:00Z"
+        )
+        self.assertFalse(result["complications_settled"]["earned"])
     def test_sealed_ballot_is_never_read_for_scoring(self):
         game_store.write_game_json(GAME, "final_ballot.json", dict(
             opened=True, sealed=True, ballots={"ben": {"killer": "x", "motive": "y"}}))
