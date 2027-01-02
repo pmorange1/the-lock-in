@@ -41,6 +41,10 @@ app = FastAPI(
     description="API + Archivist Companion + Player app for The Lock-In",
     version="0.8.0",
 )
+
+from account_transfer import router as account_transfer_router
+app.include_router(account_transfer_router)
+
 _scheduler_task = None
 
 
@@ -59,6 +63,11 @@ async def scheduled_release_worker():
                     f"Scheduled releases: "
                     f"{result['released']} released."
                 )
+
+            from lockin.archivist_effects import process_all_games
+            actions = await asyncio.to_thread(process_all_games)
+            if actions:
+                print(f"Archivist actions: {actions} took effect.")
 
         except Exception as error:
             print(f"Scheduled release worker error: {error}")
@@ -431,7 +440,8 @@ async def protect_gm_endpoints(request: Request, call_next):
         "/api/gm/auth/me",
         "/api/gm/auth/logout",
         "/api/gm/auth/owner-login",
-        "/api/gm/auth/owner-change-password"
+        "/api/gm/auth/owner-change-password",
+        "/api/gm/storage-diagnostic",
     }
 
     # GM-only data and management endpoints.
@@ -592,6 +602,87 @@ def health():
         "player_accounts_count": accounts_count,
         
     }
+  
+@app.get("/api/gm/storage-diagnostic")
+def storage_diagnostic():
+    """Read-only inventory of database files."""
+    roots = [DATA, ROOT]
+    found = []
+
+    for root in roots:
+        if not root.exists():
+            continue
+
+        for current, dirs, files in os.walk(
+            root, followlinks=False
+        ):
+            dirs[:] = [
+                d for d in dirs
+                if not (Path(current) / d).is_symlink()
+            ]
+
+            for filename in files:
+                path = Path(current) / filename
+
+                if path.suffix.lower() not in (
+                    ".db", ".sqlite", ".sqlite3"
+                ):
+                    continue
+
+                try:
+                    if path.is_symlink() or not path.is_file():
+                        continue
+
+                    item = {
+                        "location": str(path.relative_to(root)),
+                        "root": str(root),
+                        "size_bytes": path.stat().st_size,
+                        "modified": path.stat().st_mtime,
+                        "tables": [],
+                        "account_count": None,
+                    }
+
+                    uri = path.resolve().as_uri() + "?mode=ro"
+                    db = sqlite3.connect(
+                        uri, uri=True, timeout=3
+                    )
+
+                    try:
+                        db.execute("PRAGMA query_only = ON")
+
+                        tables = db.execute(
+                            "SELECT name FROM sqlite_master "
+                            "WHERE type='table' ORDER BY name"
+                        ).fetchall()
+
+                        item["tables"] = [
+                            row[0] for row in tables
+                        ]
+
+                        if "player_accounts" in item["tables"]:
+                            item["account_count"] = db.execute(
+                                "SELECT COUNT(*) "
+                                "FROM player_accounts"
+                            ).fetchone()[0]
+
+                    finally:
+                        db.close()
+
+                    found.append(item)
+
+                except Exception as error:
+                    found.append({
+                        "location": str(path),
+                        "error": type(error).__name__,
+                    })
+
+    return {
+        "ok": True,
+        "read_only": True,
+        "databases_found": len(found),
+        "databases": found,
+    }
+
 
 
 @app.get("/api/cases")
@@ -947,6 +1038,9 @@ def gm_ability_log():
 
 from player_routes import register_player_routes
 register_player_routes(app, load_json, require_scenario)
+
+from lockin.archivist_action_routes import router as archivist_action_router
+app.include_router(archivist_action_router)
 
 from location_images import register_location_routes
 register_location_routes(app)

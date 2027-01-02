@@ -1,9 +1,8 @@
-
 name: checks
 
 on:
   push:
-    branches: [main]
+    branches: [main, v2-foundation]
   pull_request:
   workflow_dispatch:
 
@@ -38,3 +37,6 @@ jobs:
 
       - name: Scenario generation and validation
         run: python case_tools.py check-all
+
+      - name: v2 foundation tests
+        run: python -m unittest discover tests -v

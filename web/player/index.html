@@ -140,6 +140,44 @@
     <div id="activePlayerDossier"></div>
   </div>
   
+  <div class="card" id="accountHouseOpportunitiesPanel" hidden>
+    <p class="eyebrow red">THE HOUSE ASKS</p>
+    <h3>Open questions and offers</h3>
+    <p class="muted small">Taking part is always your choice. Declining costs nothing.
+      Replies here are posted to the House, not to anyone's private messages.</p>
+    <div id="accountHouseOpportunitiesList"></div>
+  </div>
+
+  <div class="card" id="accountSealedBallotPanel" hidden>
+    <p class="eyebrow red">THE SEALED BALLOT</p>
+    <h3>Name the Killer and the motive</h3>
+    <p id="accountSealedBallotStatus" class="muted small"></p>
+    <div id="accountSealedBallotForm" hidden>
+      <label>Who is the Killer?
+        <select id="accountSealedBallotKiller">
+          <option value="">Choose a guest</option>
+        </select>
+      </label>
+      <fieldset class="ballot-motives">
+        <legend>What was the motive?</legend>
+        <div id="accountSealedBallotMotives"></div>
+      </fieldset>
+      <label>
+        <input type="checkbox" id="accountSealedBallotAbstain">
+        I abstain (my ballot names no one)
+      </label>
+      <fieldset class="ballot-motives" id="accountSealedBallotStakeWrap" hidden>
+        <legend>What was the Archivist protecting? <span class="muted small">(optional)</span></legend>
+        <p class="muted small">Locked with your ballot. The Archivist can't see any answer until the game closes.</p>
+        <div id="accountSealedBallotStake"></div>
+      </fieldset>
+      <p id="accountSealedBallotError" class="error" hidden></p>
+      <button type="button" class="btn" id="btnAccountSealedBallot">Lock my ballot</button>
+      <p class="muted small">Once locked, your ballot and your answer can't be changed.</p>
+    </div>
+    <div id="accountSealedBallotReceipt" hidden></div>
+  </div>
+
   <div class="card" id="accountFinalVotePanel" hidden>
     <p class="eyebrow red">DAY 5 — FINAL VOTE</p>
     <h3>Submit your final answer</h3>

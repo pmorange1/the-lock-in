@@ -241,6 +241,8 @@ async function loadActiveGame() {
     }
     await loadAccountGameReleases(result.game_id);
     await loadAccountFinalVote(result.game_id);
+    await loadAccountHouseOpportunities(result.game_id);
+    await loadAccountSealedBallot(result.game_id);
     await loadAccountMoments(result.game_id);
 
     if (ACCOUNT_RELEASES_TIMER) {
@@ -344,6 +346,200 @@ async function loadAccountGameReleases(gameId) {
     } finally {
       ACCOUNT_RELEASES_REFRESHING = false;
     }
+  }
+
+  // ---------------------------------------------------------------- House opportunities
+  async function loadAccountHouseOpportunities(gameId) {
+    var panel = $("accountHouseOpportunitiesPanel");
+    var list = $("accountHouseOpportunitiesList");
+    if (!panel || !list || !gameId) return;
+    var result;
+    try {
+      result = await accountRequest(
+        "/api/account/games/" + encodeURIComponent(gameId) + "/house-opportunities", null);
+    } catch (e) {
+      panel.hidden = true;
+      return;
+    }
+    var opps = Object.keys(result.opportunities || {}).map(function (k) {
+      return result.opportunities[k];
+    }).filter(function (o) { return o.kind === "challenge" || o.key === "contested_record"; });
+    panel.hidden = !opps.length;
+    if (!opps.length) return;
+    opps.sort(function (a, b) { return (b.opened_at || "").localeCompare(a.opened_at || ""); });
+    var published = result.published || [];
+    list.innerHTML = opps.map(function (o) {
+      var mine = o.my_response;
+      var open = o.status === "open" && !mine;
+      var isPublic = !o.target;
+      var closes = o.closes_at ? new Date(o.closes_at).toLocaleString([], {
+        weekday: "short", hour: "2-digit", minute: "2-digit" }) : "";
+      var html = '<div class="house-opp" data-opp="' + esc(o.opportunity_id) + '">';
+      html += '<p>' + esc(o.text) + '</p>';
+      html += '<p class="muted small">' + esc(o.counterplay || "") +
+        (o.status === "open" ? " Closes " + esc(closes) + "." : " Closed.") + '</p>';
+      if ((o.replies || []).length) {
+        html += '<ul class="house-replies">' + o.replies.map(function (r) {
+          return '<li><strong>' + esc(r.mine ? "You" : r.name) + '</strong> ' + esc(r.text) + '</li>';
+        }).join("") + '</ul>';
+      }
+      if (mine) {
+        html += '<p class="muted small">' + (mine.accepted ?
+          (mine.reply ? "You replied." : "You took part.") : "You declined.") + '</p>';
+      } else if (open && o.key === "contested_record") {
+        html += '<label>Cite a second published record<select data-second>' +
+          '<option value="">Choose a record</option>' +
+          published.filter(function (p) { return p.id !== o.evidence_id; }).map(function (p) {
+            return '<option value="' + esc(p.id) + '">' + esc(p.title) + '</option>';
+          }).join("") + '</select></label>' +
+          '<button type="button" class="btn" data-act="accept">Cite it</button>';
+      } else if (open && isPublic) {
+        var needs = o.key === "open_question";
+        html += '<label>' + (needs ? "Your reply to the House" : "Add a reply to the House (optional)") +
+          '<textarea rows="3" maxlength="600" data-reply></textarea></label>' +
+          '<div class="row"><button type="button" class="btn" data-act="accept">' +
+          (needs ? "Post reply" : "Take part") + '</button>' +
+          '<button type="button" class="btn secondary" data-act="decline">Decline</button></div>';
+      } else if (open) {
+        html += '<div class="row"><button type="button" class="btn" data-act="accept">Accept</button>' +
+          '<button type="button" class="btn secondary" data-act="decline">Decline</button></div>';
+      }
+      html += '<p class="error" data-err hidden></p></div>';
+      return html;
+    }).join("");
+    list.querySelectorAll("[data-act]").forEach(function (button) {
+      button.onclick = async function () {
+        var card = button.closest("[data-opp]");
+        var err = card.querySelector("[data-err]");
+        var replyBox = card.querySelector("[data-reply]");
+        var second = card.querySelector("[data-second]");
+        var accept = button.getAttribute("data-act") === "accept";
+        err.hidden = true;
+        button.disabled = true;
+        try {
+          await accountRequest(
+            "/api/account/games/" + encodeURIComponent(gameId) + "/house-opportunities/" +
+            encodeURIComponent(card.getAttribute("data-opp")) + "/respond",
+            {
+              accepted: accept,
+              reply: accept && replyBox ? replyBox.value : null,
+              second_evidence_id: accept && second ? second.value || null : null
+            });
+          toast(accept ? "Sent to the House." : "Declined. No penalty.");
+          await loadAccountHouseOpportunities(gameId);
+        } catch (e) {
+          err.textContent = e.message || "Could not send that.";
+          err.hidden = false;
+          button.disabled = false;
+        }
+      };
+    });
+  }
+
+  // ---------------------------------------------------------------- sealed ballot
+  function renderChoices(host, name, options, selected, withNone) {
+    var rows = (withNone ? [{ key: "", label: "No answer" }] : []).concat(options || []);
+    host.innerHTML = rows.map(function (o) {
+      return '<label class="choice"><input type="radio" name="' + name + '" value="' + esc(o.key) + '"' +
+        ((selected || "") === o.key ? " checked" : "") + '> ' + esc(o.label) + '</label>';
+    }).join("");
+  }
+
+  async function loadAccountSealedBallot(gameId) {
+    var panel = $("accountSealedBallotPanel");
+    if (!panel || !gameId) return;
+    var ballot;
+    try {
+      ballot = (await accountRequest(
+        "/api/account/games/" + encodeURIComponent(gameId) + "/final-ballot", null)).ballot;
+    } catch (e) {
+      panel.hidden = true;
+      return;
+    }
+    var mine = ballot.my_ballot;
+    if (!ballot.open && !mine && ballot.sealed) { panel.hidden = true; return; }
+    panel.hidden = false;
+    var form = $("accountSealedBallotForm");
+    var receipt = $("accountSealedBallotReceipt");
+    var status = $("accountSealedBallotStatus");
+    var names = {};
+    (ballot.suspects || []).forEach(function (g) { names[g.account_id] = g.name; });
+    var motives = {};
+    (ballot.options || []).forEach(function (o) { motives[o.key] = o.label; });
+    var stake = ballot.stake_question;
+
+    if (mine) {
+      form.hidden = true;
+      receipt.hidden = false;
+      var stakeLine = "";
+      if (stake) {
+        var picked = (stake.options || []).filter(function (o) { return o.key === ballot.my_stake_guess; })[0];
+        stakeLine = '<p class="muted small">What the Archivist was protecting: ' +
+          esc(picked ? picked.label : "you didn't answer") + '</p>';
+      }
+      receipt.innerHTML = '<p><strong>Your ballot is locked.</strong></p>' +
+        (mine.abstain ? '<p>You abstained.</p>' :
+          '<p>Killer: ' + esc(names[mine.killer] || "Guest") + '<br>Motive: ' +
+          esc(motives[mine.motive] || mine.answer || "") + '</p>') + stakeLine;
+      status.textContent = ballot.sealed ? "Ballots stay sealed until the reveal." : "The ballot has been revealed.";
+      if (!ballot.sealed && ballot.result) {
+        receipt.innerHTML += '<p class="muted small">House result: ' + esc(ballot.result.result || "") + '</p>';
+      }
+      return;
+    }
+    if (!ballot.sealed) {
+      form.hidden = true;
+      receipt.hidden = false;
+      status.textContent = "Voting has closed.";
+      receipt.innerHTML = '<p class="muted small">You did not lock a ballot.</p>';
+      return;
+    }
+    receipt.hidden = true;
+    form.hidden = false;
+    status.textContent = "One ballot each. It stays sealed until the reveal; no one can see how you voted.";
+    var killer = $("accountSealedBallotKiller");
+    killer.innerHTML = '<option value="">Choose a guest</option>' + (ballot.suspects || []).map(function (g) {
+      return '<option value="' + esc(g.account_id) + '">' + esc(g.name) + '</option>';
+    }).join("");
+    renderChoices($("accountSealedBallotMotives"), "ballotMotive", ballot.options, null, false);
+    $("accountSealedBallotStakeWrap").hidden = !stake;
+    if (stake) renderChoices($("accountSealedBallotStake"), "ballotStake", stake.options, "", true);
+    var abstain = $("accountSealedBallotAbstain");
+    abstain.checked = false;
+    abstain.onchange = function () {
+      killer.disabled = abstain.checked;
+      $("accountSealedBallotMotives").querySelectorAll("input").forEach(function (i) { i.disabled = abstain.checked; });
+    };
+    abstain.onchange();
+    var button = $("btnAccountSealedBallot");
+    button.disabled = false;
+    button.onclick = async function () {
+      var err = $("accountSealedBallotError");
+      err.hidden = true;
+      var motive = document.querySelector('input[name="ballotMotive"]:checked');
+      var guess = document.querySelector('input[name="ballotStake"]:checked');
+      if (!abstain.checked && (!killer.value || !motive)) {
+        err.textContent = "Choose a Killer and a motive, or abstain.";
+        err.hidden = false;
+        return;
+      }
+      if (!window.confirm("Lock your ballot? It can't be changed afterwards.")) return;
+      button.disabled = true;
+      try {
+        await accountRequest("/api/account/games/" + encodeURIComponent(gameId) + "/final-ballot", {
+          killer: abstain.checked ? null : killer.value,
+          motive: abstain.checked ? null : motive.value,
+          abstain: abstain.checked,
+          archivist_stake: guess && guess.value ? guess.value : null
+        });
+        toast("Ballot locked.");
+        await loadAccountSealedBallot(gameId);
+      } catch (e) {
+        err.textContent = e.message || "Could not lock your ballot.";
+        err.hidden = false;
+        button.disabled = false;
+      }
+    };
   }
   async function loadAccountFinalVote(gameId) {
   var panel = $("accountFinalVotePanel");
@@ -494,6 +690,8 @@ async function loadAccountGameReleases(gameId) {
     );
 
     await loadAccountFinalVote(ACCOUNT_GAME_ID);
+    await loadAccountHouseOpportunities(ACCOUNT_GAME_ID);
+    await loadAccountSealedBallot(ACCOUNT_GAME_ID);
 
     accountMessage(
       "accountFinalVoteReceipt",
@@ -507,6 +705,8 @@ async function loadAccountGameReleases(gameId) {
     );
 
     await loadAccountFinalVote(ACCOUNT_GAME_ID);
+    await loadAccountHouseOpportunities(ACCOUNT_GAME_ID);
+    await loadAccountSealedBallot(ACCOUNT_GAME_ID);
   }
 }
   
@@ -1063,6 +1263,11 @@ function mountAccountVotingPanels() {
     host.appendChild(moments);
   }
 
+  // These two show themselves only when the game has something in them.
+  ["accountHouseOpportunitiesPanel", "accountSealedBallotPanel"].forEach(function (id) {
+    if ($(id)) host.appendChild($(id));
+  });
+
   if (finalVote) {
     finalVote.hidden = false;
     host.appendChild(finalVote);
@@ -1614,6 +1819,8 @@ function tab(name, skipLoad) {
     if (ACCOUNT_TOKEN && ACCOUNT_GAME_ID) {
       loadAccountMoments(ACCOUNT_GAME_ID);
       loadAccountFinalVote(ACCOUNT_GAME_ID);
+      loadAccountHouseOpportunities(ACCOUNT_GAME_ID);
+      loadAccountSealedBallot(ACCOUNT_GAME_ID);
     } else {
       loadMoments();
     }
@@ -2342,7 +2549,7 @@ async function loadConversationPlayers() {
   }
 }
 async function loadMoments() {
-  var names = [];
+  var names = [], archivistName = "";
   try {
     if (!ACCOUNT_TOKEN || !ACCOUNT_GAME_ID) return;
     var gamePath = "/api/account/games/" + encodeURIComponent(ACCOUNT_GAME_ID);
@@ -2350,11 +2557,14 @@ async function loadMoments() {
     var me = String((ME && ME.name) || "").toLowerCase();
     var playerList = p.cast || [];
     names = playerList.map(function (x) { return typeof x === "string" ? x : x.name; }).filter(function (n) { return n && n.toLowerCase() !== me; });
+    archivistName = p.archivist && String(p.archivist).toLowerCase() !== me ? String(p.archivist) : "";
   } catch (e) { toast(e.message); }
   var opts = '<option value="">Choose\u2026</option>' + names.map(function (n) { return '<option value="' + esc(n) + '">' + esc(n) + "</option>"; }).join("");
   ["suspectA", "suspectB", "finalVote"].forEach(function (id) { var el = $(id); if (el) el.innerHTML = opts; });
-  setHtml("finalExposed", names.length ? '<p class="muted small">Whose secrets did you uncover? (optional)</p>' + names.map(function (n) {
-    return '<label class="check-row"><input type="checkbox" value="' + esc(n) + '"><span>' + esc(n) + "</span></label>";
+  var exposable = names.map(function (n) { return { value: n, label: n }; });
+  if (archivistName) exposable.push({ value: archivistName, label: archivistName + " (the Archivist)" });
+  setHtml("finalExposed", exposable.length ? '<p class="muted small">Whose secrets did you uncover? (optional)</p>' + exposable.map(function (o) {
+    return '<label class="check-row"><input type="checkbox" value="' + esc(o.value) + '"><span>' + esc(o.label) + "</span></label>";
   }).join("") : "");
   var m = {}, fv = null;
   try {
