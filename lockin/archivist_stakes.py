@@ -9,6 +9,9 @@ Both are drawn once, during case generation, from the game's seeded random
 generator, and saved only in the Archivist's private file. Nothing here
 changes the murder truth, the evidence or any guest's knowledge.
 
+The Loyal Archivist gets a procedural issue instead: a filing error
+written into the scenario (see create_procedural_issue).
+
 How they are judged (docs/design/ARCHIVIST_ACHIEVEMENTS.md):
 - A stake counts as disclosed when at least EXPOSURE_THRESHOLD guests pick it
   correctly on the optional final-ballot question and they are more than half
@@ -101,8 +104,39 @@ def create_grievance(foundation_key, guest_ids, killer_id, account_for, rng):
     }
 
 
-def create_for_agenda(agenda_key, foundation_key, guest_ids, killer_id, account_for, rng):
+def create_procedural_issue(guest_ids, account_for, evidence, rng):
+    """The Loyal Archivist's pre-game procedural problem: a filing error that
+    keeps one guest from receiving one House record on Day 2 or 3. It becomes
+    a server-recorded access failure when that day's House opens, and the
+    Archivist can restore the guest's access. Restoring needs nothing from
+    the guest, so no one has to cooperate."""
+    records = sorted(
+        (item for item in evidence or []
+         if isinstance(item, dict) and item.get("truth_status") != "solution_fact"
+         and "house_release" in (item.get("discovery_routes") or [])),
+        key=lambda item: item["id"])
+    if not records:
+        return None
+    item = rng.choice(records)
+    guest = rng.choice(sorted(guest_ids))
+    day = rng.choice([2, 3])
+    return {
+        "issue_id": "scenario-filing-error",
+        "day": day,
+        "guest_id": guest,
+        "account_id": account_for[guest],
+        "evidence_id": item["id"],
+        "summary": (f"A filing error: guest {guest}'s copy of the House record "
+                    f"'{item.get('title', item['id'])}' was never delivered on Day {day}."),
+    }
+
+
+def create_for_agenda(agenda_key, foundation_key, guest_ids, killer_id, account_for, rng,
+                      evidence=None):
     """Whatever the assigned agenda needs before the game begins (or nothing)."""
+    if agenda_key == "loyal":
+        issue = create_procedural_issue(guest_ids, account_for, evidence, rng)
+        return {"procedural_issues": [issue]} if issue else {}
     if agenda_key == "self_interested":
         return {"stake": create_stake(foundation_key, rng)}
     if agenda_key == "vengeful":

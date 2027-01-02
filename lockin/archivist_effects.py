@@ -40,7 +40,16 @@ EMPTY = dict(
     connections=[],
     opportunities={},
     insights=[],
+    issues={},
 )
+
+# Actions whose effect is delivering a record: if delivery fails, a guest
+# has lost access to that record, which is a recorded access failure.
+RECORD_ACTIONS = {
+    "information_release", "accelerated_information_release", "publish_evidence",
+}
+ISSUE_WINDOW_HOURS = 24
+REPLY_LIMIT = 600
 
 # Fixed procedural wording: the House never improvises rule text.
 PROCEDURAL_NOTICES = {
@@ -109,7 +118,7 @@ COMPLICATIONS = {
 }
 
 INTERVENTIONS = {
-    "restore_access": "Restore a guest's access to a record after a verified failure.",
+    "restore_access": "Restore access to a record after a recorded access failure (choose the issue).",
     "extend_window": "Extend an open opportunity or complication by 12 hours.",
 }
 
@@ -176,6 +185,96 @@ def _releasable(item):
     )
 
 
+# ---------------------------------------------------------------- procedural issues
+#
+# A procedural issue is a failure the server recorded itself: a delivery
+# that failed (technical failure of an Archivist action) or a filing error
+# written into the scenario before the game (Loyal agenda). The Loyal
+# achievements can only be earned by resolving one of these.
+
+def _issues(state):
+    return state.setdefault("issues", {})
+
+
+def outcome_fingerprint(game_id):
+    """Hash of the canonical outcome: the murder truth and the final ballot.
+    A resolution is verified when this is the same before and after it."""
+    import hashlib
+    import json
+    mystery = read_game_json(game_id, "mystery.json", {}) or {}
+    ballot = read_game_json(game_id, "final_ballot.json", None) or {}
+    canonical = dict(truth=mystery.get("truth"), ballots=ballot.get("ballots"),
+                     result=ballot.get("result"))
+    return hashlib.sha256(json.dumps(canonical, sort_keys=True).encode()).hexdigest()
+
+
+def _record_issue(game_id, state, issue_id, kind, now, source, summary,
+                  evidence_id=None, affected="all", action_id=None, params=None):
+    issues = _issues(state)
+    if issue_id in issues:
+        return issues[issue_id]
+    issues[issue_id] = dict(
+        issue_id=issue_id, kind=kind, source=source, summary=summary,
+        evidence_id=evidence_id, affected=affected if affected == "all" else sorted(affected),
+        action_id=action_id, params=deepcopy(params) if params else None,
+        recorded_at=_iso(now), respond_by=_iso(now + timedelta(hours=ISSUE_WINDOW_HOURS)),
+        status="open", restored=[], resolution=None, acknowledged=None,
+        fingerprint=outcome_fingerprint(game_id),
+    )
+    return issues[issue_id]
+
+
+def _failure_issue(game_id, state, plan, now):
+    """Record the access or delivery failure behind a technical failure."""
+    p = plan["params"]
+    rid = plan["reservation_id"]
+    if plan["action_id"] in RECORD_ACTIONS:
+        recipient = p.get("recipient_account_id")
+        _record_issue(game_id, state, f"failure-{rid}", "access_failure", now, "technical_failure",
+                      "A House record failed to reach %s." % ("one guest" if recipient else "the House"),
+                      evidence_id=p["evidence_id"],
+                      affected=[recipient] if recipient else "all",
+                      action_id=plan["action_id"], params=p)
+    else:
+        _record_issue(game_id, state, f"failure-{rid}", "delivery_failure", now, "technical_failure",
+                      "A House notice or opportunity failed to post.",
+                      action_id=plan["action_id"], params=p)
+
+
+def _resolve(game_id, issue, now, how, reservation_id):
+    issue.update(status="resolved", resolution=dict(
+        how=how, reservation_id=reservation_id, at=_iso(now),
+        in_time=_parse(issue["respond_by"]) >= now,
+        outcome_unchanged=outcome_fingerprint(game_id) == issue["fingerprint"]))
+
+
+def _scripted_issue_times(game_id):
+    """When each scenario issue becomes real: its day's House opening."""
+    from zoneinfo import ZoneInfo
+    private = read_game_json(game_id, "archivist_private.json", {}) or {}
+    schedule = read_game_json(game_id, "master_schedule.json", []) or []
+    opens = {e.get("day"): e.get("send_at") for e in schedule
+             if isinstance(e, dict) and e.get("event_type") == "house_open"}
+    out = []
+    for issue in private.get("procedural_issues") or []:
+        send_at = opens.get(issue.get("day"))
+        if not send_at:
+            continue
+        at = datetime.strptime(send_at, "%Y-%m-%d %H:%M").replace(
+            tzinfo=ZoneInfo("Europe/London")).astimezone(timezone.utc)
+        out.append((issue, at))
+    return out
+
+
+def activate_scripted_issues(game_id, state, now):
+    """Record scenario issues whose time has come (called with state held)."""
+    for issue, at in _scripted_issue_times(game_id):
+        if at <= now and issue["issue_id"] not in _issues(state):
+            _record_issue(game_id, state, issue["issue_id"], "access_failure", at, "scenario",
+                          issue["summary"], evidence_id=issue["evidence_id"],
+                          affected=[issue["account_id"]])
+
+
 # ---------------------------------------------------------------- validation
 
 def _need(params, key):
@@ -239,6 +338,16 @@ def _validate(game_id, action_id, params, state):
     elif action_id == "procedural_announcement":
         if _need(params, "notice") not in PROCEDURAL_NOTICES:
             raise ArchivistEffectError("Unknown procedural notice.")
+        if params["notice"] == "correction_notice":
+            issue = _issues(state).get(_need(params, "issue_id"))
+            if issue is None:
+                raise ArchivistEffectError(
+                    "A correction notice must name a recorded procedural issue.")
+            if issue["status"] != "resolved":
+                raise ArchivistEffectError(
+                    "Resolve the issue before posting its correction notice.")
+            if issue.get("acknowledged"):
+                raise ArchivistEffectError("That correction has already been posted.")
     elif action_id == "information_announcement":
         published_id()
     elif action_id in ("standard_challenge", "special_challenge"):
@@ -267,9 +376,23 @@ def _validate(game_id, action_id, params, state):
         if kind not in INTERVENTIONS:
             raise ArchivistEffectError("Unknown intervention.")
         if kind == "restore_access":
-            releasable_id()
-            guest()
-            _need(params, "failure_reference")
+            # Only a failure the server itself recorded can be restored.
+            # A reference typed by the Archivist is never enough.
+            params.pop("failure_reference", None)
+            issue = _issues(state).get(_need(params, "issue_id"))
+            if issue is None or issue["kind"] != "access_failure":
+                raise ArchivistEffectError("Choose a recorded access failure.")
+            if issue["status"] != "open":
+                raise ArchivistEffectError("That access failure is already resolved.")
+            params["evidence_id"] = issue["evidence_id"]
+            if issue["affected"] == "all":
+                params.pop("recipient_account_id", None)
+            else:
+                params["recipient_account_id"] = guest()
+                if params["recipient_account_id"] not in issue["affected"]:
+                    raise ArchivistEffectError("That guest was not affected by this failure.")
+                if params["recipient_account_id"] in issue["restored"]:
+                    raise ArchivistEffectError("That guest's access is already restored.")
         else:
             opp = state["opportunities"].get(_need(params, "opportunity_id"))
             if opp is None or opp["status"] != "open":
@@ -409,6 +532,8 @@ def _apply(game_id, plan, state, deliver, now):
         return f"Connected '{a}' and '{b}'."
     if action == "procedural_announcement":
         deliver(game_id, "announcement", PROCEDURAL_NOTICES[p["notice"]])
+        if p["notice"] == "correction_notice":
+            _issues(state)[p["issue_id"]]["acknowledged"] = dict(at=_iso(now), reservation_id=rid)
         return "Posted the '%s' notice." % p["notice"].replace("_", " ")
     if action == "information_announcement":
         item = evidence[p["evidence_id"]]
@@ -437,8 +562,15 @@ def _apply(game_id, plan, state, deliver, now):
         return "Started the '%s' complication." % p["complication"].replace("_", " ")
     if action == "major_intervention":
         if p["intervention"] == "restore_access":
-            publish(p["evidence_id"], p["recipient_account_id"])
-            return "Restored one guest's access to '%s'." % evidence[p["evidence_id"]]["title"]
+            issue = _issues(state)[p["issue_id"]]
+            recipient = p.get("recipient_account_id")
+            publish(p["evidence_id"], recipient)
+            if recipient:
+                issue["restored"].append(recipient)
+            if issue["affected"] == "all" or set(issue["restored"]) >= set(issue["affected"]):
+                _resolve(game_id, issue, now, "restore_access", rid)
+            return "Restored %s access to '%s'." % (
+                "one guest's" if recipient else "the House's", evidence[p["evidence_id"]]["title"])
         opp = state["opportunities"][p["opportunity_id"]]
         if opp["status"] != "open":
             raise ArchivistEffectError("That opportunity has already closed.")
@@ -491,12 +623,23 @@ def execute_plan(game_id, reservation_id, deliver=None, now=None):
         except Exception as error:  # delivery or storage outside the Archivist's control
             plan["status"] = "technical_failure"
             plan["failure"] = str(error)[:200]
+            _failure_issue(game_id, state, plan, now)
             failed = True
         else:
             failed = False
             plan["status"] = "effective"
             plan["effective_at"] = _iso(now)
             plan["summary"] = summary
+            for issue in _issues(state).values():
+                if issue["status"] != "open":
+                    continue
+                same = (issue.get("action_id") == plan["action_id"]
+                        and issue.get("params") == plan["params"])
+                # A failed notice is resolved by posting it again; a failed
+                # record release by releasing that same record again.
+                if same and (issue["kind"] == "delivery_failure"
+                             or plan["action_id"] in RECORD_ACTIONS):
+                    _resolve(game_id, issue, now, "reissued", reservation_id)
             state["effects"].append(dict(
                 reservation_id=reservation_id, action_id=plan["action_id"],
                 day=plan["day"], at=_iso(now), summary=summary))
@@ -522,10 +665,12 @@ def run_due_actions(game_id, now=None, deliver=None):
             if plan["status"] == "scheduled" and plan["release_at"]
             and _parse(plan["release_at"]) <= now
         ]
+        activate_scripted_issues(game_id, state, now)
         for opp in state["opportunities"].values():
             if opp["status"] == "open" and _parse(opp["closes_at"]) <= now:
                 opp["status"] = "closed"
                 opp["result"] = opp["result"] or "expired"
+                opp["closed_at"] = opp["closes_at"]
     results = []
     for rid in sorted(due):
         try:
@@ -550,10 +695,18 @@ def process_all_games(now=None):
 # ---------------------------------------------------------------- guest responses
 
 def respond_to_opportunity(game_id, opportunity_id, account_id, accept,
-                           second_evidence_id=None, deliver=None, now=None):
-    """A guest takes part in (or declines) an opportunity or complication."""
+                           second_evidence_id=None, deliver=None, now=None, reply=None):
+    """A guest takes part in (or declines) an opportunity or complication.
+
+    Public challenges take an optional written reply, which joins that
+    opportunity's House discussion. Declining never costs anything. Replies
+    live only on the opportunity: nothing here reads or writes private
+    conversations."""
     deliver = deliver or _default_deliver
     now = now or _now()
+    reply = (reply or "").strip() or None
+    if reply is not None and len(reply) > REPLY_LIMIT:
+        raise ArchivistEffectError(f"Keep your reply under {REPLY_LIMIT} characters.")
     guests, _ = _people(game_id)
     if account_id not in guests:
         raise ArchivistEffectError("Only active guests can respond.")
@@ -562,23 +715,35 @@ def respond_to_opportunity(game_id, opportunity_id, account_id, accept,
         if opp is None or opp["status"] != "open":
             raise ArchivistEffectError("This opportunity is not open.")
         if _parse(opp["closes_at"]) <= now:
-            opp.update(status="closed", result=opp["result"] or "expired")
+            opp.update(status="closed", result=opp["result"] or "expired",
+                       closed_at=opp["closes_at"])
             raise ArchivistEffectError("This opportunity has closed.")
         if opp.get("target") and opp["target"] != account_id:
             raise ArchivistEffectError("This opportunity was offered to another guest.")
         if account_id in opp["responses"]:
             raise ArchivistEffectError("You have already responded.")
-        opp["responses"][account_id] = dict(accepted=bool(accept), at=_iso(now))
+        public = opp["kind"] == "challenge" and not opp.get("target")
+        if reply is not None and not (public and accept):
+            raise ArchivistEffectError("Only public House questions take a written reply.")
+        if opp["key"] == "open_question" and accept and reply is None:
+            raise ArchivistEffectError("Write a reply, or decline.")
+        opp["responses"][account_id] = dict(accepted=bool(accept), at=_iso(now), reply=reply)
+        if reply is not None:
+            opp.setdefault("replies", []).append(dict(
+                account_id=account_id, name=_names(game_id).get(account_id, "A guest"),
+                text=reply, at=_iso(now)))
         if opp["key"] == "contested_record":
             if accept:
                 if second_evidence_id not in state["published"] or \
                         second_evidence_id == opp["evidence_id"]:
                     raise ArchivistEffectError("Cite a different published record.")
-                opp.update(status="closed", result="cleared_by_guest", cleared_by=account_id)
+                opp.update(status="closed", result="cleared_by_guest", cleared_by=account_id,
+                           closed_at=_iso(now))
                 deliver(game_id, "announcement",
                         "A guest has cited a second record. The contested mark is removed.")
         elif opp.get("target"):
-            opp.update(status="closed", result="accepted" if accept else "declined")
+            opp.update(status="closed", result="accepted" if accept else "declined",
+                       closed_at=_iso(now))
             reward = opp.get("reward_evidence_id")
             if accept and opp["key"] == "private_trial" and reward:
                 item = _evidence(game_id).get(reward)
@@ -588,13 +753,37 @@ def respond_to_opportunity(game_id, opportunity_id, account_id, accept,
         return deepcopy(opp)
 
 
+def _names(game_id):
+    assignments = read_game_json(game_id, "player_assignments.json", []) or []
+    return {str(a["account_id"]): a.get("player_name") or "A guest"
+            for a in assignments if isinstance(a, dict) and a.get("account_id")}
+
+
+def guest_opportunity(opp, account_id):
+    """One opportunity as a guest sees it: the public discussion and their own
+    response, never who else accepted or declined."""
+    mine = opp.get("responses", {}).get(account_id)
+    public = not opp.get("target")
+    return dict(
+        {k: v for k, v in opp.items() if k not in ("responses", "replies", "cleared_by")},
+        replies=[dict(name=r["name"], text=r["text"], at=r["at"], mine=r["account_id"] == account_id)
+                 for r in opp.get("replies", [])] if public else [],
+        my_response=deepcopy(mine),
+    )
+
+
 def effects_view(game_id, for_archivist=True):
-    """What the GM screen (or, without private parts, a guest) sees."""
+    """What the GM screen (or, without private parts, a guest) sees.
+
+    The Archivist sees House opportunity responses and replies. Private
+    conversations are in a different store this module never reads."""
+    now = _now()
     with _state(game_id) as state:
+        activate_scripted_issues(game_id, state, now)
         view = deepcopy(state)
     if not for_archivist:
         view = dict(
-            opportunities={k: dict(v, responses={}) for k, v in view["opportunities"].items()
+            opportunities={k: guest_opportunity(v, None) for k, v in view["opportunities"].items()
                            if not v.get("target")},
             highlights=view["highlights"], connections=view["connections"],
         )
@@ -605,9 +794,16 @@ def planning_options(game_id):
     """Records and guests the GM form can choose from (Archivist only)."""
     with _state(game_id) as state:
         published = set(state["published"])
+        activate_scripted_issues(game_id, state, _now())
         opportunities = [
             dict(opportunity_id=k, key=v["key"], closes_at=v["closes_at"])
             for k, v in state["opportunities"].items() if v["status"] == "open"
+        ]
+        issues = [
+            dict(issue_id=k, kind=v["kind"], summary=v["summary"], status=v["status"],
+                 evidence_id=v["evidence_id"], affected=v["affected"], restored=v["restored"],
+                 respond_by=v["respond_by"], acknowledged=bool(v.get("acknowledged")))
+            for k, v in _issues(state).items()
         ]
     assignments = read_game_json(game_id, "player_assignments.json", []) or []
     return dict(
@@ -624,6 +820,7 @@ def planning_options(game_id):
             and a.get("status", "active") == "active"
         ],
         open_opportunities=opportunities,
+        issues=issues,
     )
 
 
@@ -634,14 +831,14 @@ ACTION_FIELDS = {
     "publish_evidence": ["evidence_release"],
     "highlight_evidence": ["evidence_published"],
     "connect_evidence": ["evidence_published", "second_evidence_published"],
-    "procedural_announcement": ["notice"],
+    "procedural_announcement": ["notice", "issue_optional"],
     "information_announcement": ["evidence_published"],
     "standard_challenge": ["challenge_public"],
     "special_challenge": ["challenge_special", "recipient", "reward_optional"],
     "major_complication": ["complication", "evidence_any", "recipient_optional",
                            "second_recipient_optional"],
-    "major_intervention": ["intervention", "evidence_release_optional", "recipient_optional",
-                           "failure_reference_optional", "opportunity_optional"],
+    "major_intervention": ["intervention", "issue_optional", "recipient_optional",
+                           "opportunity_optional"],
     "structured_interaction": ["recipient", "offer_type"],
     "insight": [],
 }

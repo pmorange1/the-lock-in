@@ -70,6 +70,14 @@ def _agenda_setup_lines(setup):
             "A formal hearing for this guest, whatever its result,",
             "completes your redress.",
         ]
+    if setup.get("procedural_issues"):
+        lines += [
+            "",
+            "PROCEDURE",
+            "A procedural problem is written into this case. When it happens it",
+            "appears under Issues on your screen. Restoring the affected guest's",
+            "access, then posting a correction notice, upholds the procedure.",
+        ]
     return lines
 
 
@@ -370,6 +378,7 @@ def build_game(
                         for item in assignments
                     },
                     rng,
+                    evidence=mystery.get("evidence"),
                 )
 
                 assignments.append({
