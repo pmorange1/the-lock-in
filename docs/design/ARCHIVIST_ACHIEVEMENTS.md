@@ -141,8 +141,11 @@ the Archivist put in front of them.
 
 ### Consequence management (2) — **PROVISIONAL**
 
-1. **Complications settled** — guests engaged with a complication the
-   Archivist created, and none was still open when the final ballot opened.
+1. **Complications settled** — at least one contested record was successfully
+   cleared by a guest citing a second published record, and every contested
+   record complication was closed before the final ballot opened. Split
+   releases are excluded because the app cannot verify whether guests shared
+   the record.
 2. **Offers concluded** — every personal challenge or hearing had reached a
    terminal outcome before the final ballot opened. This includes an offer
    that expired before the ballot; an offer still open at ballot time does
