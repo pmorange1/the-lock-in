@@ -227,6 +227,15 @@ class EffectTests(unittest.TestCase):
         self.assertTrue(agenda["complications"]["earned"])
         self.assertTrue(agenda["divided_house"]["earned"])
 
+    def test_chaotic_does_not_count_ineffective_opportunities(self):
+        self.act("publish_evidence", {"evidence_id": "ev_timeline"})
+        self.act("standard_challenge", {"challenge": "open_question"})
+        self.act("major_complication", {"complication": "contested_record",
+                                        "evidence_id": "ev_timeline"})
+
+        agenda = archivist_score(GAME)["components"]["agenda"]
+        self.assertFalse(agenda["complications"]["earned"])
+
     def test_complications_must_be_settled_before_ballot(self):
         self.act("publish_evidence", {"evidence_id": "ev_timeline"})
         self.act("publish_evidence", {"evidence_id": "ev_incident"})
