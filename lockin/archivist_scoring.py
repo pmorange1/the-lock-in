@@ -250,7 +250,11 @@ def _judgement_points(eff, actions, events_game):
 def _consequence_points(eff, ballot_opened, opened_at=None):
     """Judge how the Archivist's opportunities were concluded."""
     opps = list(eff["opportunities"].values())
-    complications = [o for o in opps if o["kind"] == "complication"]
+    complications = [
+        o for o in opps
+        if o["kind"] == "complication"
+        and o.get("key") == "contested_record"
+    ]
     personal = [
         o for o in opps
         if o["kind"] == "challenge" and o.get("target")
