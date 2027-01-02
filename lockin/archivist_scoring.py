@@ -276,7 +276,10 @@ def _consequence_points(eff, ballot_opened, opened_at=None):
 
         return False
 
-    engaged = [o for o in complications if o.get("responses")]
+    engaged = [
+        o for o in complications
+        if o.get("result") == "cleared_by_guest"
+    ]
     all_closed = all(closed_by_ballot(o) for o in complications)
     none_open = all(closed_by_ballot(o) for o in personal)
 
