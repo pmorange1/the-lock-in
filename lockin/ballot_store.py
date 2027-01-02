@@ -48,7 +48,8 @@ def open_final_ballot(game_id, account_id, motive_keys):
     with _state(game_id) as state:
         if state["opened"]:
             raise BallotError("The final ballot is already open.")
-        state.update(opened=True, catalogue_version=CATALOGUE_VERSION,
+        state.update(opened=True, opened_at=datetime.now(timezone.utc).isoformat(),
+                     catalogue_version=CATALOGUE_VERSION,
                      motive_options=[option["key"] for option in options])
     return options
 

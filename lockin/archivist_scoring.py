@@ -55,10 +55,30 @@ def _ballot(game_id):
     return ballot
 
 
+def _accepted_offers(game_id):
+    """Formal offers a guest chose to accept (archivist_interactions.json)."""
+    payload = read_game_json(game_id, "archivist_interactions.json", None) or {}
+    return [o for o in payload.get("offers", []) if o.get("status") == "accepted"]
+
+
+def _when(value):
+    from datetime import datetime
+    return datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+
+
 def _true_killer(game_id):
     mystery = read_game_json(game_id, "mystery.json", {}) or {}
     truth = mystery.get("truth") or {}
-    return truth.get("killer_id")
+    return killer_account(game_id, truth.get("killer_id"))
+
+
+def killer_account(game_id, killer_guest_id):
+    """Ballots name guests by account ID; the mystery names them by guest ID."""
+    assignments = read_game_json(game_id, "player_assignments.json", []) or []
+    for item in assignments:
+        if isinstance(item, dict) and item.get("guest_id") == killer_guest_id and item.get("account_id"):
+            return str(item["account_id"])
+    return killer_guest_id
 
 
 def _types(events, kind):
@@ -71,53 +91,75 @@ def _point(earned, reason):
 
 # ---------------------------------------------------------------- agenda
 
-def _agenda_points(agenda, eff, events, ballot, killer, closed, game_events, private):
+def _agenda_points(agenda, eff, events, ballot, killer, closed, game_events, private,
+                   offers=()):
     plans = eff["plans"]
-    effective = [p for p in plans.values() if p["status"] == "effective"]
     opps = list(eff["opportunities"].values())
+    issues = list((eff.get("issues") or {}).values())
+    guest_used = {
+        e.get("metadata", {}).get("evidence_id")
+        for e in game_events
+        if e.get("event_type") in ("evidence_challenge", "evidence_discovery")
+    }
 
     if agenda == "loyal":
-        restored = _types(events, "fair_access_restoration")
-        timely = _types(events, "timely_intervention")
-        corrections = [p for p in effective
-                       if p["action_id"] == "procedural_announcement"
-                       and p["params"].get("notice") == "correction_notice"]
+        # Only failures the server recorded count, and only resolutions the
+        # server carried out. A correction notice on its own earns nothing,
+        # and a reference typed by the Archivist is never accepted.
+        def verified(issue):
+            r = issue.get("resolution") or {}
+            return issue["status"] == "resolved" and r.get("outcome_unchanged")
+        restored = [i for i in issues if i["kind"] == "access_failure" and verified(i)
+                    and (i["resolution"] or {}).get("how") == "restore_access"]
+        upheld = [i for i in issues if verified(i) and i["resolution"].get("in_time")
+                  and i.get("acknowledged")
+                  and _when(i["acknowledged"]["at"]) >= _when(i["resolution"]["at"])]
         return {
-            "fair_access": _point(restored, "Restored a guest's fair access to a legitimate opportunity."
-                                  if restored else "No fair-access restoration recorded yet."),
-            "procedure_upheld": _point(timely or corrections,
-                                       "Resolved a procedural problem in time without changing the outcome."
-                                       if (timely or corrections) else
-                                       "No timely intervention or correction recorded yet."),
+            "fair_access": _point(restored,
+                "Restored access after a recorded access failure, with the outcome unchanged."
+                if restored else "No recorded access failure has been restored yet."),
+            "procedure_upheld": _point(upheld,
+                "Resolved a recorded procedural problem in time, outcome unchanged, then posted the correction."
+                if upheld else
+                "Needs a recorded problem resolved within 24 hours, then a correction notice for it."),
         }
 
     if agenda == "corrupt":
+        # Institutional authority used for advantage, judged on what guests
+        # did with it, not on how busy the Archivist was.
         highlighted = {h["evidence_id"] for h in eff["highlights"]}
-        connected = {i for c in eff["connections"] for i in c["pair"]}
         own = {eid for eid, info in eff["published"].items()
                if info.get("action_id") in DISCRETIONARY_RELEASES}
-        prominent = own & highlighted & connected
-        secured = _types(events, "archivist_commitment_secured")
+        shaped = own & highlighted & guest_used
+        secured = _types(events, "archivist_commitment_secured") or offers
         return {
-            "preferred_prominence": _point(prominent,
-                "A record the Archivist chose to release was both highlighted and connected."
-                if prominent else "No Archivist-released record has been both highlighted and connected."),
+            "preferred_prominence": _point(shaped,
+                "A record the Archivist released and highlighted was then used by a guest."
+                if shaped else "No record the Archivist released and highlighted has been used by a guest yet."),
             "institutional_advantage": _point(secured,
-                "A guest voluntarily honoured a formal offer they had accepted."
-                if secured else "No accepted offer has been followed by a commitment yet."),
+                "A guest chose to accept a formal House offer from the Archivist."
+                if secured else "No formal offer has been accepted yet."),
         }
 
     if agenda == "chaotic":
+        # Agreed rule: no majority of valid votes names the Killer, and at
+        # least three different guests cast valid votes. A valid vote is the
+        # same as in the collective outcome: not an abstention, and naming
+        # a Killer and a listed motive. The accusations may all be the same.
+        from lockin.motive_catalogue import canonical
         divided = False
         reason = "Waiting for the final ballot to be revealed."
         if ballot is not None:
-            valid = [b for b in ballot.get("ballots", {}).values()
-                     if not b.get("abstain") and b.get("killer") and b.get("motive")]
-            choices = {b["killer"] for b in valid}
-            right = sum(1 for b in valid if b["killer"] == killer)
-            divided = len(valid) >= 3 and len(choices) >= 3 and right * 2 <= len(valid)
-            reason = ("No majority named the Killer, with at least three different accusations."
-                      if divided else "The final vote was not divided enough.")
+            valid = {guest: b for guest, b in ballot.get("ballots", {}).items()
+                     if not b.get("abstain") and b.get("killer") and canonical(b.get("motive"))}
+            right = sum(1 for b in valid.values() if b["killer"] == killer)
+            divided = len(valid) >= 3 and right * 2 <= len(valid)
+            if divided:
+                reason = f"No majority named the Killer ({right} of {len(valid)} valid votes)."
+            elif len(valid) < 3:
+                reason = f"Only {len(valid)} guests cast valid votes (3 needed)."
+            else:
+                reason = f"A majority named the Killer ({right} of {len(valid)} valid votes)."
         kinds = {o["key"] for o in opps}
         return {
             "divided_house": _point(divided, reason),
@@ -126,7 +168,7 @@ def _agenda_points(agenda, eff, events, ballot, killer, closed, game_events, pri
         }
 
     if agenda == "self_interested":
-        accepted = _types(events, "archivist_obligation_accepted")
+        accepted = _types(events, "archivist_obligation_accepted") or offers
         if not private.get("stake"):
             protected = _point(False, "This game was generated without a stake, so it cannot be judged.")
         elif not (closed and ballot is not None):
@@ -211,17 +253,24 @@ def _judgement_points(eff, actions, events_game):
     }
 
 
-def _consequence_points(eff, ballot_opened):
+def _consequence_points(eff, ballot_opened, opened_at=None):
     """PROVISIONAL. Judged on what happened to the consequences the Archivist
     created, never on how many there were."""
     opps = list(eff["opportunities"].values())
     complications = [o for o in opps if o["kind"] == "complication"]
     personal = [o for o in opps if o["kind"] == "challenge" and o.get("target")]
 
+    def closed_by_ballot(o):
+        if o["status"] != "closed":
+            return False
+        if opened_at and o.get("closed_at"):
+            return _when(o["closed_at"]) <= _when(opened_at)
+        return True
+
     engaged = [o for o in complications if o.get("responses")]
-    all_closed = all(o["status"] == "closed" for o in complications)
+    all_closed = all(closed_by_ballot(o) for o in complications)
     answered = [o for o in personal if o.get("result") in ("accepted", "declined")]
-    none_open = all(o["status"] == "closed" for o in personal)
+    none_open = all(closed_by_ballot(o) for o in personal)
 
     settled = ballot_opened and bool(engaged) and all_closed
     concluded = ballot_opened and bool(answered) and none_open
@@ -256,9 +305,10 @@ def archivist_score(game_id):
 
     parts = {
         "agenda": _agenda_points(agenda, eff, events, ballot, _true_killer(game_id), closed,
-                                 game_events, private),
+                                 game_events, private, _accepted_offers(game_id)),
         "strategic_judgement": _judgement_points(eff, _action_state(game_id), game_events),
-        "consequence_management": _consequence_points(eff, bool(ballot_file.get("opened"))),
+        "consequence_management": _consequence_points(eff, bool(ballot_file.get("opened")),
+                                                      ballot_file.get("opened_at")),
     }
     total = sum(1 for part in parts.values() for p in part.values() if p["earned"])
     return {"agenda": agenda, "total": min(total, 6), "maximum": 6, "components": parts}

@@ -146,7 +146,7 @@ class ScoringTests(_Base):
         self.assertNotIn("disciplined_play", sj)
         self.assertFalse(sj["opportunity_taken_up"]["earned"])   # busy is not enough
         opp = self.act("standard_challenge", {"challenge": "open_question"})
-        fx.respond_to_opportunity(GAME, opp, "ben", True, None, self.out, NOW)
+        fx.respond_to_opportunity(GAME, opp, "ben", True, None, self.out, NOW, reply="My answer.")
         sj = archivist_score(GAME)["components"]["strategic_judgement"]
         self.assertTrue(sj["opportunity_taken_up"]["earned"])    # one meaningful take-up is
 
