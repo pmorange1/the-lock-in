@@ -15,7 +15,11 @@ from lockin.archivist_action_store import (
     load_archivist_action_ledger,
     update_archivist_action_ledger,
 )
-from lockin.archivist_scoring import archivist_score
+from lockin.archivist_scoring import (
+    archivist_score,
+    _judgement_points,
+    _consequence_points,
+)
 
 GAME = "11111111-1111-4111-8111-111111111111"
 GUESTS = ["ana", "ben", "cat", "dev", "eve"]
@@ -233,6 +237,57 @@ class EffectTests(unittest.TestCase):
         fx.respond_to_opportunity(GAME, rid, "ben", True, "ev_incident", self.out, NOW)
         cm = archivist_score(GAME)["components"]["consequence_management"]
         self.assertTrue(cm["complications_settled"]["earned"])
+
+ def test_strategic_failure_does_not_erase_guest_uptake(self):
+    eff = {
+        "opportunities": {
+            "offer": {
+                "kind": "challenge",
+                "responses": {"ben": {"accepted": True}},
+            }
+        },
+        "published": {},
+    }
+    result = _judgement_points(eff, {}, [])
+    self.assertTrue(result["opportunity_taken_up"]["earned"])
+
+
+def test_expired_personal_offer_counts_as_concluded(self):
+    eff = {
+        "opportunities": {
+            "offer": {
+                "kind": "challenge",
+                "target": "ben",
+                "status": "open",
+                "closes_at": "2027-01-02T11:00:00Z",
+                "responses": {},
+            }
+        }
+    }
+    result = _consequence_points(
+        eff, True, "2027-01-02T12:00:00Z"
+    )
+    self.assertTrue(result["offers_concluded"]["earned"])
+
+
+def test_personal_offer_still_open_at_ballot_does_not_count(self):
+    eff = {
+        "opportunities": {
+            "offer": {
+                "kind": "challenge",
+                "target": "ben",
+                "status": "open",
+                "closes_at": "2027-01-02T13:00:00Z",
+                "responses": {},
+            }
+        }
+    }
+    result = _consequence_points(
+        eff, True, "2027-01-02T12:00:00Z"
+    )
+    self.assertFalse(result["offers_concluded"]["earned"])
+    
+        
 
     def test_sealed_ballot_is_never_read_for_scoring(self):
         game_store.write_game_json(GAME, "final_ballot.json", dict(
