@@ -17,6 +17,7 @@ from lockin.archivist_action_store import (
 )
 from lockin.archivist_scoring import (
     archivist_score,
+    _agenda_points,
     _judgement_points,
     _consequence_points,
 )
@@ -309,6 +310,22 @@ class EffectTests(unittest.TestCase):
         game_store.write_game_json(GAME, "final_ballot.json", dict(
             opened=True, sealed=True, ballots={"ben": {"killer": "x", "motive": "y"}}))
         self.assertFalse(archivist_score(GAME)["components"]["agenda"]["divided_house"]["earned"])
+
+    def test_vengeful_hearing_needs_a_valid_grievance_target(self):
+        eff = {
+            "plans": {},
+            "opportunities": {
+                "hearing": {
+                    "key": "formal_hearing",
+                    "status": "closed",
+                    "target": "ben",
+                }
+            },
+        }
+        result = _agenda_points(
+            "vengeful", eff, [], None, None, False, [], {}, []
+        )
+        self.assertFalse(result["redress_process"]["earned"])
 
 
 if __name__ == "__main__":
