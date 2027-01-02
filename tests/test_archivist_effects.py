@@ -258,8 +258,9 @@ class EffectTests(unittest.TestCase):
                 "offer": {
                     "kind": "challenge",
                     "target": "ben",
-                    "status": "open",
-                    "closes_at": "2027-01-02T11:00:00Z",
+                    "status": "closed",
+                    "result": "expired",
+                    "closed_at": "2027-01-02T11:00:00Z",
                     "responses": {},
                 }
             }
