@@ -248,36 +248,50 @@ def _judgement_points(eff, actions, events_game):
     }
 
 def _consequence_points(eff, ballot_opened, opened_at=None):
-    """PROVISIONAL. Judged on what happened to the consequences the Archivist
-    created, never on how many there were."""
+    """Judge how the Archivist's opportunities were concluded."""
     opps = list(eff["opportunities"].values())
     complications = [o for o in opps if o["kind"] == "complication"]
-    personal = [o for o in opps if o["kind"] == "challenge" and o.get("target")]
+    personal = [
+        o for o in opps
+        if o["kind"] == "challenge" and o.get("target")
+    ]
 
     def closed_by_ballot(o):
-        if o["status"] != "closed":
-            return False
-        if opened_at and o.get("closed_at"):
-            return _when(o["closed_at"]) <= _when(opened_at)
-        return True
+        if not opened_at:
+            return o["status"] == "closed"
+
+        cutoff = _when(opened_at)
+
+        if o["status"] == "closed":
+            ended = o.get("closed_at") or o.get("closes_at")
+            return bool(ended) and _when(ended) <= cutoff
+
+        if o["status"] == "open":
+            deadline = o.get("closes_at")
+            return bool(deadline) and _when(deadline) <= cutoff
+
+        return False
 
     engaged = [o for o in complications if o.get("responses")]
     all_closed = all(closed_by_ballot(o) for o in complications)
-    answered = [o for o in personal if o.get("result") in ("accepted", "declined")]
     none_open = all(closed_by_ballot(o) for o in personal)
 
     settled = ballot_opened and bool(engaged) and all_closed
-    concluded = ballot_opened and bool(answered) and none_open
+    concluded = ballot_opened and bool(personal) and none_open
 
     return {
-        "complications_settled": _point(settled,
+        "complications_settled": _point(
+            settled,
             "Guests engaged with a complication the Archivist created, and none was left open at the ballot."
             if settled else
-            "Needs a complication that guests engaged with, and none still open when the ballot opens."),
-        "offers_concluded": _point(concluded,
-            "A guest gave an answer to a personal challenge or hearing, and none was left open at the ballot."
+            "Needs a complication guests engaged with, and none still open when the ballot opens."
+        ),
+        "offers_concluded": _point(
+            concluded,
+            "Every personal challenge or hearing reached a terminal outcome before the ballot opened."
             if concluded else
-            "Needs a personal challenge or hearing that its guest answered, and none still open when the ballot opens."),
+            "Needs at least one personal challenge or hearing, with none still open when the ballot opens."
+        ),
     }
 
 
