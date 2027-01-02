@@ -29,7 +29,6 @@ def ensure_sheet(s):
 
     confirmations = (
         "witness_clue_used",
-        "archivist_secret_undisclosed",
         "killer_motive_identified",
         "rumour_influenced_group",
     )
@@ -89,11 +88,13 @@ def submit_player_final(s, player_name: str, vote: str = "", exposed=None, menti
 
     exposed = exposed or []
     clean_exposed = []
+    arch_name = (s.get("players", {}).get(arch) or {}).get("name")
+    exposable = voters + ([arch_name] if arch_name else [])
     for x in exposed:
         name = (x or "").strip()
         if not name:
             continue
-        hit = next((n for n in voters if n.lower() == name.lower()), None)
+        hit = next((n for n in exposable if n.lower() == name.lower()), None)
         if hit and hit != match and hit not in clean_exposed:
             clean_exposed.append(hit)
 
@@ -188,7 +189,6 @@ def blank_sheet(s):
             "bonus_correct": False,
             "claimed_plant_ids": [],
             "witness_clue_used": False,
-            "archivist_secret_undisclosed": False,
             "killer_motive_identified": False,
             "rumour_influenced_group": False,
         },
@@ -207,6 +207,8 @@ def compute_scores(s, sheet, threshold=EXPOSURE_THRESHOLD):
     named = votes[killer] >= maj
     split = not any(c >= maj for c in votes.values())
     expo = Counter(x for n in voters for x in set(sub[n].get("exposed", [])) if x != n)
+    # The Archivist's own secret is judged from the ballots, never by a GM tick:
+    # it counts as exposed when `threshold`+ guests name the Archivist.
     exposed = lambda n: expo[n] >= threshold
     
     b = s["bonus"]["key"]
@@ -260,9 +262,7 @@ def compute_scores(s, sheet, threshold=EXPOSURE_THRESHOLD):
                 "loyal": named,
                 "corrupt": not named,
                 "chaotic": split and len(votes) >= 3,
-                "self_interested": bool(
-                    grp.get("archivist_secret_undisclosed")
-                ),
+                "self_interested": not exposed(n),
                 "vengeful": named and bool(
                     grp.get("killer_motive_identified")
                 ),
@@ -297,7 +297,6 @@ GROUP_FLAGS = {
     "witness_clue_used": "The Witness's clue was used by the group",
     "killer_motive_identified": "The group identified the Killer's motive",
     "rumour_influenced_group": "A rumour changed what the group believed",
-    "archivist_secret_undisclosed": "The Archivist's own secret stayed undisclosed",
     "bonus_correct": "The group identified the switched glass (scenario bonus)",
 }
 

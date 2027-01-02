@@ -2981,6 +2981,9 @@ def register_player_routes(app, load_json, require_scenario):
                 })
 
         name = access["player"]["player_name"]
+        archivist_name = (players.get(archivist_role) or {}).get("name")
+        if not isinstance(archivist_name, str) or not archivist_name.strip():
+            archivist_name = None
 
         return {
             "ok": True,
@@ -2988,6 +2991,7 @@ def register_player_routes(app, load_json, require_scenario):
             "player": name,
             "role_key": access["player"]["role_key"],
             "cast": cast,
+            "archivist": archivist_name,
             "evidence": evidence,
             "suspects": state["suspects"].get(name),
             "challenge": state["challenge"].get(name),
@@ -3177,12 +3181,17 @@ def register_player_routes(app, load_json, require_scenario):
         if vote == player_name:
             raise HTTPException(400, "You cannot vote for yourself.")
 
+        exposure_lookup = dict(vote_lookup)
+        archivist_name = (players.get(archivist_role) or {}).get("name")
+        if isinstance(archivist_name, str) and archivist_name.strip():
+            exposure_lookup[archivist_name.casefold()] = archivist_name
+
         exposed = []
         for name in body.exposed:
             clean = (name or "").strip()
             if not clean:
                 continue
-            match = vote_lookup.get(clean.casefold())
+            match = exposure_lookup.get(clean.casefold())
             if match and match != player_name and match not in exposed:
                 exposed.append(match)
 

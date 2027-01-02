@@ -2597,7 +2597,6 @@ def get_game_final_score_state(game_id):
             "claimed_plant_ids": [],
             "killer_damaged": False,
             "witness_clue_used": False,
-            "archivist_secret_undisclosed": False,
             "killer_motive_identified": False,
             "rumour_influenced_group": False,
         }
@@ -2606,6 +2605,7 @@ def get_game_final_score_state(game_id):
         if row["group_json"]:
             stored_group = json.loads(row["group_json"])
             if isinstance(stored_group, dict):
+                stored_group.pop("archivist_secret_undisclosed", None)
                 group.update(stored_group)
 
         if row["overrides_json"]:
@@ -2634,13 +2634,19 @@ def save_game_final_score_state(game_id, group, overrides):
     if not isinstance(overrides, dict):
         raise ValueError("Scoring overrides must be an object.")
 
+    # Retired: the Archivist's secret is now judged from the final ballots.
+    # Older screens may still send it, so it is ignored rather than rejected.
+    group = {
+        key: value for key, value in group.items()
+        if key != "archivist_secret_undisclosed"
+    }
+
     allowed_group_keys = {
         "reconstructed_door2",
         "bonus_correct",
         "claimed_plant_ids",
         "killer_damaged",
         "witness_clue_used",
-        "archivist_secret_undisclosed",
         "killer_motive_identified",
         "rumour_influenced_group",
     }
@@ -2653,7 +2659,6 @@ def save_game_final_score_state(game_id, group, overrides):
         "bonus_correct",
         "killer_damaged",
         "witness_clue_used",
-        "archivist_secret_undisclosed",
         "killer_motive_identified",
         "rumour_influenced_group",
     ):
@@ -2704,7 +2709,6 @@ def save_game_final_score_state(game_id, group, overrides):
             "claimed_plant_ids": [],
             "killer_damaged": False,
             "witness_clue_used": False,
-            "archivist_secret_undisclosed": False,
             "killer_motive_identified": False,
             "rumour_influenced_group": False,
         }
@@ -2713,6 +2717,7 @@ def save_game_final_score_state(game_id, group, overrides):
         if row["group_json"]:
             stored_group = json.loads(row["group_json"])
             if isinstance(stored_group, dict):
+                stored_group.pop("archivist_secret_undisclosed", None)
                 current_group.update(stored_group)
 
         if row["overrides_json"]:

@@ -173,8 +173,7 @@
         ["reconstructed_door2", "The group worked out how Door 2 was opened"],
         ["witness_clue_used", "The Witness's clue was used by the group"],
         ["killer_motive_identified", "The group identified the Killer's motive"],
-        ["rumour_influenced_group", "A rumour changed what the group believed"],
-        ["archivist_secret_undisclosed", "The Archivist's own secret stayed undisclosed"]
+        ["rumour_influenced_group", "A rumour changed what the group believed"]
       ];
 
       if (results[0].bonus_key === "vessel_switched") {
@@ -183,6 +182,7 @@
 
       host.innerHTML =
         '<p class="small muted">Confirm the group achievements that the game cannot determine automatically.</p>' +
+        '<p class="small muted">The Archivist\'s own secret is checked automatically: it counts as exposed when two or more guests name the Archivist on their final ballot.</p>' +
         '<div class="check-stack">' +
         flags.map(function (f) {
           return '<label class="check-line"><input type="checkbox" data-flag="' +

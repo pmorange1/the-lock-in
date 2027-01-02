@@ -1223,10 +1223,6 @@ async function loadFinalScoringControls(gameId, panel, roster) {
     label: "The genuine Witness clue was meaningfully used"
   },
   {
-    key: "archivist_secret_undisclosed",
-    label: "The Archivist's secret remained undisclosed"
-  },
-  {
     key: "killer_motive_identified",
     label: "The Killer's correct motive was identified"
   },
@@ -1338,8 +1334,6 @@ async function loadFinalScoringControls(gameId, panel, roster) {
                 inputs.bonus_correct.checked,
               witness_clue_used:
                 inputs.witness_clue_used.checked,
-              archivist_secret_undisclosed:
-                inputs.archivist_secret_undisclosed.checked,
               killer_motive_identified:
                 inputs.killer_motive_identified.checked,
               rumour_influenced_group:

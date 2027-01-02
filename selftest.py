@@ -222,6 +222,20 @@ def check_scoring(s, rng):
     res, meta = compute_scores(s, sheet)
     assert not meta["named"] and res[killer]["total"] >= 6, res[killer]
     assert {k for k, p in res[killer]["points"] if p} >= {"not named by the majority", "secret stayed hidden"}
+    # The Archivist's own secret is judged from the ballots, not a GM tick:
+    # exposed once g.EXPOSURE_THRESHOLD guests name the Archivist.
+    arch_name = P[s["archivist"]["role"]]["name"]
+    for named_by in (0, g.EXPOSURE_THRESHOLD - 1, g.EXPOSURE_THRESHOLD):
+        sheet = blank_sheet(s)
+        sheet["group"]["archivist_secret_undisclosed"] = True   # a stale tick is ignored
+        for n in names[:named_by]:
+            sheet["submissions"][n]["exposed"] = [arch_name]
+        res, meta = compute_scores(s, sheet)
+        hidden = named_by < g.EXPOSURE_THRESHOLD
+        pts = dict(res[arch_name]["points"])
+        assert (pts["secret stayed hidden"] == 1) == hidden, (named_by, pts)
+        if s["archivist"]["variant"] == "self_interested":
+            assert (pts["agenda (self-interested)"] == 2) == hidden, (named_by, pts)
     res, meta = compute_scores(s, {"submissions": {}})   # a sheet with nobody filled in must still score
     assert not meta["named"] and len(res) == len(s["ids"])
     # Either/or objectives are no longer free: a blank sheet earns none of them.

@@ -2342,7 +2342,7 @@ async function loadConversationPlayers() {
   }
 }
 async function loadMoments() {
-  var names = [];
+  var names = [], archivistName = "";
   try {
     if (!ACCOUNT_TOKEN || !ACCOUNT_GAME_ID) return;
     var gamePath = "/api/account/games/" + encodeURIComponent(ACCOUNT_GAME_ID);
@@ -2350,11 +2350,14 @@ async function loadMoments() {
     var me = String((ME && ME.name) || "").toLowerCase();
     var playerList = p.cast || [];
     names = playerList.map(function (x) { return typeof x === "string" ? x : x.name; }).filter(function (n) { return n && n.toLowerCase() !== me; });
+    archivistName = p.archivist && String(p.archivist).toLowerCase() !== me ? String(p.archivist) : "";
   } catch (e) { toast(e.message); }
   var opts = '<option value="">Choose\u2026</option>' + names.map(function (n) { return '<option value="' + esc(n) + '">' + esc(n) + "</option>"; }).join("");
   ["suspectA", "suspectB", "finalVote"].forEach(function (id) { var el = $(id); if (el) el.innerHTML = opts; });
-  setHtml("finalExposed", names.length ? '<p class="muted small">Whose secrets did you uncover? (optional)</p>' + names.map(function (n) {
-    return '<label class="check-row"><input type="checkbox" value="' + esc(n) + '"><span>' + esc(n) + "</span></label>";
+  var exposable = names.map(function (n) { return { value: n, label: n }; });
+  if (archivistName) exposable.push({ value: archivistName, label: archivistName + " (the Archivist)" });
+  setHtml("finalExposed", exposable.length ? '<p class="muted small">Whose secrets did you uncover? (optional)</p>' + exposable.map(function (o) {
+    return '<label class="check-row"><input type="checkbox" value="' + esc(o.value) + '"><span>' + esc(o.label) + "</span></label>";
   }).join("") : "");
   var m = {}, fv = null;
   try {
