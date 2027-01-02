@@ -213,9 +213,26 @@ class EffectTests(unittest.TestCase):
 
     def test_chaotic_needs_two_kinds_and_a_divided_vote(self):
         self.act("publish_evidence", {"evidence_id": "ev_timeline"})
+        self.act("publish_evidence", {"evidence_id": "ev_incident"})
         self.act("standard_challenge", {"challenge": "open_question"})
         self.act("major_complication", {"complication": "contested_record",
                                         "evidence_id": "ev_timeline"})
+
+        opportunities = fx.effects_view(GAME)["opportunities"]
+        question = next(o for o in opportunities.values()
+                        if o["key"] == "open_question")
+        contested = next(o for o in opportunities.values()
+                         if o["key"] == "contested_record")
+
+        fx.respond_to_opportunity(
+            GAME, question["opportunity_id"], "ben", True,
+            deliver=self.out, now=NOW, reply="I have a different account."
+        )
+        fx.respond_to_opportunity(
+            GAME, contested["opportunity_id"], "cat", True,
+            "ev_incident", self.out, NOW
+        )
+
         game_store.write_game_json(GAME, "final_ballot.json", dict(
             opened=True, sealed=False, ballots={
                 "ben": {"killer": "ana", "motive": "revenge"},
@@ -225,7 +242,7 @@ class EffectTests(unittest.TestCase):
             }, result={"result": "unsolved"}))
         agenda = archivist_score(GAME)["components"]["agenda"]
         self.assertTrue(agenda["complications"]["earned"])
-        self.assertTrue(agenda["divided_house"]["earned"])
+        self.assertTrue(agenda["divided_house"]["earned"]) 
 
     def test_chaotic_does_not_count_ineffective_opportunities(self):
         self.act("publish_evidence", {"evidence_id": "ev_timeline"})
