@@ -210,48 +210,42 @@ def _agenda_points(agenda, eff, events, ballot, killer, closed, game_events, pri
 # ---------------------------------------------------------------- judgement
 
 def _judgement_points(eff, actions, events_game):
-    """PROVISIONAL. No action counts: each point needs a guest to have done
-    something with what the Archivist put in front of them."""
-    plans = list(eff["plans"].values())
+    """Reward meaningful guest use of the Archivist's decisions."""
     opps = list(eff["opportunities"].values())
-
-    def records(value):
-        return value.values() if isinstance(value, dict) else (value or [])
-
-    strategic_failures = [
-        r for key in ("completed", "cancelled", "reservations")
-        for r in records(actions.get(key))
-        if isinstance(r, dict) and r.get("status") == "strategic_failure"
-    ]
-    strategic_failures += [p for p in plans if p["status"] == "strategic_failure"]
 
     used = {
         e.get("metadata", {}).get("evidence_id")
         for e in events_game
         if e.get("event_type") in ("evidence_challenge", "evidence_discovery")
     }
-    own = {eid for eid, info in eff["published"].items()
-           if info.get("action_id") in DISCRETIONARY_RELEASES}
+    own = {
+        eid for eid, info in eff["published"].items()
+        if info.get("action_id") in DISCRETIONARY_RELEASES
+    }
     relevant = own & used
 
-    taken_up = [o for o in opps if o["kind"] == "challenge"
-                and any(r.get("accepted") for r in o.get("responses", {}).values())]
-    judged = bool(taken_up) and not strategic_failures
+    taken_up = [
+        o for o in opps
+        if o["kind"] == "challenge"
+        and any(r.get("accepted") for r in o.get("responses", {}).values())
+    ]
 
-    if judged:
-        taken_reason = "A guest chose to take up an opportunity the Archivist opened, and no action misfired."
-    elif strategic_failures:
-        taken_reason = "An Archivist action ended as a strategic failure."
-    else:
-        taken_reason = "No guest has taken up an opportunity the Archivist opened yet."
+    judged = bool(taken_up)
 
     return {
-        "relevant_release": _point(relevant,
+        "relevant_release": _point(
+            relevant,
             "A record the Archivist released was later used by a guest in a challenge or discovery."
-            if relevant else "No Archivist-released record has been used by a guest yet."),
-        "opportunity_taken_up": _point(judged, taken_reason),
+            if relevant else
+            "No Archivist-released record has been used by a guest yet."
+        ),
+        "opportunity_taken_up": _point(
+            judged,
+            "A guest chose to take up an opportunity the Archivist opened."
+            if judged else
+            "No guest has taken up an opportunity the Archivist opened yet."
+        ),
     }
-
 
 def _consequence_points(eff, ballot_opened, opened_at=None):
     """PROVISIONAL. Judged on what happened to the consequences the Archivist
