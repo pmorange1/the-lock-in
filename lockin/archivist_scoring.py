@@ -273,7 +273,7 @@ def _consequence_points(eff, ballot_opened, opened_at=None):
         cutoff = _when(opened_at)
 
         if o["status"] == "closed":
-            ended = o.get("closed_at") or o.get("closes_at")
+            ended = o.get("closed_at")
             return bool(ended) and _when(ended) <= cutoff
 
         if o["status"] == "open":
