@@ -397,6 +397,24 @@ class EffectTests(unittest.TestCase):
         )
         self.assertFalse(result["redress_process"]["earned"])
 
+    def test_vengeful_hearing_for_grievance_target_counts(self):
+        eff = {
+            "plans": {},
+            "opportunities": {
+                "hearing": {
+                    "key": "formal_hearing",
+                    "status": "closed",
+                    "target": "ben",
+                    "result": "declined",
+                }
+            },
+        }
+        private = {"grievance": {"target_account_id": "ben"}}
+        result = _agenda_points(
+            "vengeful", eff, [], None, None, False, [], private, []
+        )
+        self.assertTrue(result["redress_process"]["earned"])
+
 
 
 if __name__ == "__main__":
