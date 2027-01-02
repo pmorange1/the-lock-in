@@ -274,11 +274,11 @@ def _consequence_points(eff, ballot_opened, opened_at=None):
 
         if o["status"] == "closed":
             ended = o.get("closed_at")
-            return bool(ended) and _when(ended) <= cutoff
+            return bool(ended) and _when(ended) < cutoff
 
         if o["status"] == "open":
             deadline = o.get("closes_at")
-            return bool(deadline) and _when(deadline) <= cutoff
+            return bool(deadline) and _when(deadline) < cutoff
 
         return False
 
