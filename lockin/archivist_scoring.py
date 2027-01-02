@@ -196,13 +196,17 @@ def _agenda_points(agenda, eff, events, ballot, killer, closed, game_events, pri
         solved = ballot is not None and (ballot.get("result") or {}).get("result") == "solved"
         grievance = private.get("grievance") or {}
         target = grievance.get("target_account_id")
+        opened_at = ballot.get("opened_at") if ballot else None
         hearings = [
             o for o in opps
-            if target
+            if opened_at
+            and target
             and o["key"] == "formal_hearing"
             and o["status"] == "closed"
             and o.get("target") == target
             and o.get("result") in {"accepted", "declined", "expired"}
+            and o.get("closed_at")
+            and _when(o["closed_at"]) < _when(opened_at)
         ]
         return {
             "accountability": _point(solved,
