@@ -137,16 +137,16 @@ the Archivist put in front of them.
 1. **Relevant release** — a record the Archivist released was later used by a
    guest in an evidence challenge or discovery event.
 2. **Opportunity taken up** — a guest chose to take up a House opportunity the
-   Archivist opened, and no Archivist action ended as a strategic failure.
-   (Replaces "Disciplined play", which needed 3+ actions over 2+ days.)
+   Archivist opened. This is assessed independently of other Archivist actions.
 
 ### Consequence management (2) — **PROVISIONAL**
 
 1. **Complications settled** — guests engaged with a complication the
    Archivist created, and none was still open when the final ballot opened.
-2. **Offers concluded** — a guest gave an answer (accepted or declined) to a
-   personal challenge or hearing, and none was still open when the ballot
-   opened. An offer that only expired doesn't count.
+2. **Offers concluded** — every personal challenge or hearing had reached a
+   terminal outcome before the final ballot opened. This includes an offer
+   that expired before the ballot; an offer still open at ballot time does
+   not count.
 
 ## Decisions settled (2 January 2027)
 
