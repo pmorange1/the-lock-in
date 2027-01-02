@@ -287,7 +287,11 @@ def _consequence_points(eff, ballot_opened, opened_at=None):
         if o.get("result") == "cleared_by_guest"
     ]
     all_closed = all(closed_by_ballot(o) for o in complications)
-    none_open = all(closed_by_ballot(o) for o in personal)
+    terminal_results = {"accepted", "declined", "expired"}
+    none_open = all(
+        o.get("result") in terminal_results and closed_by_ballot(o)
+        for o in personal
+    )
 
     settled = ballot_opened and bool(engaged) and all_closed
     concluded = ballot_opened and bool(personal) and none_open
