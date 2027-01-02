@@ -192,8 +192,13 @@ def _agenda_points(agenda, eff, events, ballot, killer, closed, game_events, pri
         solved = ballot is not None and (ballot.get("result") or {}).get("result") == "solved"
         grievance = private.get("grievance") or {}
         target = grievance.get("target_account_id")
-        hearings = [o for o in opps if o["key"] == "formal_hearing" and o["status"] == "closed"
-                    and (target is None or o.get("target") == target)]
+        hearings = [
+            o for o in opps
+            if target
+            and o["key"] == "formal_hearing"
+            and o["status"] == "closed"
+            and o.get("target") == target
+        ]
         return {
             "accountability": _point(solved,
                 "The House correctly named the Killer and motive."
