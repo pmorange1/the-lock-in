@@ -198,6 +198,7 @@ def _agenda_points(agenda, eff, events, ballot, killer, closed, game_events, pri
             and o["key"] == "formal_hearing"
             and o["status"] == "closed"
             and o.get("target") == target
+            and o.get("result") in {"accepted", "declined", "expired"}
         ]
         return {
             "accountability": _point(solved,
