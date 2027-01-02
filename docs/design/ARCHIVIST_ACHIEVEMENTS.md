@@ -6,7 +6,8 @@ count in a real game.
 
 Code: `lockin/archivist_effects.py` (what each action does),
 `lockin/archivist_scoring.py` (the six points), tests in
-`tests/test_archivist_effects.py`.
+`tests/test_archivist_effects.py`, `tests/test_archivist_stakes.py` and
+`tests/test_archivist_completion.py`.
 
 ## How an action now works
 
@@ -47,7 +48,13 @@ effect, so older clients keep working.
 Guests see open House opportunities at
 `GET /api/account/games/{id}/house-opportunities` and respond at
 `POST …/house-opportunities/{opportunity_id}/respond`. Personal ones are
-only shown to their guest; nobody sees who else responded.
+only shown to their guest; nobody sees who else accepted or declined.
+
+**Written replies (open question).** Accepting an open question needs a
+written reply (up to 600 characters); declining needs none. Replies are
+public House contributions: every guest and the Archivist see them with the
+guest's display name. A guest replies once. Replies are never sent as
+private messages, and personal challenges and hearings take no reply.
 
 ## The six points
 
@@ -57,11 +64,39 @@ All checks run fresh from server records each time; nothing is ticked by hand.
 
 | Agenda | Point 1 | Point 2 |
 |---|---|---|
-| Loyal | Fair access restored (agenda event `fair_access_restoration`) | A timely intervention, or a correction notice, resolved a procedural problem |
-| Corrupt | A record the Archivist chose to release was both highlighted and connected | A guest voluntarily honoured an accepted formal offer (`archivist_commitment_secured`) |
-| Chaotic | Final vote divided: 3+ valid ballots, 3+ different accused, no majority on the Killer | At least two different kinds of opportunity/complication took effect |
+| Loyal | **Fair access** — a recorded access failure was repaired with *Restore access* for the guest(s) who lost the record | **Procedure upheld** — a recorded procedural issue was resolved within 24 hours and then acknowledged with a *Correction notice* naming that issue |
+| Corrupt | A record the Archivist released and highlighted was later used by a guest in an evidence challenge | A guest voluntarily accepted a formal offer |
+| Chaotic | Final vote: 3+ valid ballots (listed suspect and listed motive; abstentions don't count) and no more than half of them name the Killer | At least two different kinds of opportunity/complication took effect |
 | Self-interested | At game close the stake stayed hidden (see below) | A guest voluntarily accepted a formal offer |
 | Vengeful | The House solved the case (Killer and motive) | A formal hearing for the guest named in the grievance reached a result (answered, declined or expired) |
+
+### Loyal: procedural issues
+
+An issue is a server record, never something the Archivist types. Issues come
+from two places:
+
+- **Technical failures.** When an Archivist action fails to deliver, the
+  server records an issue: an *access failure* when guests lost a record
+  (information release, publish, accelerated release), otherwise a *delivery
+  failure* (for example a notice).
+- **The scenario.** A Loyal game gets one prepared filing error at
+  generation: on Day 2 or 3 one guest (never the Killer) misses one
+  releasable House record. It becomes an open issue when that day's House
+  opens.
+
+Resolving: *Restore access* must name an open access-failure issue and one
+of its affected guests, and re-sends that record word for word. A delivery
+failure is resolved by posting the same action again successfully. The
+*Correction notice* must name an issue that is already resolved and can be
+posted once per issue. Nothing a guest does is needed.
+
+Neither point counts if the murder truth or the ballots changed between the
+issue and its correction (checked by a fingerprint of truth, ballots and
+result). Typed failure references and unlinked correction notices are
+refused before any resource is spent.
+
+Still unscored: a failed *split release* (major complication) does not open
+an issue.
 
 ### Stakes and grievances (set before the game)
 
@@ -86,6 +121,13 @@ than half of the guests who answered, so lucky guesses rarely count. A trusted
 `disclosure` game event citing fact `archivist_stake` also discloses it. It is
 judged once the game is closed and the ballot revealed. Games generated before
 this change have no stake and can't earn the point.
+
+**Player screen.** When the Archivist opens the v2 final ballot (GM screen →
+Sealed final ballot), each guest sees a ballot panel: accused, motive, or
+abstain, plus the optional stake question. Locking is final. Guests see only
+their own ballot and guess; the Archivist sees only how many have locked.
+Revealing the ballot closes voting; stake guesses are never shown to the
+Archivist, before or after.
 
 ### Strategic judgement (2) — **PROVISIONAL**
 
@@ -123,6 +165,28 @@ the Archivist put in front of them.
    decides both "secret stayed hidden" and the Self-interested agenda. A tick
    saved by an older screen is ignored.
 
+## Decisions settled (later brief)
+
+- Loyal uses recorded issues, not free-text failure references (above).
+- Chaotic counts the same wrong accusation from three guests as divided;
+  the old "three different accused" rule is gone. Exactly half naming the
+  Killer still counts as no majority.
+- Open-question replies are public and required only to accept.
+- The Killer is matched by account, not guest ID, so the Chaotic and reveal
+  checks find the right guest.
+
+## Verification status
+
+| Area | Automated tests | Checked in a browser |
+|---|---|---|
+| 13 action effects, refunds, once-only | Yes | No |
+| Loyal issues, restore, correction, timing, fingerprint | Yes | No |
+| Chaotic, Corrupt, Self-interested scoring | Yes | — |
+| Written public replies and privacy | Yes | No |
+| Sealed ballot and stake guess (store) | Yes | No |
+| Ballot and reply routes | Registered, reject signed-out calls | No |
+| Player ballot/reply panels, GM issue and ballot controls | JavaScript syntax only | No |
+
 ## Still open
 
 1. **Chaotic point 2** still needs two different kinds of opportunity or
@@ -134,5 +198,5 @@ the Archivist put in front of them.
 4. **Offers concluded** depends on a named guest answering rather than
    letting the offer expire. The spec's "no named player must cooperate" rule
    is written for agenda points; say if it should apply here too.
-5. The v2 final ballot has no player screen yet, so the stake question exists
-   in the ballot store only.
+5. The new player and GM panels have not been tried in a signed-in browser.
+6. Vengeful scoring was not changed in this pass.

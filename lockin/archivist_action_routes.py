@@ -45,6 +45,10 @@ class ArchivistActionReasonRequest(BaseModel):
     reason: str | None = None
 
 
+class OpenFinalBallotRequest(BaseModel):
+    motive_keys: list[str] | None = None
+
+
 class ArchivistOfferRequest(BaseModel):
     recipient_account_id: str
     offer_type: str
@@ -426,3 +430,58 @@ def create_archivist_offer_route(
         "ok": True,
         "offer": offer,
     }
+
+
+# ---------------------------------------------------------------- final ballot
+
+def _ballot_error(error):
+    from lockin import membership
+    if isinstance(error, membership.NotFound):
+        return HTTPException(status_code=403, detail="This game is not assigned to your Archivist account.")
+    return HTTPException(status_code=409, detail=str(error))
+
+
+@router.get("/api/gm/archivist/games/{game_id}/final-ballot")
+def get_final_ballot(game_id: str, request: Request):
+    """How many ballots are locked. While sealed, never who voted for whom,
+    and never any guess about the Archivist's stake."""
+    _authorised_game(request, game_id)
+    from lockin.ballot_store import final_ballot_status
+    from lockin.motive_catalogue import MOTIVES
+    try:
+        status = final_ballot_status(game_id, _archivist_account_id(request))
+    except Exception as error:
+        raise _ballot_error(error)
+    status["catalogue"] = [dict(key=k, label=v[0]) for k, v in MOTIVES.items()]
+    return {"ok": True, "ballot": status}
+
+
+@router.post("/api/gm/archivist/games/{game_id}/final-ballot/open")
+def open_final_ballot_route(game_id: str, body: OpenFinalBallotRequest, request: Request):
+    _authorised_game(request, game_id)
+    from lockin.ballot_store import open_final_ballot
+    from lockin.motive_catalogue import MOTIVES
+    keys = body.motive_keys or list(MOTIVES)
+    try:
+        options = open_final_ballot(game_id, _archivist_account_id(request), keys)
+    except Exception as error:
+        raise _ballot_error(error)
+    return {"ok": True, "options": options}
+
+
+@router.post("/api/gm/archivist/games/{game_id}/final-ballot/unseal")
+def unseal_final_ballot_route(game_id: str, request: Request):
+    """Reveal the ballot against the sealed truth. The truth is read on the
+    server; nothing the Archivist sends can change it."""
+    _authorised_game(request, game_id)
+    from game_store import read_game_json
+    from lockin.archivist_scoring import killer_account
+    from lockin.ballot_store import unseal_final_ballot
+    truth = (read_game_json(game_id, "mystery.json", {}) or {}).get("truth") or {}
+    try:
+        result = unseal_final_ballot(
+            game_id, _archivist_account_id(request),
+            killer_account(game_id, truth.get("killer_id")), truth.get("motive"))
+    except Exception as error:
+        raise _ballot_error(error)
+    return {"ok": True, "result": result}

@@ -353,9 +353,11 @@
           return [o.opportunity_id, pretty(o.key) + " · closes " + new Date(o.closes_at).toLocaleString()];
         }), true);
       },
-      failure_reference_optional: function () {
-        return '<label for="fx_failure_reference">Failed action it repairs (reservation ID)</label>' +
-          '<input id="fx_failure_reference" data-param type="text" placeholder="arch-…">';
+      issue_optional: function () {
+        // Only problems the server recorded can be chosen; nothing is typed.
+        return selectField("fx_issue_id", "Recorded procedural issue", (opt.issues || []).map(function (i) {
+          return [i.issue_id, pretty(i.status) + " · " + i.summary];
+        }), true);
       },
       offer_type: function () {
         return selectField("fx_offer_type", "Offer", (help.offer_types || []).map(function (k) { return [k, pretty(k)]; }));
@@ -386,6 +388,35 @@
         '<p class="muted small">Counterplay: ' + esc(o.counterplay) +
         ' · closes ' + esc(new Date(o.closes_at).toLocaleString()) + '</p></article>';
     }).join("") : '<p class="muted small">None open.</p>';
+    var replied = Object.values(e.opportunities || {}).filter(function (o) { return (o.replies || []).length; });
+    if (replied.length) {
+      html += '<div class="section-heading"><h3>Replies to the House</h3></div>';
+      html += replied.map(function (o) {
+        return '<article class="panel"><b>' + esc(pretty(o.key)) + '</b><ul class="small">' +
+          o.replies.map(function (r) { return '<li><b>' + esc(r.name) + '</b> ' + esc(r.text) + '</li>'; }).join("") +
+          '</ul></article>';
+      }).join("");
+    }
+    var issues = (fx.options && fx.options.issues) || [];
+    html += '<div class="section-heading"><h3>Procedural issues</h3></div>';
+    html += issues.length ? '<ul class="small">' + issues.map(function (i) {
+      return '<li>' + esc(i.summary) + ' · ' + esc(pretty(i.status)) +
+        (i.status === "open" ? ' · respond by ' + esc(new Date(i.respond_by).toLocaleString()) : '') +
+        (i.acknowledged ? ' · correction posted' : '') + '</li>';
+    }).join("") + '</ul>' : '<p class="muted small">No procedural problems recorded.</p>';
+    var bal = fx.ballot;
+    if (bal) {
+      html += '<div class="section-heading"><h3>Sealed final ballot</h3></div>';
+      if (!bal.open && bal.sealed && !bal.locked_count) {
+        html += '<p class="muted small">Not open yet. Opening it lets every guest lock one ballot.</p>' +
+          '<button type="button" class="btn" data-archivist-action="ballot-open">Open the final ballot</button>';
+      } else if (bal.sealed) {
+        html += '<p class="small">' + (bal.locked_count || 0) + ' ballots locked. Ballots and answers stay hidden until the reveal.</p>' +
+          '<button type="button" class="btn danger" data-archivist-action="ballot-unseal">Reveal the ballot (closes voting)</button>';
+      } else {
+        html += '<p class="small">Revealed · House result: ' + esc(pretty((bal.result || {}).result)) + '</p>';
+      }
+    }
     var done = (e.effects || []).slice().reverse();
     html += '<div class="section-heading"><h3>What your actions did</h3></div>';
     html += done.length ? '<ul class="small">' + done.map(function (x) {
@@ -436,6 +467,12 @@
           encodeURIComponent(gameId) + "/effects"
         );
       } catch (e) { archivistEffects = null; }
+      if (archivistEffects) {
+        try {
+          archivistEffects.ballot = (await api(
+            "/api/gm/archivist/games/" + encodeURIComponent(gameId) + "/final-ballot")).ballot;
+        } catch (e) { archivistEffects.ballot = null; }
+      }
 
       renderArchivistActions();
     } catch (error) {
@@ -592,6 +629,11 @@
             release_at: when && when.value ? new Date(when.value).toISOString() : null
           })
         });
+      } else if (action === "ballot-open") {
+        result = await api(base + "/final-ballot/open", { method: "POST", body: JSON.stringify({}) });
+      } else if (action === "ballot-unseal") {
+        if (!window.confirm("Reveal the ballot? Voting closes for good.")) { button.disabled = false; return; }
+        result = await api(base + "/final-ballot/unseal", { method: "POST", body: JSON.stringify({}) });
       } else {
         var reservationId = button.dataset.reservation;
 

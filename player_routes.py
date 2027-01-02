@@ -106,6 +106,14 @@ class ArchivistOfferResponseRequest(BaseModel):
 class HouseOpportunityResponseRequest(BaseModel):
     accepted: bool
     second_evidence_id: Optional[str] = None
+    reply: Optional[str] = None
+
+
+class FinalBallotRequest(BaseModel):
+    killer: Optional[str] = None
+    motive: Optional[str] = None
+    abstain: bool = False
+    archivist_stake: Optional[str] = None
 
 class HouseChatRequest(BaseModel):
     message: str
@@ -3345,17 +3353,30 @@ def register_player_routes(app, load_json, require_scenario):
         authorization: Optional[str] = Header(default=None),
     ):
         access = require_started_game_player(game_id, authorization)
-        from lockin.archivist_effects import effects_view
+        from lockin.archivist_effects import effects_view, guest_opportunity
 
         view = effects_view(game_id)
         me = access["account"]["id"]
-        # Public ones for everyone, personal ones only for their guest.
+        # Public ones for everyone, personal ones only for their guest. Each
+        # guest sees public replies and their own response, never who else
+        # accepted or declined.
         mine = {
-            key: dict(opp, responses={})
+            key: guest_opportunity(opp, me)
             for key, opp in view["opportunities"].items()
             if not opp.get("target") or opp["target"] == me
         }
-        return {"ok": True, "game_id": game_id, "opportunities": mine}
+        # Published House records, for citing against a contested record.
+        from game_store import read_game_json
+        evidence = {
+            item.get("id"): item.get("title") or item.get("id")
+            for item in ((read_game_json(game_id, "mystery.json", {}) or {}).get("evidence") or [])
+            if isinstance(item, dict)
+        }
+        published = [
+            {"id": eid, "title": evidence.get(eid, eid)}
+            for eid in sorted((view.get("published") or {}) if isinstance(view, dict) else {})
+        ]
+        return {"ok": True, "game_id": game_id, "opportunities": mine, "published": published}
 
 
     @app.post(
@@ -3380,10 +3401,66 @@ def register_player_routes(app, load_json, require_scenario):
                 access["account"]["id"],
                 body.accepted,
                 body.second_evidence_id,
+                reply=body.reply,
             )
         except ArchivistEffectError as error:
             raise HTTPException(409, str(error))
-        return {"ok": True, "opportunity": dict(opportunity, responses={})}
+        from lockin.archivist_effects import guest_opportunity
+        return {"ok": True, "opportunity": guest_opportunity(opportunity, access["account"]["id"])}
+
+
+    @app.get("/api/account/games/{game_id}/final-ballot")
+    def account_final_ballot(
+        game_id: str,
+        authorization: Optional[str] = Header(default=None),
+    ):
+        """The sealed Killer-and-motive ballot, with the optional question
+        about what the Archivist was protecting."""
+        access = require_started_game_player(game_id, authorization)
+        from game_store import read_game_json
+        from lockin import membership
+        from lockin.ballot_store import final_ballot_status
+
+        me = access["account"]["id"]
+        try:
+            status = final_ballot_status(game_id, me)
+        except (membership.NotFound, membership.NotAllowed):
+            raise HTTPException(404, "No final ballot for this account.")
+        assignments = read_game_json(game_id, "player_assignments.json", []) or []
+        status["suspects"] = [
+            {"account_id": str(a["account_id"]), "name": a.get("player_name") or "Guest"}
+            for a in assignments
+            if isinstance(a, dict) and not a.get("is_archivist")
+            and a.get("account_id") and str(a["account_id"]) != me
+        ]
+        return {"ok": True, "game_id": game_id, "ballot": status}
+
+
+    @app.post("/api/account/games/{game_id}/final-ballot")
+    def account_lock_final_ballot(
+        game_id: str,
+        body: FinalBallotRequest,
+        authorization: Optional[str] = Header(default=None),
+    ):
+        access = require_started_game_player(game_id, authorization)
+        from lockin import membership
+        from lockin.ballot_store import lock_final_ballot
+        from lockin.outcomes import BallotError
+
+        try:
+            lock_final_ballot(
+                game_id,
+                access["account"]["id"],
+                killer=body.killer,
+                motive=body.motive,
+                abstain=body.abstain,
+                archivist_stake=body.archivist_stake,
+            )
+        except membership.NotFound:
+            raise HTTPException(404, "No final ballot for this account.")
+        except (membership.NotAllowed, BallotError) as error:
+            raise HTTPException(409, str(error))
+        return {"ok": True, "locked": True}
 
 
     @app.post(

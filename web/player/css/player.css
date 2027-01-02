@@ -806,3 +806,13 @@ body.is-join #accountJoinPanel{
 .inbox-item {
   min-width: 0;
 }
+
+/* House opportunities and the sealed ballot */
+.house-opp{padding:var(--sp-3) 0;border-top:1px solid var(--paper-line)}
+.house-opp:first-child{border-top:0}
+.house-opp textarea{width:100%}
+.house-replies{list-style:none;margin:var(--sp-2) 0;padding:0}
+.house-replies li{padding:var(--sp-2) 0;border-top:1px dashed var(--paper-line)}
+.ballot-motives{border:0;margin:var(--sp-3) 0;padding:0}
+.ballot-motives legend{font-weight:600;margin-bottom:var(--sp-2)}
+.ballot-motives .choice{display:flex;align-items:center;gap:var(--sp-2);min-height:44px}
