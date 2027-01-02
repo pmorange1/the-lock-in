@@ -21,6 +21,7 @@ from lockin.mystery_generation import (
     validate_mystery,
 )
 from lockin.scenarios import FOUNDATIONS
+from lockin.archivist_stakes import create_for_agenda
 
 
 MAX_GENERATION_ATTEMPTS = 10
@@ -28,7 +29,11 @@ LONDON = ZoneInfo("Europe/London")
 
 ARCHIVIST_AGENDAS = {
     "loyal": "Guide the guests towards the correct solution.",
-    "corrupt": "Prevent the guests from reaching the correct solution.",
+    # Role & Ability Specification 20.2.
+    "corrupt": (
+        "Use legitimate institutional authority for personal advantage, "
+        "without fabricating facts or creating unauthorised obligations."
+    ),
     "chaotic": "Keep the guests divided and prevent a settled conclusion.",
     "self_interested": "Protect the Archivist's own private interest.",
     "vengeful": "Drive the guests towards identifying the Killer and motive.",
@@ -44,7 +49,31 @@ def _write_json(folder: Path, filename: str, value):
     return path
 
 
-def _render_archivist_file(mystery, assignments, agenda):
+def _agenda_setup_lines(setup):
+    lines = []
+    stake = setup.get("stake")
+    if stake:
+        lines += [
+            "",
+            "YOUR STAKE",
+            stake["summary"],
+            "At the final vote each guest may guess what you were protecting.",
+            "It counts as disclosed if most guests who answer guess correctly",
+            "(two at least).",
+        ]
+    grievance = setup.get("grievance")
+    if grievance:
+        lines += [
+            "",
+            "YOUR GRIEVANCE",
+            grievance["summary"],
+            "A formal hearing for this guest, whatever its result,",
+            "completes your redress.",
+        ]
+    return lines
+
+
+def _render_archivist_file(mystery, assignments, agenda, agenda_setup=None):
     truth = mystery["truth"]
     foundation = mystery["foundation"]
 
@@ -60,6 +89,7 @@ def _render_archivist_file(mystery, assignments, agenda):
         "YOUR HIDDEN AGENDA",
         agenda["key"].replace("_", " ").upper(),
         agenda["objective"],
+        *_agenda_setup_lines(agenda_setup or {}),
         "",
         "SEALED TRUTH",
         f"Victim: {truth['victim']}",
@@ -328,6 +358,19 @@ def build_game(
                     "key": agenda_key,
                     "objective": ARCHIVIST_AGENDAS[agenda_key],
                 }
+                # Self-interested needs a stake and Vengeful a grievance,
+                # both fixed here, before the game begins (spec 20.4/20.5).
+                agenda_setup = create_for_agenda(
+                    agenda_key,
+                    foundation_key,
+                    guest_ids,
+                    mystery["truth"]["killer_id"],
+                    {
+                        item["guest_id"]: item["account_id"]
+                        for item in assignments
+                    },
+                    rng,
+                )
 
                 assignments.append({
                     "account_id": archivist_account_id,
@@ -369,6 +412,7 @@ def build_game(
                         "account_id": archivist_account_id,
                         "player_name": archivist_name,
                         "agenda": agenda,
+                        **agenda_setup,
                     },
                 )
                 _write_json(
@@ -386,6 +430,7 @@ def build_game(
                     mystery,
                     assignments,
                     agenda,
+                    agenda_setup,
                 )
                 (attempt_dir / "archivist_master_file.txt").write_text(
                     master_file,

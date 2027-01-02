@@ -10,7 +10,9 @@ happens once, and closes voting for good.
 from copy import deepcopy
 from datetime import datetime, timezone
 
+from game_store import read_game_json
 from lockin import membership
+from lockin.archivist_stakes import public_stake_question
 from lockin.game_state_store import game_state
 from lockin.motive_catalogue import CATALOGUE_VERSION, ballot_options
 from lockin.outcomes import BallotBox, BallotError, collective_outcome
@@ -19,6 +21,11 @@ FILENAME = "final_ballot.json"
 VERSION = 1
 EMPTY = dict(opened=False, sealed=True, catalogue_version=None,
              motive_options=[], ballots={}, result=None)
+
+
+def _stake_question(game_id):
+    private = read_game_json(game_id, "archivist_private.json", {}) or {}
+    return public_stake_question(private)
 
 
 def _box(game_id, state):
@@ -46,8 +53,18 @@ def open_final_ballot(game_id, account_id, motive_keys):
     return options
 
 
-def lock_final_ballot(game_id, account_id, killer=None, motive=None, abstain=False):
+def lock_final_ballot(game_id, account_id, killer=None, motive=None, abstain=False,
+                      archivist_stake=None):
+    """Lock one guest's ballot. `archivist_stake` is the optional guess at what
+    the Archivist was protecting; it is locked with the ballot and never shown
+    to the Archivist while the ballot is sealed."""
     membership.guest_writer(game_id, account_id)
+    guess = (archivist_stake or "").strip() or None
+    if guess is not None:
+        question = _stake_question(game_id)
+        keys = {o["key"] for o in (question or {}).get("options", [])}
+        if guess not in keys:
+            raise BallotError("That is not one of the listed answers.")
     with _state(game_id) as state:
         if not state["opened"]:
             raise BallotError("The final ballot is not open yet.")
@@ -55,6 +72,7 @@ def lock_final_ballot(game_id, account_id, killer=None, motive=None, abstain=Fal
         box.lock(account_id, killer=killer, motive=motive, abstain=abstain,
                  at=datetime.now(timezone.utc).isoformat())
         state["ballots"][account_id] = box._ballots[account_id]
+        state.setdefault("stake_guesses", {})[account_id] = guess
     return {"locked": True}
 
 
@@ -70,6 +88,9 @@ def final_ballot_status(game_id, account_id):
             status["locked_count"] = len(state["ballots"])
         else:
             status["my_ballot"] = deepcopy(state["ballots"].get(account_id))
+            if state["opened"]:
+                status["stake_question"] = _stake_question(game_id)
+                status["my_stake_guess"] = state.get("stake_guesses", {}).get(account_id)
         if not state["sealed"]:
             status["result"] = deepcopy(state["result"])
             status["ballots"] = deepcopy(state["ballots"])
