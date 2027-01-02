@@ -286,6 +286,24 @@ class EffectTests(unittest.TestCase):
         )
         self.assertFalse(result["offers_concluded"]["earned"])
 
+    def test_closed_personal_offer_needs_a_closure_timestamp(self):
+        eff = {
+            "opportunities": {
+                "offer": {
+                    "kind": "challenge",
+                    "target": "ben",
+                    "status": "closed",
+                    "result": "declined",
+                    "closes_at": "2027-01-02T11:00:00Z",
+                    "responses": {},
+                }
+            }
+        }
+        result = _consequence_points(
+            eff, True, "2027-01-02T12:00:00Z"
+        )
+        self.assertFalse(result["offers_concluded"]["earned"])
+
     def test_declined_contested_record_does_not_count_as_settled(self):
         eff = {
             "opportunities": {
