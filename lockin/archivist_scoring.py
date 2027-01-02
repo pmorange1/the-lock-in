@@ -160,7 +160,11 @@ def _agenda_points(agenda, eff, events, ballot, killer, closed, game_events, pri
                 reason = f"Only {len(valid)} guests cast valid votes (3 needed)."
             else:
                 reason = f"A majority named the Killer ({right} of {len(valid)} valid votes)."
-        kinds = {o["key"] for o in opps}
+        kinds = {
+            o["key"] for o in opps
+            if o.get("responses")
+            or o.get("result") == "cleared_by_guest"
+        }
         return {
             "divided_house": _point(divided, reason),
             "complications": _point(len(kinds) >= 2,
