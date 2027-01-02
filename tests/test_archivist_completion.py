@@ -222,6 +222,21 @@ class CorruptAndSelfInterestedTests(_Fixture):
         with patch("lockin.game_event_store.load_game_event_ledger", lambda g: Ledger()):
             self.assertTrue(self.agenda_points()["preferred_prominence"]["earned"])
 
+    def test_prominence_counts_guest_discovery(self):
+        self.act("publish_evidence", {"evidence_id": "ev_timeline"})
+        self.act("highlight_evidence", {"evidence_id": "ev_timeline"})
+        self.assertFalse(self.agenda_points()["preferred_prominence"]["earned"])
+
+        class Ledger:
+            def all_events(self):
+                return [{
+                    "event_type": "evidence_discovery",
+                    "metadata": {"evidence_id": "ev_timeline"},
+                }]
+
+        with patch("lockin.game_event_store.load_game_event_ledger", lambda g: Ledger()):
+            self.assertTrue(self.agenda_points()["preferred_prominence"]["earned"])
+
     def test_accepted_formal_offer_is_the_institutional_advantage(self):
         self.assertFalse(self.agenda_points()["institutional_advantage"]["earned"])
         game_store.write_game_json(GAME, "archivist_interactions.json", {
